@@ -29,7 +29,6 @@ Decisiones: `docs/decisiones.md`.
 - Commits pequeños, mensajes claros en inglés.
 
 ## Prohibido
-- `git push` (lo hago yo).
 - `git pull` que no sea `--ff-only`, o cualquier comando que reescriba el historial (`reset --hard`, `push --force`, `rebase` sobre `main`) sin preguntarme.
 - Añadir una dependencia sin preguntarme y explicar por qué.
 - Modificar el cahier des charges sin avisarme.
