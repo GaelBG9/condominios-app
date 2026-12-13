@@ -1,0 +1,62 @@
+# Hoja de ruta
+
+Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada tarea cabe en una conversación, incluye datos + lógica + tests + interfaz de una misma funcionalidad, y se marca `[x]` en el mismo commit que la termina. Los códigos CA y R remiten a los criterios de aceptación y reglas del cahier.
+
+## Fase 0 — Base
+
+- [ ] 0.1 Crear el proyecto Django con las cuatro apps vacías (`administradoras`, `condominios`, `cobranza`, `comunicacion`) y pytest-django, reemplazando el `app/` provisional.
+  Criterio: `python manage.py check` sin errores, un test que pide la página de inicio responde 200, `bash scripts/verificar.sh` pasa.
+- [ ] 0.2 PostgreSQL con Docker Compose para desarrollo, configuración leída de `.env`, y servicio PostgreSQL en la CI.
+  Criterio: `python manage.py migrate` funciona contra PostgreSQL en local y en la CI; `.env.example` documenta las variables.
+- [ ] 0.3 Modelos Administradora y Usuario (rol Directora o Personal), con el filtro que limita cada usuario a los datos de su administradora.
+  Criterio: un test con dos administradoras comprueba que un usuario de A no obtiene datos de B (base de CA23, R21).
+- [ ] 0.4 Inicio de sesión del personal y panel de administración protegido.
+  Criterio: sin sesión, cualquier página del panel redirige al login; con sesión, se ve el nombre de la administradora.
+
+## Fase 1 — MVP
+
+- [ ] 1.1 Modelos Condominio, Unidad (identificador de texto y código de enlace aleatorio), Condómino y CuotaUnidad con historial, más opciones de pago y regla de moratorio por condominio (H5).
+  Criterio: una cuota nueva no cambia la cuota guardada para fechas anteriores (base de CA18); el código de enlace se puede regenerar.
+- [ ] 1.2 Pantallas para dar de alta, editar y dar de baja condominios, unidades, condóminos y cuotas (H5).
+  Criterio: CA25; un condominio dado de baja deja de aparecer en las listas activas (parte de CA26).
+- [ ] 1.3 Cuotas extraordinarias por condominio: alta, modo `sumada_al_mensual` o `recibo_separado`, parcialidades (R11, R12).
+  Criterio: se puede crear y desactivar una cuota extraordinaria en cualquier condominio; la parcialidad actual se muestra como "n/m".
+- [ ] 1.4 Subir comprobante por el enlace directo de la unidad (H1, entrada A).
+  Criterio: CA1, CA2, CA4, CA5; solo JPG, PNG, HEIC y PDF (R19); la página no muestra nombres ni montos (R18).
+- [ ] 1.5 Página general para elegir condominio y departamento y subir el comprobante (H1, entrada B).
+  Criterio: CA3; mismo comportamiento que 1.4 tras elegir la unidad.
+- [ ] 1.6 Detección de comprobantes duplicados por huella del archivo.
+  Criterio: CA11.
+- [ ] 1.7 Cola de validación con formulario prellenado que solo muestra las opciones activas del condominio; rechazo con motivo (H2).
+  Criterio: CA5 (el comprobante aparece), CA6, CA9, CA10.
+- [ ] 1.8 Cálculo de montos en la validación: mantenimiento, cuota extraordinaria, casilla "pago tardío" con moratorio editable, total (H2).
+  Criterio: CA7, CA8; el moratorio se calcula solo sobre el mantenimiento (R13).
+- [ ] 1.9 Contador de folios por administradora, seguro ante validaciones simultáneas (R1–R3).
+  Criterio: CA12, CA13, CA24.
+- [ ] 1.10 Total en letra con el formato "<MONTO> PESOS <centavos>/100 M.N." (R7).
+  Criterio: CA14, CA15.
+- [ ] 1.11 Generar el recibo en PDF idéntico al actual al validar, con datos del condómino copiados al emitir; un recibo separado por cuota extraordinaria en ese modo (H3).
+  Criterio: CA16, CA17, CA18.
+- [ ] 1.12 Enlace privado y difícil de adivinar para descargar el PDF de un recibo (R20).
+  Criterio: CA21.
+- [ ] 1.13 Botón "Enviar por WhatsApp" que abre el chat del condómino con el mensaje escrito (enlace al PDF y enlace de subida) y marca el recibo como enviado (H4).
+  Criterio: CA19, CA20, CA22.
+- [ ] 1.14 Importación inicial: comando que carga condominios, unidades, condóminos y cuotas desde el Excel actual, y fija el folio inicial (R2).
+  Criterio: probado con un Excel de prueba con datos inventados (nunca con el real en los tests); el folio inicial queda en 14726 salvo confirmación distinta (pregunta 9 del cahier).
+- [ ] 1.15 Configuración de los 13 condominios (tabla 7.3) y piloto local con 1 o 2 condominios.
+  Criterio: las opciones de pago de cada condominio coinciden con la tabla 7.3; un ciclo completo comprobante → recibo → WhatsApp funciona en el piloto.
+
+## Fase 2 — v2 (se detallará al terminar el MVP)
+
+- [ ] 2.1 H6 — Lista de unidades que no han pagado el mes.
+- [ ] 2.2 H7 — Corregir un recibo conservando su folio, con versiones.
+- [ ] 2.3 H9 — La directora da y quita acceso al personal.
+- [ ] 2.4 H10 — Envío automático por la API de WhatsApp (si los trámites de Meta están listos).
+- [ ] 2.5 Paso a producción: VPS, dominio, HTTPS con Caddy, respaldos diarios, aviso de privacidad.
+
+## Fase 3 — v3 (se detallará más adelante)
+
+- [ ] 3.1 H8 — Exportar los recibos de un mes a Excel.
+- [ ] 3.2 Cuentas de condómino y saldos.
+- [ ] 3.3 Pagos parciales con seguimiento de saldo pendiente.
+- [ ] 3.4 Pagos en línea.

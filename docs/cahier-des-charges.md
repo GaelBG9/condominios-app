@@ -1,0 +1,325 @@
+# Cahier des charges — Gestión de comprobantes y recibos de condominios
+
+Versión 0.2 — 13 de diciembre de 2026
+Autor: Gaël Boënnec
+Cliente: empresa administradora de condominios (Du Foré)
+
+Convención de este documento:
+- **Decidido**: lo confirmó el cliente o el autor.
+- **Propuesta**: sugerencia técnica aún no confirmada; su decisión está en la sección 12.
+
+---
+
+## 1. Contexto
+
+La empresa administra 13 condominios en la Ciudad de México, con unos 420 recibos de pago al mes.
+
+Proceso actual:
+1. El condómino paga (transferencia, depósito o tarjeta en banco) y manda la foto del comprobante por WhatsApp a la línea de la administración.
+2. La administradora captura cada pago a mano en un Excel (`Base de Datos Recibos Edificios VARIOS 2024.xlsm`): fecha, folio, condómino, departamento, domicilio, montos, mes y total en letra.
+3. Un documento de Word con *combinación de correspondencia* (Word rellena una plantilla con cada fila del Excel) genera todos los recibos.
+4. La administradora descarga y envía cada recibo por WhatsApp, uno por uno.
+
+Problemas observados en el Excel de diciembre de 2026:
+- Envío manual de ~420 recibos al mes (estimado: 14 a 20 horas de trabajo mensual).
+- Folios duplicados (14652 usado dos veces; rango 14416–14424 repetido) y un folio faltante (14330).
+- 74 filas ocultas de meses anteriores que se vuelven a generar (por eso salen ~491 recibos en lugar de ~420).
+- Total en letra escrito a mano, con errores (ejemplo: $4,754 escrito como "CUATRO MIL SETECIENTOS PESOS").
+- Identificadores de departamento heterogéneos (`101`, `001`, `PHC`, `Oficina C`, `Depto 401`).
+- No hay registro estructurado de qué meses cubre cada pago ni de quién no ha pagado.
+
+## 2. Objetivo
+
+Una aplicación web en la que:
+- el condómino sube su comprobante sin crear cuenta;
+- la administración lo valida, indicando excepciones (pago tardío, varios meses, cuota extraordinaria);
+- el sistema genera el recibo con folio correcto y total en letra automático, idéntico al recibo actual;
+- el recibo se envía por WhatsApp desde la línea de la empresa;
+- la administración ve qué departamentos no han pagado el mes.
+
+Resultado esperado: cero captura en Excel, cero envíos uno por uno, cero folios duplicados.
+
+## 3. Alcance
+
+### Incluido
+- Base preparada para varias empresas administradoras (*multi-tenant*: un mismo sistema atiende a varias empresas y cada una ve solo sus datos). Al inicio habrá una sola.
+- Configuración de condominios, unidades, condóminos, cuotas y opciones de pago por condominio.
+- Alta de condominios nuevos y baja de condominios que dejan la administración.
+- Subida de comprobantes por el condómino (enlace directo o selección manual).
+- Cola de validación para el personal de la administración.
+- Generación del recibo en PDF, idéntico al actual.
+- Envío del recibo por WhatsApp.
+- Lista de unidades que no han pagado el mes.
+- Importación inicial de los datos del Excel actual.
+
+### Excluido (en esta versión)
+- Cuentas de condómino, saldos, adeudos acumulados y estados de cuenta.
+- Seguimiento de pagos parciales como saldo pendiente (un pago parcial solo genera el recibo de lo pagado).
+- Pagos en línea dentro de la app (tarjeta, SPEI, OXXO).
+- Facturación electrónica (CFDI). **Decidido: no se necesita.**
+- Códigos QR impresos. **Decidido: no es parte de la idea inicial.**
+- Conciliación automática con el estado de cuenta bancario.
+- App móvil nativa (será una página web usable desde el celular).
+
+## 4. Usuarios y roles
+
+| Rol | Quién | Qué puede hacer |
+|---|---|---|
+| Condómino | Persona que paga (normalmente el propietario) | Subir comprobante. Sin cuenta. No ve datos de nadie. |
+| Directora | Directora de la empresa administradora | Decide quién del personal tiene acceso (alta y baja de usuarios). Además todo lo del rol Personal. |
+| Personal de administración | Empleados autorizados por la directora | Validar o rechazar comprobantes, emitir, corregir y reenviar recibos, consultar la lista de no pagados, gestionar condominios, unidades, condóminos y cuotas. |
+| Soporte técnico | Gaël | Mantenimiento técnico. Acceso a los datos solo cuando el soporte lo requiera. |
+
+**Decidido**: todo el personal de la empresa puede tener acceso de administración, a criterio de la directora.
+**Decidido**: cada usuario pertenece a una empresa administradora y solo ve los datos de esa empresa.
+**Por definir**: si algún permiso debe quedar reservado a la directora (por ejemplo, dar de baja un condominio o cambiar cuotas). Ver sección 12.
+
+## 5. Funcionalidades
+
+### MVP
+
+**H1 — Subir comprobante**
+Como condómino, quiero subir la foto o PDF de mi comprobante desde el celular, sin crear cuenta, para que la administración registre mi pago.
+- Entrada A (**decidido**): enlace directo propio de mi departamento, que ya identifica condominio y unidad. Se manda la primera vez por WhatsApp y se repite en cada mensaje de recibo.
+- Entrada B (**decidido**): página general del sitio, donde elijo mi condominio y mi departamento de una lista.
+
+**H2 — Validar un comprobante**
+Como personal de administración, quiero ver cada comprobante pendiente junto a un formulario prellenado (condómino, cuota de la unidad, mes en curso) para validarlo o rechazarlo en pocos segundos.
+- El formulario solo muestra las opciones activas en ese condominio (sección 7.3).
+- Casilla "pago tardío" que agrega el moratorio según la regla del condominio, con monto editable.
+- Un comprobante puede generar varios recibos (por ejemplo, mantenimiento + cuota extraordinaria en recibo separado).
+
+**H3 — Generar el recibo**
+Como personal de administración, quiero que al validar se genere el recibo en PDF con el folio siguiente y el total en letra correcto, idéntico al recibo actual, para no capturar nada a mano.
+
+**H4 — Enviar el recibo por WhatsApp (por botón)**
+Como personal de administración, quiero un botón "Enviar por WhatsApp" que abra el chat del condómino con el mensaje ya escrito (enlace al PDF y enlace de subida), para enviar cada recibo con dos clics en lugar de descargarlo y adjuntarlo.
+- **Decidido**: en el MVP, la persona de administración decide y presiona "enviar". El envío automático por la API de WhatsApp se evaluará después (H10).
+
+**H5 — Configurar condominios**
+Como personal de administración, quiero dar de alta un condominio con sus unidades, condóminos, cuotas y opciones de pago, y dar de baja uno que deja la empresa, para mantener el sistema al día sin ayuda técnica.
+
+### Etapas siguientes
+- **H6 — Lista de no pagados** (**decidido** que se quiere): como personal de administración, quiero ver por condominio qué unidades no tienen el mes actual cubierto, para dar seguimiento.
+- **H7 — Corregir un recibo**: como personal de administración, quiero corregir un recibo emitido conservando su folio, para arreglar errores sin romper la numeración.
+- **H8 — Exportar a Excel**: como personal de administración, quiero exportar los recibos de un mes, para seguir usando mis reportes.
+- **H9 — Gestionar usuarios**: como directora, quiero dar acceso a un empleado o quitárselo.
+- **H10 — Envío automático**: como personal de administración, quiero que al validar el recibo se envíe solo desde la línea de la empresa, con el PDF adjunto, y ver si se entregó.
+
+## 6. Modelo de datos
+
+Un *modelo de datos* describe qué información guarda el sistema y cómo se relaciona. Cada bloque es una tabla de la base de datos.
+
+**Administradora** (la empresa cliente; al inicio solo Du Foré)
+- nombre, logo, firma y datos que aparecen en el recibo
+- todo lo demás (condominios, usuarios, folios) pertenece a una Administradora
+
+**Condominio** (pertenece a una Administradora)
+- nombre (ej. "Montpellier J1"), domicilio que aparece en el recibo
+- estado: activo / dado de baja (con fecha)
+- opciones de pago: `permite_varios_meses`, `permite_anual`, `permite_parcial`, `permite_complemento_atrasados`
+- regla de moratorio: tipo (ninguno / porcentaje / monto fijo), valor, base (solo mantenimiento)
+
+**Unidad** (pertenece a un Condominio)
+- identificador como texto ("101", "001", "PHC", "Oficina C")
+- código de enlace directo (aleatorio, regenerable)
+- activa sí/no
+
+**CuotaUnidad** (pertenece a una Unidad)
+- monto de mantenimiento, vigente desde (fecha). Guarda el historial: una cuota nueva no cambia los recibos anteriores.
+
+**Condómino** (ligado a una Unidad, con fechas de inicio y fin)
+- nombre como aparece en el recibo, teléfono WhatsApp
+
+**CuotaExtraordinaria** (pertenece a un Condominio; cualquier condominio puede tener una)
+- descripción (ej. "Impermeabilización 2027"), monto por parcialidad, número total de parcialidades
+- modo: `sumada_al_mensual` (va en el mismo recibo) o `recibo_separado` (folio propio, "n/m")
+- activa sí/no
+
+**Comprobante**
+- archivo (foto o PDF), unidad, teléfono capturado, forma de entrada (enlace directo / selección manual), fecha de subida
+- estado: pendiente / validado / rechazado (+ motivo)
+- huella del archivo (*hash*: identificador calculado a partir del contenido) para detectar duplicados
+
+**Recibo** (generado a partir de un Comprobante)
+- folio, fecha, unidad
+- datos del condómino y del condominio **copiados al emitir** (el recibo no cambia si después cambia el dueño)
+- montos: mantenimiento, cuota extraordinaria, moratorio, total
+- periodo cubierto como lista de meses (dato estructurado), del que se genera el texto "MES" del recibo
+- texto libre opcional (para "COMPLEMENTO", "CUOTAS ATRASADAS", etc.)
+- PDF, versión, estado de envío (pendiente / enviado / entregado / fallido)
+
+**Folio** — un contador por Administradora.
+
+**Usuario** — personal de administración, pertenece a una Administradora, con rol Directora o Personal.
+
+**Bitácora** — quién hizo qué y cuándo (validar, rechazar, corregir, reenviar, dar de baja).
+
+Fuente única de verdad: la cuota vigente vive solo en CuotaUnidad; las opciones de pago, solo en Condominio; el folio, solo en el contador.
+
+## 7. Reglas de negocio
+
+### 7.1 Folios (decidido)
+- R1. Un único contador para todos los condominios de una misma administradora; nunca se reinicia y continúa de un mes al siguiente. Cada administradora tiene su propio contador.
+- R2. El primer folio del sistema es el último folio válido del Excel + 1 (14726, tras limpiar los duplicados).
+- R3. Cada recibo emitido consume un folio. Dos validaciones simultáneas nunca reciben el mismo folio.
+- R4. Un recibo corregido conserva su folio; se guarda como nueva versión y la versión anterior queda archivada.
+- R5. Un recibo nunca se borra.
+
+### 7.2 Montos y recibo
+- R6. El total es la suma de mantenimiento + cuota extraordinaria (si va sumada) + moratorio.
+- R7. El total en letra lo genera el sistema con el formato "<MONTO EN LETRA> PESOS <centavos>/100 M.N.".
+- R8. El recibo reproduce el formato actual: logo, fecha, folio, importe, condómino, condominio, depto., mantenimiento, mes, cuota extraordinaria, penalidad moratoria, total en letra, firma y marca "PAGADO". **Decidido.**
+- R9. Las cuotas las cambia el personal de administración cuando lo decide la asamblea del condominio. **Decidido.**
+
+### 7.3 Opciones de pago por condominio (decidido para la versión 1)
+Las opciones se configuran por condominio y no están fijas en el código. Configuración inicial, obtenida del Excel y validada por el autor:
+
+| Condominio | Mensual | Varios meses / anual | Parcial | Complemento / atrasados | Moratorio |
+|---|---|---|---|---|---|
+| Amsterdam 316 | Sí | No | No | No | Por definir |
+| Francisco Covarrubias 100 | Sí | No | No | No | Por definir |
+| Rosedal 7 | Sí | No | No | No | Por definir |
+| Torreón 5 | Sí | No | No | No | Por definir |
+| Iztaccihuatl 12 | Sí | No | No | No | Por definir |
+| Gabriel Mancera 332 | Sí | No | No | No | Por definir |
+| Diagonal San Antonio 914 | Sí | Sí | Sí | Sí | $400 observado (¿fijo?) |
+| Obrero Mundial 530 | Sí | Sí | No | No | Por definir |
+| Tecamachalco 109 | Sí | Sí | No | Sí | 10 % del mantenimiento |
+| Montpellier J1 | Sí | No | No | Sí | 20 % del mantenimiento |
+| Montpellier J2 | Sí | No | No | Sí | 20 % del mantenimiento |
+| Chartres K1 | Sí | No | No | No | Por definir |
+| Chartres K2 | Sí | No | No | No | Por definir |
+
+- R10. El formulario de validación solo muestra las opciones activas del condominio.
+- R11. Cualquier condominio puede tener una o varias cuotas extraordinarias activas (por ejemplo, para un proyecto mayor). **Decidido.** Cuando hay una activa, su opción aparece en la validación.
+- R12. Cuotas extraordinarias vigentes al iniciar: Montpellier J1/J2 ($300 sumados al mensual + 3,100 en recibo separado, parcialidad 2/5), Chartres K1/K2 (2,000 en recibo separado, parcialidad 4/6), Tecamachalco 109 (recibo separado, parcialidad 1/3).
+- R13. El moratorio se calcula sobre el mantenimiento únicamente, nunca sobre la cuota extraordinaria (observado en Montpellier: 20 % de 2,200 = 440).
+- R14. La cuota de mantenimiento es por unidad, no por condominio.
+
+### 7.4 Condominios
+- R15. Se puede dar de alta un condominio nuevo en cualquier momento. **Decidido.**
+- R16. Un condominio que deja la empresa debe poder darse de baja. **Decidido.** Lo que se hace con sus datos (archivar o borrar) está por definir.
+
+### 7.5 Comprobantes y envío
+- R17. El recibo se envía a la persona que paga (normalmente el propietario). **Decidido.** Los teléfonos los proporciona la administración.
+- R18. La página pública nunca muestra nombres, montos ni adeudos; como mucho "Condominio – Depto".
+- R19. Solo se aceptan imágenes (JPG, PNG, HEIC) y PDF.
+- R20. El PDF del recibo se comparte por un enlace privado difícil de adivinar (el envío por botón no permite adjuntar archivos).
+
+### 7.6 Empresas administradoras
+- R21. Ningún usuario puede ver ni modificar datos de otra administradora.
+
+## 8. Criterios de aceptación
+
+**H1 — Subir comprobante**
+- CA1. Al abrir el enlace directo de Montpellier J1-404, la página muestra "Montpellier J1 – Depto 404" sin pedir elegir nada.
+- CA2. Un enlace con un código inexistente o regenerado muestra un mensaje de error y no permite subir nada.
+- CA3. En la página general, la lista de condominios no incluye ningún condominio dado de baja.
+- CA4. Un archivo de tipo no permitido (por ejemplo .docx) es rechazado con un mensaje claro.
+- CA5. Tras subir, el comprobante aparece como "pendiente" en la cola de validación.
+
+**H2 — Validar**
+- CA6. Al validar un comprobante de Rosedal 7, el formulario no muestra las opciones "varios meses", "anual", "parcial" ni "cuota extraordinaria" (mientras no haya una activa).
+- CA7. Al validar Tecamachalco 109 con cuota 4,754 y "pago tardío" marcado, el moratorio propuesto es 475.40 y el total es 5,229.40.
+- CA8. Al validar Montpellier J1 con mantenimiento 2,200 + extraordinaria sumada 300 y "pago tardío", el moratorio es 440 y el total 2,940.
+- CA9. Si se activa una cuota extraordinaria en Amsterdam 316, su opción aparece en la siguiente validación de ese condominio.
+- CA10. Un comprobante rechazado guarda el motivo y no consume folio.
+- CA11. Si se sube dos veces el mismo archivo, el sistema avisa del duplicado.
+
+**H3 — Generar recibo**
+- CA12. Si el último folio emitido es 14725, el siguiente recibo lleva el folio 14726.
+- CA13. Al validar a la vez desde dos sesiones, los dos recibos tienen folios distintos y consecutivos.
+- CA14. Un total de 4,754.00 se escribe "CUATRO MIL SETECIENTOS CINCUENTA Y CUATRO PESOS 00/100 M.N.".
+- CA15. Un total de 5,229.40 se escribe "CINCO MIL DOSCIENTOS VEINTINUEVE PESOS 40/100 M.N.".
+- CA16. Mantenimiento + extraordinaria en recibo separado producen dos recibos con dos folios.
+- CA17. El PDF, comparado con el recibo actual del mismo pago, contiene los mismos campos en la misma posición.
+- CA18. Cambiar la cuota de una unidad no modifica ningún recibo emitido antes.
+
+**H4 — Enviar por WhatsApp (por botón)**
+- CA19. Al presionar "Enviar por WhatsApp", se abre WhatsApp (app o WhatsApp Web) en el chat del teléfono registrado del condómino, con el mensaje escrito.
+- CA20. El mensaje incluye el enlace al PDF del recibo y el enlace directo de subida de esa unidad.
+- CA21. El enlace al PDF abre el recibo correcto; cambiar un carácter del enlace no da acceso a ningún otro recibo.
+- CA22. El recibo queda marcado como "enviado" con fecha y usuario, y el botón sigue disponible para reenviarlo.
+
+**Separación entre administradoras**
+- CA23. Un usuario de la administradora A no ve en ninguna pantalla condominios, recibos ni comprobantes de la administradora B.
+- CA24. El primer recibo de una administradora nueva no consume folios de otra.
+
+**H5 — Configurar condominios**
+- CA25. Se puede crear un condominio con sus unidades sin intervención técnica.
+- CA26. Un condominio dado de baja deja de aparecer en la página pública y en la cola, y sus recibos emitidos siguen consultables.
+
+## 9. Restricciones técnicas
+
+- **Volumen**: 13 condominios, ~420 recibos al mes, menos de 500 mensajes de WhatsApp al mes. Pocos usuarios internos.
+- **Usuarios**: muchos condóminos son adultos mayores, sin cuenta de Google en todos los casos. Sin login para ellos; interfaz simple, pensada para el celular.
+- **WhatsApp**: la empresa tiene la app WhatsApp Business en una línea separada de la personal. Acepta pagar un costo pequeño por mensaje. MVP: envío por botón (enlace `wa.me`), sin API. Para el envío automático (H10), propuesta: conectar esa línea a la API de WhatsApp en modo *coexistence* (la línea sigue funcionando en el teléfono y la app envía mensajes automáticos desde ella).
+- **Presupuesto**: la primera versión debe poder desarrollarse y probarse sin pagar hosting. La producción la paga la empresa administradora. **Decidido.**
+- **Datos personales**: nombres, teléfonos y comprobantes bancarios. Acceso restringido, archivos privados, respaldos y aviso de privacidad.
+- **Desarrollo**: con datos de prueba; los datos reales no se suben a un repositorio público.
+- **Plataforma (decidido)**: Python con Django + PostgreSQL, desplegado con Docker Compose.
+  - Desarrollo: en la PC del autor; demos mediante un túnel (Cloudflare Tunnel o ngrok).
+  - Piloto: VPS gratuito (Oracle Cloud Always Free).
+  - Producción: VPS pagado por la administradora (~5–10 USD/mes), con Caddy para HTTPS y respaldos diarios fuera del servidor.
+- **Arquitectura (decidido)**: *monolito modular*, un solo proyecto Django desplegado como una sola aplicación, dividido en módulos (*apps* de Django) con fronteras claras:
+  - `administradoras`: empresas, usuarios, roles
+  - `condominios`: condominios, unidades, condóminos, cuotas, opciones de pago
+  - `cobranza`: comprobantes, recibos, folios, PDF
+  - `comunicacion`: WhatsApp (botón en el MVP, API después)
+  - Módulos futuros posibles: reservas, mantenimiento, asambleas, contabilidad, portal del condómino.
+- **Librerías previstas**: WeasyPrint (HTML → PDF), num2words (total en letra), una cola de tareas ligera (Django-Q2 o Huey) cuando llegue el envío automático.
+
+## 10. Decisiones y su porqué
+
+| Decisión | Por qué |
+|---|---|
+| Sin cuentas para condóminos | Público mayor; el login sería una barrera. La validación humana compensa el riesgo. |
+| Dos entradas: enlace directo + selección manual | El enlace evita errores de selección; la página general cubre a quien solo busca el sitio. |
+| Sin QR | No se planea material impreso. |
+| Folio global continuo | Es como funciona hoy. |
+| Corrección con el mismo folio | Es como funciona hoy; no rompe la numeración. |
+| Recibo idéntico al actual | Continuidad para los condóminos. |
+| Sin CFDI | No se necesita. |
+| Opciones de pago configurables por condominio | Algunos condominios solo pagan mensualidades; las asambleas pueden cambiar las reglas. |
+| Cuotas extraordinarias posibles en cualquier condominio | Pueden aparecer con cualquier proyecto mayor. |
+| Meses cubiertos guardados como datos, no como texto | Permite la lista de no pagados. |
+| Solo recibos, sin saldos, en esta versión | Los saldos requieren cuentas; se dejan para una fase posterior. |
+| Django + PostgreSQL en VPS (en lugar de Next.js + Vercel + Supabase) | Panel de administración incluido; Python ya conocido; PDF y transacciones de folio sencillos en un servidor normal; producción ~5–10 USD/mes contra ~45 USD/mes, porque el plan gratuito de Vercel no permite uso comercial y Supabase gratuito se pausa sin actividad y no tiene respaldos. |
+| Monolito modular, sin Kubernetes ni microservicios | Una sola persona desarrolla y mantiene; un solo despliegue es mucho más simple. Los módulos con fronteras claras permiten crecer hacia una app completa de gestión de condominios y, si algún día hace falta, extraer una parte. |
+| Entidad Administradora desde el inicio (multi-tenant) | Existe la posibilidad de vender el sistema a otras administradoras. Agregarla ahora cuesta poco; agregarla después, con datos reales cargados, sería una migración costosa. |
+| Envío por botón en el MVP | No depende de los trámites de Meta (verificación, plantillas, coexistence), es gratis y funciona desde el primer día. La persona de administración decide cada envío. |
+
+## 11. Etapas
+
+**MVP** — H1, H2, H3, H4 (envío por botón) y H5.
+- Importación del Excel, configuración de los 13 condominios, PDF idéntico, contador de folios.
+- Corre en local; piloto con 1 o 2 condominios.
+
+**v2** — H6 lista de no pagados, H7 corrección con versión, H9 gestión de usuarios; H10 envío automático si los trámites de Meta están listos.
+- Paso a producción: hosting pagado por la empresa, dominio, respaldos, aviso de privacidad.
+
+**v3** — H8 exportación a Excel; cuentas de condómino y saldos; pagos parciales con seguimiento; pagos en línea.
+
+## 12. Preguntas abiertas
+
+**Producto**
+1. Nombre del proyecto.
+2. ¿Cuándo pasar al envío automático (H10)? Depende de cuánto tarden los trámites de Meta y de si la administración lo pide.
+
+**Reglas de negocio**
+3. Moratorio: ¿Diagonal San Antonio cobra $400 fijos? ¿Qué regla aplica en los condominios marcados "Por definir" (o no cobran)?
+4. Chartres: cuando alguien paga dos parcialidades juntas (por ejemplo 4,000), ¿es un recibo "4/6 y 5/6" o dos recibos?
+5. Baja de un condominio: ¿se archivan sus datos (solo lectura) o se borran tras entregar una exportación? ¿Cuánto tiempo se conservan recibos y comprobantes?
+6. ¿Algún permiso es exclusivo de la directora (cambiar cuotas, dar de baja un condominio)?
+7. Selección manual (entrada B): ¿se pide un dato extra para reducir errores (por ejemplo, el teléfono registrado)?
+8. Si una unidad tiene dueño e inquilino, o varios dueños, ¿a qué número o números se envía?
+9. Confirmar el folio inicial (14726) una vez limpiados los duplicados.
+
+**WhatsApp y cuentas externas**
+10. ¿La administración usa WhatsApp Web o de escritorio en la línea de la empresa? (Al conectar la API se desvinculan los dispositivos secundarios.)
+11. ¿La empresa ya tiene una cuenta de Meta Business verificada?
+
+**Comerciales**
+12. Contrato: precio del desarrollo, mantenimiento mensual, propiedad del código y alcance del soporte.
+13. Texto del aviso de privacidad y responsable de los datos.

@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets
+.env
+
+# Local databases and uploaded files
+*.db
+*.sqlite3
+media/
+
+# Real customer data: never commit
+recibos-dufore/
+*.xlsm
+*.docm
