@@ -5,15 +5,5 @@
   {# R18: only "Condominio – Depto", never names, amounts or debts. #}
   <p><strong>{{ unidad.condominio.nombre }} – Depto {{ unidad.identificador }}</strong></p>
 
-  <form method="post" enctype="multipart/form-data" novalidate>
-    {% csrf_token %}
-    {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
-    {% for campo in form %}
-      <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-      {% for error in campo.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
-      {{ campo }}
-      {% if campo.help_text %}<p class="ayuda">{{ campo.help_text }}</p>{% endif %}
-    {% endfor %}
-    <button type="submit">Enviar comprobante</button>
-  </form>
+  {% include "cobranza/_formulario_subir.html" %}
 {% endblock %}

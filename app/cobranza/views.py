@@ -2,17 +2,28 @@
 
 These pages need no login (`login_not_required`). They show at most
 "Condominio – Depto" and never names, amounts or debts (R18).
+
+Entry A: the direct link of a unit (/subir/<codigo>/).
+Entry B: the general page, where the owner chooses the condominio and then
+the unit (/subir/, then /subir/condominio/<id>/).
 """
 
 from django.contrib.auth.decorators import login_not_required
+from django.db.models import Exists, OuterRef
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.views import View
 
 from app.cobranza.archivos import huella_de
-from app.cobranza.forms import SubirComprobanteForm
+from app.cobranza.forms import SubirComprobanteEligiendoUnidadForm, SubirComprobanteForm
 from app.cobranza.models import Comprobante
-from app.condominios.models import Unidad
+from app.condominios.models import Condominio, Unidad
+
+# Session key that remembers the unit of the last upload by entry B, so the
+# confirmation page can show "Condominio – Depto" without putting the unit
+# (or its direct-link code) in the URL.
+SESION_ULTIMA_UNIDAD = "comprobantes_ultima_unidad"
 
 
 def unidad_por_codigo(codigo):
@@ -32,8 +43,33 @@ def unidad_por_codigo(codigo):
     )
 
 
+def condominios_para_elegir():
+    """Condominios offered on the general page (CA3, CA26).
+
+    Only active condominios with at least one active unit: choosing one
+    without units would lead to an empty list.
+    """
+    unidades_activas = Unidad.objects.filter(condominio=OuterRef("pk"), activa=True)
+    return (
+        Condominio.objects.activos().filter(Exists(unidades_activas)).order_by("nombre")
+    )
+
+
 def enlace_invalido(request):
     return render(request, "cobranza/enlace_invalido.html", status=404)
+
+
+def guardar_comprobante(form, unidad, entrada):
+    """Save a valid upload form as a pending proof of `unidad`.
+
+    Shared by entries A and B, so both behave the same way.
+    """
+    comprobante = form.save(commit=False)
+    comprobante.unidad = unidad
+    comprobante.entrada = entrada
+    comprobante.huella = huella_de(form.cleaned_data["archivo"])
+    comprobante.save()
+    return comprobante
 
 
 @method_decorator(login_not_required, name="dispatch")
@@ -59,11 +95,7 @@ class SubirPorEnlace(View):
         if not form.is_valid():
             return render(request, self.plantilla, {"unidad": unidad, "form": form})
 
-        comprobante = form.save(commit=False)
-        comprobante.unidad = unidad
-        comprobante.entrada = Comprobante.Entrada.ENLACE_DIRECTO
-        comprobante.huella = huella_de(form.cleaned_data["archivo"])
-        comprobante.save()
+        guardar_comprobante(form, unidad, Comprobante.Entrada.ENLACE_DIRECTO)
         # Redirect after a successful POST: reloading the next page does not
         # upload the file a second time.
         return redirect("comprobantes:recibido", codigo=codigo)
@@ -75,4 +107,86 @@ def recibido(request, codigo):
     unidad = unidad_por_codigo(codigo)
     if unidad is None:
         return enlace_invalido(request)
-    return render(request, "cobranza/recibido.html", {"unidad": unidad})
+    return render(
+        request,
+        "cobranza/recibido.html",
+        {"unidad": unidad, "url_otro": reverse("comprobantes:subir", args=[codigo])},
+    )
+
+
+# --- Entry B ------------------------------------------------------------------
+
+
+@login_not_required
+def elegir_condominio(request):
+    """Entry B, step 1: the list of condominios (CA3)."""
+    return render(
+        request,
+        "cobranza/elegir_condominio.html",
+        {"condominios": condominios_para_elegir()},
+    )
+
+
+def condominio_para_elegir(pk):
+    return condominios_para_elegir().filter(pk=pk).first()
+
+
+def pagina_no_disponible(request):
+    return render(request, "cobranza/condominio_no_disponible.html", status=404)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class SubirEligiendoUnidad(View):
+    """Entry B, step 2: choose the unit and upload, like entry A."""
+
+    plantilla = "cobranza/subir_eligiendo_unidad.html"
+
+    def get(self, request, pk):
+        condominio = condominio_para_elegir(pk)
+        if condominio is None:
+            return pagina_no_disponible(request)
+        form = SubirComprobanteEligiendoUnidadForm(condominio=condominio)
+        return render(request, self.plantilla, {"condominio": condominio, "form": form})
+
+    def post(self, request, pk):
+        condominio = condominio_para_elegir(pk)
+        if condominio is None:
+            return pagina_no_disponible(request)
+
+        form = SubirComprobanteEligiendoUnidadForm(
+            request.POST, request.FILES, condominio=condominio
+        )
+        if not form.is_valid():
+            return render(
+                request, self.plantilla, {"condominio": condominio, "form": form}
+            )
+
+        unidad = form.cleaned_data["unidad"]
+        guardar_comprobante(form, unidad, Comprobante.Entrada.SELECCION_MANUAL)
+        request.session[SESION_ULTIMA_UNIDAD] = unidad.pk
+        return redirect("comprobantes:recibido_eligiendo", pk=condominio.pk)
+
+
+@login_not_required
+def recibido_eligiendo(request, pk):
+    """Confirmation of entry B.
+
+    It never links to the unit's direct link: choosing a unit by hand must
+    not reveal its code. The unit comes from the session; without it (for
+    example, the page opened on another phone) only the condominio is shown.
+    """
+    condominio = condominio_para_elegir(pk)
+    if condominio is None:
+        return pagina_no_disponible(request)
+    unidad = condominio.unidades.filter(
+        pk=request.session.get(SESION_ULTIMA_UNIDAD), activa=True
+    ).first()
+    return render(
+        request,
+        "cobranza/recibido.html",
+        {
+            "condominio": condominio,
+            "unidad": unidad,
+            "url_otro": reverse("comprobantes:subir_eligiendo", args=[condominio.pk]),
+        },
+    )

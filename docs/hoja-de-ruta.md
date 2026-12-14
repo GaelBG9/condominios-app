@@ -24,7 +24,7 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
   Criterio: se puede crear y desactivar una cuota extraordinaria en cualquier condominio; la parcialidad actual se muestra como "n/m".
 - [x] 1.4 Subir comprobante por el enlace directo de la unidad (H1, entrada A).
   Criterio: CA1, CA2, CA4, CA5; solo JPG, PNG, HEIC y PDF (R19); la página no muestra nombres ni montos (R18).
-- [ ] 1.5 Página general para elegir condominio y departamento y subir el comprobante (H1, entrada B).
+- [x] 1.5 Página general para elegir condominio y departamento y subir el comprobante (H1, entrada B).
   Criterio: CA3; mismo comportamiento que 1.4 tras elegir la unidad. La lista solo ofrece condominios activos (`Condominio.objects.activos()`) y unidades activas (resto de CA26).
 - [ ] 1.6 Detección de comprobantes duplicados por huella del archivo.
   Criterio: CA11.
@@ -59,6 +59,9 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
 - [ ] 2.5 Paso a producción: VPS, dominio, HTTPS con Caddy, respaldos diarios, aviso de privacidad.
 - [ ] 2.6 Corregir una cuota capturada por error. Desde 1.2 las cuotas solo se agregan; si una tiene un monto o una fecha equivocados, la única salida es agregar otra más reciente. Decidir si se permite borrar una cuota que aún no se usó en ningún recibo. Lo mismo vale para las cuotas extraordinarias desde 1.3: no se editan, se desactivan y se crea otra.
 - [ ] 2.7 Proteger las páginas públicas de subida contra abusos: límite de intentos por IP y por unidad, y límite de tamaño de la petición también en el servidor web (Caddy). Desde 1.4 cualquiera con un enlace válido puede subir archivos sin límite de cantidad.
+- [ ] 2.8 Ordenar los departamentos de forma natural (101, 102, …, 1001) en las listas. Desde 1.5 se ordenan como texto, así que "1001" aparece antes que "101" en el desplegable de la página general.
+- [ ] 2.9 Página general con varias administradoras. Desde 1.5, `/subir/` lista los condominios activos de todas las administradoras. Basta mientras haya una sola empresa; si llega otra, separar la página por administradora (por ejemplo, una dirección propia para cada una).
+- [ ] 2.10 Responder la pregunta abierta 7 del cahier (pedir un dato extra en la página general para reducir errores al elegir el departamento) y aplicarla si se decide que sí.
 
 ## Fase 3 — v3 (se detallará más adelante)
 

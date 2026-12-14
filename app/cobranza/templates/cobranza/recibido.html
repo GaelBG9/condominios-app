@@ -2,7 +2,11 @@
 {% block titulo %}Comprobante recibido{% endblock %}
 {% block contenido %}
   <h1>¡Comprobante recibido!</h1>
-  <p><strong>{{ unidad.condominio.nombre }} – Depto {{ unidad.identificador }}</strong></p>
+  {% if unidad %}
+    <p><strong>{{ unidad.condominio.nombre }} – Depto {{ unidad.identificador }}</strong></p>
+  {% else %}
+    <p><strong>{{ condominio.nombre }}</strong></p>
+  {% endif %}
   <p>La administración lo revisará y te enviará tu recibo por WhatsApp.</p>
-  <a class="boton" href="{% url 'comprobantes:subir' unidad.codigo_enlace %}">Subir otro comprobante</a>
+  <a class="boton" href="{{ url_otro }}">Subir otro comprobante</a>
 {% endblock %}

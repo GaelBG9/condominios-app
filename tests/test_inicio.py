@@ -11,6 +11,12 @@ def test_home_page_responds_200(client):
     assert "Comprobantes de pago" in response.content.decode()
 
 
+def test_home_page_links_to_the_general_upload_page(client):
+    contenido = client.get(reverse("inicio")).content.decode()
+
+    assert reverse("comprobantes:elegir_condominio") in contenido
+
+
 def test_unknown_page_responds_404(client):
     response = client.get("/esta-pagina-no-existe/")
 
