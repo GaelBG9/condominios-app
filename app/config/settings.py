@@ -79,6 +79,11 @@ WSGI_APPLICATION = "app.config.wsgi.application"
 DATABASES = {"default": env.db("DATABASE_URL")}
 
 
+# Users: our own model, with Administradora and role (task 0.3).
+
+AUTH_USER_MODEL = "administradoras.Usuario"
+
+
 # Password validation
 
 AUTH_PASSWORD_VALIDATORS = [
