@@ -7,7 +7,7 @@ wrapped in login_not_required.
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_not_required
-from django.urls import path
+from django.urls import include, path
 from django.views.generic import TemplateView
 
 from app.administradoras import views as administradoras_views
@@ -28,6 +28,7 @@ urlpatterns = [
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     # Staff panel: requires login.
     path("panel/", administradoras_views.panel_inicio, name="panel_inicio"),
+    path("panel/condominios/", include("app.condominios.urls")),
     # Technical support only.
     path("admin/", admin.site.urls),
 ]

@@ -1,0 +1,67 @@
+{% extends "base_panel.html" %}
+
+{% block titulo %}{{ condominio.nombre }}{% endblock %}
+
+{% block contenido %}
+  <p><a href="{% url 'condominios:lista' %}">← Condominios</a></p>
+  <h1>{{ condominio.nombre }}</h1>
+  {% if not condominio.activo %}
+    <p role="alert">Dado de baja el {{ condominio.fecha_baja|date:"d/m/Y" }}.</p>
+  {% endif %}
+
+  <dl>
+    <dt>Domicilio</dt>
+    <dd>{{ condominio.domicilio }}</dd>
+    <dt>Opciones de pago</dt>
+    <dd>
+      <ul>
+        <li>Varios meses: {{ condominio.permite_varios_meses|yesno:"sí,no" }}</li>
+        <li>Anual: {{ condominio.permite_anual|yesno:"sí,no" }}</li>
+        <li>Parcial: {{ condominio.permite_parcial|yesno:"sí,no" }}</li>
+        <li>Complemento o cuotas atrasadas: {{ condominio.permite_complemento_atrasados|yesno:"sí,no" }}</li>
+      </ul>
+    </dd>
+    <dt>Moratorio</dt>
+    <dd>
+      {% if condominio.moratorio_tipo == "porcentaje" %}
+        {{ condominio.moratorio_valor }} % del mantenimiento
+      {% elif condominio.moratorio_tipo == "monto_fijo" %}
+        ${{ condominio.moratorio_valor }} fijos
+      {% else %}
+        Ninguno
+      {% endif %}
+    </dd>
+  </dl>
+
+  <p><a href="{% url 'condominios:editar' condominio.pk %}">Editar datos</a></p>
+
+  {% if condominio.activo %}
+    <form method="post" action="{% url 'condominios:baja' condominio.pk %}"
+          onsubmit="return confirm('¿Dar de baja este condominio? Sus datos se conservan.');">
+      {% csrf_token %}
+      <button type="submit">Dar de baja</button>
+    </form>
+  {% else %}
+    <form method="post" action="{% url 'condominios:reactivar' condominio.pk %}">
+      {% csrf_token %}
+      <button type="submit">Reactivar</button>
+    </form>
+  {% endif %}
+
+  <h2>Unidades</h2>
+  {% if condominio.activo %}
+    <p><a href="{% url 'condominios:unidad_crear' condominio.pk %}">Nueva unidad</a></p>
+  {% endif %}
+  {% if unidades %}
+    <ul>
+      {% for unidad in unidades %}
+        <li>
+          <a href="{{ unidad.get_absolute_url }}">{{ unidad.identificador }}</a>
+          {% if not unidad.activa %}(dada de baja){% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Este condominio todavía no tiene unidades.</p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base_panel.html" %}
+
+{% block titulo %}{{ unidad }}{% endblock %}
+
+{% block contenido %}
+  <p><a href="{{ unidad.condominio.get_absolute_url }}">← {{ unidad.condominio.nombre }}</a></p>
+  <h1>Unidad {{ unidad.identificador }}</h1>
+  {% if not unidad.activa %}<p role="alert">Unidad dada de baja.</p>{% endif %}
+
+  <p><a href="{% url 'condominios:unidad_editar' unidad.pk %}">Editar unidad</a></p>
+
+  <h2>Condóminos</h2>
+  <p><a href="{% url 'condominios:condomino_crear' unidad.pk %}">Nuevo condómino</a></p>
+  {% if condominos %}
+    <table>
+      <thead>
+        <tr><th>Nombre</th><th>WhatsApp</th><th>Desde</th><th>Hasta</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for condomino in condominos %}
+          <tr>
+            <td>{{ condomino.nombre }}</td>
+            <td>{{ condomino.telefono_whatsapp|default:"—" }}</td>
+            <td>{{ condomino.fecha_inicio|date:"d/m/Y" }}</td>
+            <td>{{ condomino.fecha_fin|date:"d/m/Y"|default:"actual" }}</td>
+            <td><a href="{% url 'condominios:condomino_editar' condomino.pk %}">Editar</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>Sin condóminos registrados.</p>
+  {% endif %}
+
+  <h2>Cuota de mantenimiento</h2>
+  {% if cuota_vigente %}
+    <p>Vigente hoy: <strong>${{ cuota_vigente.monto }}</strong>
+       desde el {{ cuota_vigente.vigente_desde|date:"d/m/Y" }}.</p>
+  {% else %}
+    <p>Sin cuota vigente hoy.</p>
+  {% endif %}
+  <p>
+    <a href="{% url 'condominios:cuota_crear' unidad.pk %}">Nueva cuota</a>
+    — Las cuotas no se editan: un cambio se registra como una cuota nueva con su fecha.
+  </p>
+  {% if cuotas %}
+    <table>
+      <thead><tr><th>Vigente desde</th><th>Monto</th></tr></thead>
+      <tbody>
+        {% for cuota in cuotas %}
+          <tr><td>{{ cuota.vigente_desde|date:"d/m/Y" }}</td><td>${{ cuota.monto }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+
+  <h2>Código de enlace</h2>
+  <p>Identifica a esta unidad en su enlace de subida de comprobantes.</p>
+  <p><code>{{ unidad.codigo_enlace }}</code></p>
+  <form method="post" action="{% url 'condominios:unidad_regenerar_codigo' unidad.pk %}"
+        onsubmit="return confirm('¿Regenerar el código? El enlace anterior dejará de funcionar.');">
+    {% csrf_token %}
+    <button type="submit">Regenerar código</button>
+  </form>
+{% endblock %}

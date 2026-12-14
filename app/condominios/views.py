@@ -1,1 +1,293 @@
-# Create your views here.
+"""Staff screens to manage condominios, units, owners and fees (H5).
+
+Every view reads its data through `para_usuario`, so an object of another
+Administradora is simply not found: the user gets a 404 and cannot even tell
+that it exists (R21). Actions that change data without a form (deactivate,
+reactivate, regenerate a link code) only accept POST, so a link or a page preload cannot trigger them.
+
+No login check here: LoginRequiredMiddleware already requires a session.
+"""
+
+from django.contrib import messages
+from django.contrib.messages.views import SuccessMessageMixin
+from django.core.exceptions import PermissionDenied
+from django.db.models import Count
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
+from django.utils import timezone
+from django.views import View
+from django.views.generic import CreateView, DetailView, ListView, UpdateView
+
+from app.condominios.forms import (
+    CondominioForm,
+    CondominoForm,
+    CuotaUnidadForm,
+    UnidadForm,
+)
+from app.condominios.models import Condominio, Condomino, Unidad
+
+PLANTILLA_FORMULARIO = "condominios/formulario.html"
+
+
+class DatosDelUsuarioMixin:
+    """Querysets limited to the Administradora of the logged-in user (R21)."""
+
+    def condominios(self):
+        return Condominio.objects.para_usuario(self.request.user)
+
+    def unidades(self):
+        return Unidad.objects.para_usuario(self.request.user).select_related(
+            "condominio"
+        )
+
+    def condominos(self):
+        return Condomino.objects.para_usuario(self.request.user).select_related(
+            "unidad__condominio"
+        )
+
+
+class FormularioMixin(SuccessMessageMixin):
+    """Fills the shared form template: page title and the "Cancel" link."""
+
+    titulo = ""
+
+    def get_url_cancelar(self):
+        raise NotImplementedError
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto["titulo"] = self.titulo
+        contexto["url_cancelar"] = self.get_url_cancelar()
+        return contexto
+
+
+# --- Condominios ------------------------------------------------------------
+
+
+class CondominioLista(DatosDelUsuarioMixin, ListView):
+    """Active condominios; with ?bajas=1, the deactivated ones (CA26)."""
+
+    template_name = "condominios/condominio_lista.html"
+    context_object_name = "condominios"
+
+    def get_queryset(self):
+        self.ver_bajas = self.request.GET.get("bajas") == "1"
+        condominios = self.condominios().annotate(num_unidades=Count("unidades"))
+        if self.ver_bajas:
+            return condominios.dados_de_baja()
+        return condominios.activos()
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto["ver_bajas"] = self.ver_bajas
+        return contexto
+
+
+class CondominioCrear(DatosDelUsuarioMixin, FormularioMixin, CreateView):
+    form_class = CondominioForm
+    template_name = PLANTILLA_FORMULARIO
+    titulo = "Nuevo condominio"
+    success_message = "Condominio «%(nombre)s» creado."
+
+    def dispatch(self, request, *args, **kwargs):
+        # Technical support accounts have no Administradora: the new
+        # condominio would belong to nobody.
+        if getattr(request.user, "administradora_id", None) is None:
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["instance"] = Condominio(administradora=self.request.user.administradora)
+        return kwargs
+
+    def get_url_cancelar(self):
+        return reverse("condominios:lista")
+
+
+class CondominioEditar(DatosDelUsuarioMixin, FormularioMixin, UpdateView):
+    form_class = CondominioForm
+    template_name = PLANTILLA_FORMULARIO
+    success_message = "Cambios guardados."
+
+    def get_queryset(self):
+        return self.condominios()
+
+    @property
+    def titulo(self):
+        return f"Editar {self.object}"
+
+    def get_url_cancelar(self):
+        return self.object.get_absolute_url()
+
+
+class CondominioDetalle(DatosDelUsuarioMixin, DetailView):
+    template_name = "condominios/condominio_detalle.html"
+    context_object_name = "condominio"
+
+    def get_queryset(self):
+        return self.condominios()
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto["unidades"] = self.object.unidades.order_by("identificador")
+        return contexto
+
+
+class CondominioBaja(DatosDelUsuarioMixin, View):
+    """Deactivates a condominio (R16). Its data stays: nothing is deleted."""
+
+    def post(self, request, pk):
+        condominio = get_object_or_404(self.condominios(), pk=pk)
+        if condominio.activo:
+            condominio.fecha_baja = timezone.localdate()
+            condominio.save(update_fields=["fecha_baja"])
+            messages.success(request, f"Condominio «{condominio}» dado de baja.")
+        return redirect(condominio)
+
+
+class CondominioReactivar(DatosDelUsuarioMixin, View):
+    """Undoes a deactivation, for example one done by mistake."""
+
+    def post(self, request, pk):
+        condominio = get_object_or_404(self.condominios(), pk=pk)
+        if not condominio.activo:
+            condominio.fecha_baja = None
+            condominio.save(update_fields=["fecha_baja"])
+            messages.success(request, f"Condominio «{condominio}» reactivado.")
+        return redirect(condominio)
+
+
+# --- Unidades ---------------------------------------------------------------
+
+
+class UnidadCrear(DatosDelUsuarioMixin, FormularioMixin, CreateView):
+    """Adds a unit to an active condominio (a deactivated one gets 404)."""
+
+    form_class = UnidadForm
+    template_name = PLANTILLA_FORMULARIO
+    success_message = "Unidad «%(identificador)s» creada."
+
+    def dispatch(self, request, *args, **kwargs):
+        self.condominio = get_object_or_404(
+            self.condominios().activos(), pk=kwargs["condominio_pk"]
+        )
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["instance"] = Unidad(condominio=self.condominio)
+        return kwargs
+
+    @property
+    def titulo(self):
+        return f"Nueva unidad en {self.condominio}"
+
+    def get_url_cancelar(self):
+        return self.condominio.get_absolute_url()
+
+
+class UnidadEditar(DatosDelUsuarioMixin, FormularioMixin, UpdateView):
+    form_class = UnidadForm
+    template_name = PLANTILLA_FORMULARIO
+    success_message = "Cambios guardados."
+
+    def get_queryset(self):
+        return self.unidades()
+
+    @property
+    def titulo(self):
+        return f"Editar unidad {self.object}"
+
+    def get_url_cancelar(self):
+        return self.object.get_absolute_url()
+
+
+class UnidadDetalle(DatosDelUsuarioMixin, DetailView):
+    template_name = "condominios/unidad_detalle.html"
+    context_object_name = "unidad"
+
+    def get_queryset(self):
+        return self.unidades()
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto["condominos"] = self.object.condominos.all()
+        contexto["cuotas"] = self.object.cuotas.all()
+        contexto["cuota_vigente"] = self.object.cuota_vigente(timezone.localdate())
+        return contexto
+
+
+class UnidadRegenerarCodigo(DatosDelUsuarioMixin, View):
+    """Gives the unit a new link code: the old upload link stops working."""
+
+    def post(self, request, pk):
+        unidad = get_object_or_404(self.unidades(), pk=pk)
+        unidad.regenerar_codigo_enlace()
+        messages.success(
+            request, "Código de enlace regenerado. El enlace anterior ya no sirve."
+        )
+        return redirect(unidad)
+
+
+# --- Condóminos and fees (both hang from a unit) ------------------------------
+
+
+class DeUnaUnidadMixin(DatosDelUsuarioMixin, FormularioMixin):
+    """Create view of an object that belongs to the unit given in the URL."""
+
+    template_name = PLANTILLA_FORMULARIO
+
+    def dispatch(self, request, *args, **kwargs):
+        self.unidad = get_object_or_404(self.unidades(), pk=kwargs["unidad_pk"])
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["instance"] = self.form_class._meta.model(unidad=self.unidad)
+        return kwargs
+
+    def get_success_url(self):
+        return self.unidad.get_absolute_url()
+
+    def get_url_cancelar(self):
+        return self.unidad.get_absolute_url()
+
+
+class CondominoCrear(DeUnaUnidadMixin, CreateView):
+    form_class = CondominoForm
+    success_message = "Condómino «%(nombre)s» agregado."
+
+    @property
+    def titulo(self):
+        return f"Nuevo condómino de {self.unidad}"
+
+
+class CondominoEditar(DatosDelUsuarioMixin, FormularioMixin, UpdateView):
+    form_class = CondominoForm
+    template_name = PLANTILLA_FORMULARIO
+    success_message = "Cambios guardados."
+
+    def get_queryset(self):
+        return self.condominos()
+
+    @property
+    def titulo(self):
+        return f"Editar condómino de {self.object.unidad}"
+
+    def get_success_url(self):
+        return self.object.unidad.get_absolute_url()
+
+    def get_url_cancelar(self):
+        return self.object.unidad.get_absolute_url()
+
+
+class CuotaCrear(DeUnaUnidadMixin, CreateView):
+    """Adds a fee from a date on. Fees are never edited (base of CA18)."""
+
+    form_class = CuotaUnidadForm
+    success_message = "Cuota de $%(monto)s registrada."
+
+    @property
+    def titulo(self):
+        return f"Nueva cuota de {self.unidad}"

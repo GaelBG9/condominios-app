@@ -1,0 +1,39 @@
+{% extends "base_panel.html" %}
+
+{% block titulo %}Condominios{% endblock %}
+
+{% block contenido %}
+  {% if ver_bajas %}
+    <h1>Condominios dados de baja</h1>
+    <p><a href="{% url 'condominios:lista' %}">Ver condominios activos</a></p>
+  {% else %}
+    <h1>Condominios</h1>
+    <p>
+      <a href="{% url 'condominios:crear' %}">Nuevo condominio</a>
+      · <a href="{% url 'condominios:lista' %}?bajas=1">Ver dados de baja</a>
+    </p>
+  {% endif %}
+
+  {% if condominios %}
+    <table>
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Unidades</th>
+          {% if ver_bajas %}<th>Fecha de baja</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for condominio in condominios %}
+          <tr>
+            <td><a href="{{ condominio.get_absolute_url }}">{{ condominio.nombre }}</a></td>
+            <td>{{ condominio.num_unidades }}</td>
+            {% if ver_bajas %}<td>{{ condominio.fecha_baja|date:"d/m/Y" }}</td>{% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>No hay condominios {% if ver_bajas %}dados de baja{% else %}activos{% endif %}.</p>
+  {% endif %}
+{% endblock %}
