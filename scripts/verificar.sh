@@ -8,5 +8,8 @@ ruff check .
 echo "== ruff format --check =="
 ruff format --check .
 
+echo "== django check =="
+python manage.py check
+
 echo "== pytest =="
 pytest

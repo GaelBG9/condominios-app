@@ -4,7 +4,7 @@ Web application for a condominium management company. Residents upload their pay
 
 The full specification (in Spanish) is in `docs/cahier-des-charges.md`, and the roadmap in `docs/hoja-de-ruta.md`.
 
-Status: project setup. The application itself is not built yet.
+Status: Django project created (roadmap task 0.1). Features are not built yet.
 
 ## Stack
 
@@ -21,7 +21,12 @@ pip install -r requirements.txt
 
 ## Run
 
-Not available yet: the Django project is created in roadmap task 0.1.
+```bash
+python manage.py migrate
+python manage.py runserver
+```
+
+Then open http://127.0.0.1:8000/. For now the database is a local SQLite file (`db.sqlite3`); PostgreSQL arrives in roadmap task 0.2.
 
 ## Test
 
@@ -29,7 +34,7 @@ Not available yet: the Django project is created in roadmap task 0.1.
 bash scripts/verificar.sh
 ```
 
-This runs the same checks as the CI: `ruff check`, `ruff format --check` and `pytest`.
+This runs the same checks as the CI: `ruff check`, `ruff format --check`, `python manage.py check` and `pytest`.
 
 ## Data
 
