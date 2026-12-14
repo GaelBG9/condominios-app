@@ -2,7 +2,7 @@
 
 from django.contrib import admin
 
-from .models import Condominio, Condomino, CuotaUnidad, Unidad
+from .models import Condominio, Condomino, CuotaExtraordinaria, CuotaUnidad, Unidad
 
 
 @admin.register(Condominio)
@@ -37,3 +37,18 @@ class CondominoAdmin(admin.ModelAdmin):
     )
     list_filter = ("unidad__condominio",)
     search_fields = ("nombre",)
+
+
+@admin.register(CuotaExtraordinaria)
+class CuotaExtraordinariaAdmin(admin.ModelAdmin):
+    list_display = (
+        "descripcion",
+        "condominio",
+        "monto_parcialidad",
+        "num_parcialidades",
+        "modo",
+        "primer_mes",
+        "activa",
+    )
+    list_filter = ("condominio__administradora", "condominio", "activa", "modo")
+    search_fields = ("descripcion", "condominio__nombre")
