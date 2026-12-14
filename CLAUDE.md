@@ -13,6 +13,8 @@ Decisiones: `docs/decisiones.md`.
 - Crear el entorno virtual: `python -m venv .venv` y activarlo con `.venv\Scripts\activate` (PowerShell) o `source .venv/Scripts/activate` (Git Bash)
 - Instalar: `pip install -r requirements.txt`
 - Verificar todo (igual que la CI): `bash scripts/verificar.sh`
+- En PowerShell, `bash` abre WSL (Ubuntu), no Git Bash, y el script falla. Con el `.venv` activado, usar: `& "C:\Program Files\Git\bin\bash.exe" scripts/verificar.sh`
+- Antes de trabajar, en cada terminal nueva: activar el `.venv` y levantar la base con `docker compose up -d`
 
 ## Estructura
 - `app/`: código · `tests/`: tests · `docs/`: especificación, hoja de ruta y decisiones

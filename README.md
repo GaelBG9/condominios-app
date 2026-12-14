@@ -30,12 +30,19 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Then open http://127.0.0.1:8000/. Only PostgreSQL runs in Docker; Django runs from the virtual environment. Stop the database with `docker compose down` (data is kept). The database must be running for the tests too.
+Then open http://127.0.0.1:8000/. In every new terminal, activate the virtual environment first; if `docker` is not found right after installing Docker Desktop, open a new terminal. Only PostgreSQL runs in Docker; Django runs from the virtual environment. Stop the database with `docker compose down` (data is kept). The database must be running for the tests too.
 
 ## Test
 
 ```bash
 bash scripts/verificar.sh
+```
+
+In PowerShell on Windows, `bash` may start WSL (Linux) instead of Git Bash, which has neither the virtual environment nor ruff. Activate the virtual environment, then call Git Bash by its path:
+
+```powershell
+.venv\Scripts\Activate.ps1
+& "C:\Program Files\Git\bin\bash.exe" scripts/verificar.sh
 ```
 
 This runs the same checks as the CI: `ruff check`, `ruff format --check`, `python manage.py check`, a check for missing migrations and `pytest`.
