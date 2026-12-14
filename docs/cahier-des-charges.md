@@ -207,6 +207,7 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
 - R18. La página pública nunca muestra nombres, montos ni adeudos; como mucho "Condominio – Depto".
 - R19. Solo se aceptan imágenes (JPG, PNG, HEIC) y PDF, de hasta 10 MB por archivo. **Decidido** (límite de tamaño: 14 de diciembre de 2026).
 - R20. El PDF del recibo se comparte por un enlace privado difícil de adivinar (el envío por botón no permite adjuntar archivos).
+- R22. Un comprobante duplicado (mismo archivo, misma huella) se acepta como pendiente y se señala al personal, con los comprobantes anteriores de ese archivo en cualquier unidad de la misma administradora; el sistema no lo rechaza solo. A quien lo sube solo se le avisa si su propia unidad ya había enviado ese archivo y no fue rechazado (R18). **Decidido** (14 de diciembre de 2026). Solo se detecta el mismo archivo: otra foto del mismo comprobante no se reconoce como duplicado.
 
 ### 7.6 Empresas administradoras
 - R21. Ningún usuario puede ver ni modificar datos de otra administradora.
@@ -226,7 +227,7 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
 - CA8. Al validar Montpellier J1 con mantenimiento 2,200 + extraordinaria sumada 300 y "pago tardío", el moratorio es 440 y el total 2,940.
 - CA9. Si se activa una cuota extraordinaria en Amsterdam 316, su opción aparece en la siguiente validación de ese condominio.
 - CA10. Un comprobante rechazado guarda el motivo y no consume folio.
-- CA11. Si se sube dos veces el mismo archivo, el sistema avisa del duplicado.
+- CA11. Si se sube dos veces el mismo archivo, el sistema avisa del duplicado: el personal ve los comprobantes anteriores de ese archivo, y quien lo sube de nuevo para la misma unidad ve que ya se había recibido (R22).
 
 **H3 — Generar recibo**
 - CA12. Si el último folio emitido es 14725, el siguiente recibo lleva el folio 14726.

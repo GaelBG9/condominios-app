@@ -26,11 +26,12 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
   Criterio: CA1, CA2, CA4, CA5; solo JPG, PNG, HEIC y PDF (R19); la página no muestra nombres ni montos (R18).
 - [x] 1.5 Página general para elegir condominio y departamento y subir el comprobante (H1, entrada B).
   Criterio: CA3; mismo comportamiento que 1.4 tras elegir la unidad. La lista solo ofrece condominios activos (`Condominio.objects.activos()`) y unidades activas (resto de CA26).
-- [ ] 1.6 Detección de comprobantes duplicados por huella del archivo.
+- [x] 1.6 Detección de comprobantes duplicados por huella del archivo.
   Criterio: CA11.
 - [ ] 1.7 Cola de validación con formulario prellenado que solo muestra las opciones activas del condominio; rechazo con motivo (H2).
   Criterio: CA5 (el comprobante aparece), CA6, CA9, CA10. La cola no muestra comprobantes de condominios dados de baja (resto de CA26).
   Nota: los archivos de los comprobantes no se publican por URL (decisión de 1.4); la cola debe mostrarlos con una vista protegida que use `para_usuario`.
+  Nota: la cola debe mostrar el aviso de duplicado (R22, desde 1.6) con enlace a los comprobantes anteriores del mismo archivo (`comprobante.duplicados()`), incluido su estado y el motivo si fue rechazado.
 - [ ] 1.8 Cálculo de montos en la validación: mantenimiento, cuota extraordinaria, casilla "pago tardío" con moratorio editable, total (H2).
   Criterio: CA7, CA8; el moratorio se calcula solo sobre el mantenimiento (R13).
 - [ ] 1.9 Contador de folios por administradora, seguro ante validaciones simultáneas (R1–R3).

@@ -86,3 +86,36 @@ class Comprobante(models.Model):
 
     def __str__(self):
         return f"Comprobante {self.pk} de {self.unidad} ({self.get_estado_display()})"
+
+    def duplicados(self):
+        """Other proofs with exactly the same file, in the same administradora.
+
+        Same fingerprint (huella) = same file, byte by byte (CA11, R22). The
+        search covers every unit and every state: the same proof used for two
+        units, or one already validated or rejected, must be seen by the
+        staff. It never looks at other administradoras (R21).
+        """
+        return (
+            Comprobante.objects.filter(
+                huella=self.huella,
+                unidad__condominio__administradora_id=(
+                    self.unidad.condominio.administradora_id
+                ),
+            )
+            .exclude(pk=self.pk)
+            .select_related("unidad__condominio")
+        )
+
+    def repite_uno_de_su_unidad(self):
+        """True if its unit already sent this same file, pending or validated.
+
+        This is what the owner is told on the public page: only about their
+        own unit (R18). A rejected one does not count, so that re-sending a
+        rejected file does not show a confusing "already received" message.
+        """
+        return (
+            self.duplicados()
+            .filter(unidad=self.unidad)
+            .exclude(estado=Comprobante.Estado.RECHAZADO)
+            .exists()
+        )
