@@ -45,6 +45,8 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
   Criterio: CA19, CA20, CA22.
 - [ ] 1.14 Importación inicial: comando que carga condominios, unidades, condóminos y cuotas desde el Excel actual, y fija el folio inicial (R2).
   Criterio: probado con un Excel de prueba con datos inventados (nunca con el real en los tests); el folio inicial queda en 14726 salvo confirmación distinta (pregunta 9 del cahier).
+- [ ] 1.14b Diseño gráfico del panel y de las páginas públicas: colores, tipografía, logo de la administradora y una hoja de estilos común (hoy los estilos públicos están dentro de `base_publico.html`). Prioridad al celular en las páginas públicas (público mayor) y a la rapidez en la cola de validación. El recibo PDF queda fuera: debe ser idéntico al actual (R8). Usar CSS propio o una librería ligera se decide en la tarea (una librería es una dependencia nueva: preguntar antes).
+  Criterio: todas las pantallas usan la hoja de estilos común; las páginas públicas se leen y se usan bien en un celular de 360 px de ancho; los tests siguen pasando.
 - [ ] 1.15 Configuración de los 13 condominios (tabla 7.3) y piloto local con 1 o 2 condominios.
   Criterio: las opciones de pago de cada condominio coinciden con la tabla 7.3; un ciclo completo comprobante → recibo → WhatsApp funciona en el piloto.
 
