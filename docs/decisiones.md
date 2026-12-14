@@ -90,3 +90,11 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 **Alternativas**: una sola página con dos desplegables encadenados por JavaScript; redirigir a la confirmación de la entrada A; poner el número de la unidad en la dirección de la confirmación.
 
 **Por qué**: dos pantallas sin JavaScript funcionan en cualquier celular y con conexiones lentas. La confirmación de la entrada A lleva en la dirección el código de enlace de la unidad: reutilizarla permitiría obtener el enlace directo de cualquier departamento con solo elegirlo. La sesión recuerda la unidad sin ponerla en la dirección; si falta (otra pestaña u otro celular), la confirmación muestra solo el condominio. No se pide ningún dato extra para reducir errores mientras la pregunta 7 del cahier siga abierta (tarea 2.10).
+
+## 2026-12-14 — Comprobantes duplicados: se aceptan y se señalan
+
+**Decisión**: un comprobante cuyo archivo tiene la misma huella SHA-256 que otro se guarda igual, como pendiente (R22). `comprobante.duplicados()` devuelve los otros comprobantes con esa huella en cualquier unidad y estado, solo dentro de la misma administradora. El personal los verá en la cola de validación (1.7); mientras tanto, el `/admin/` de soporte marca los duplicados y enlaza a las copias. En la página pública, la confirmación avisa una sola vez (mensaje de Django) que el archivo ya se había recibido, solo si la misma unidad lo había enviado antes y no fue rechazado.
+
+**Alternativas**: rechazar el duplicado en la página pública; buscar duplicados solo en la misma unidad; avisar al condómino de cualquier coincidencia; comparar imágenes parecidas.
+
+**Por qué**: rechazar solo podría perder un pago legítimo (por ejemplo, un comprobante rechazado por error que se vuelve a enviar); la persona de administración decide y, si lo rechaza, no consume folio (CA10). Buscar en todas las unidades detecta el caso más sospechoso, un mismo comprobante usado para dos departamentos. Avisar al condómino de otra unidad revelaría información de otros (R18). Comparar imágenes parecidas necesita librerías y da falsos positivos; la huella exacta basta para el error más común, enviar dos veces el mismo archivo.
