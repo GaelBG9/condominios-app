@@ -33,3 +33,11 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 **Alternativas**: `python-dotenv` con `os.environ`; valores por defecto para todo.
 
 **Por qué**: `django-environ` convierte los valores a su tipo (booleanos, listas, la URL de base de datos) sin código propio. Hacer obligatorias la clave y la base de datos impide que producción arranque por error con valores de desarrollo.
+
+## 2026-12-14 — Modelo de usuario propio y filtro por administradora que falla cerrado
+
+**Decisión**: `AUTH_USER_MODEL = "administradoras.Usuario"`, un modelo propio que hereda de `AbstractUser` y añade `administradora` y `rol` (Directora o Personal). Cada modelo de negocio hereda del modelo abstracto `PerteneceAAdministradora`, que añade el campo `administradora` y el método `para_usuario(usuario)`. Ese método devuelve solo las filas de la administradora del usuario, y nada si el usuario no tiene administradora o no ha iniciado sesión. Los usuarios sin administradora son solo cuentas de soporte técnico (superusuario).
+
+**Alternativas**: el `User` de Django con un perfil aparte; filtrar a mano en cada vista; un esquema de PostgreSQL por administradora.
+
+**Por qué**: cambiar el modelo de usuario con datos cargados es muy costoso, así que se define desde la primera migración, con un rol ampliable para futuras cuentas de condómino (3.2). Un único filtro reutilizable evita olvidar el `filter` en alguna vista (R21, CA23). Fallar cerrado hace que un error de configuración oculte datos en lugar de mostrar los de otra empresa. Un esquema por administradora es más complejo y no se justifica con una sola empresa al inicio.
