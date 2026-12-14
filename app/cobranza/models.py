@@ -7,6 +7,7 @@ A Comprobante belongs to a Unidad and reaches its Administradora through it
 import uuid
 from pathlib import PurePath
 
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
@@ -31,6 +32,10 @@ class ComprobanteQuerySet(PerteneceAAdministradoraQuerySet):
 
     def pendientes(self):
         return self.filter(estado=Comprobante.Estado.PENDIENTE)
+
+    def en_cola(self):
+        """Pending proofs of active condominios: the validation queue (CA26)."""
+        return self.pendientes().filter(unidad__condominio__fecha_baja__isnull=True)
 
 
 class Comprobante(models.Model):
@@ -65,6 +70,15 @@ class Comprobante(models.Model):
         max_length=20, choices=Estado.choices, default=Estado.PENDIENTE
     )
     motivo_rechazo = models.TextField(blank=True)
+    revisado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="Quién lo validó o rechazó.",
+    )
+    fecha_revision = models.DateTimeField(null=True, blank=True)
 
     objects = ComprobanteQuerySet.as_manager()
 
@@ -82,10 +96,50 @@ class Comprobante(models.Model):
                 condition=models.Q(huella__regex=r"^[0-9a-f]{64}$"),
                 name="comprobante_huella_sha256",
             ),
+            # A rejection always keeps its reason (CA10).
+            models.CheckConstraint(
+                condition=~models.Q(estado="rechazado") | ~models.Q(motivo_rechazo=""),
+                name="comprobante_rechazo_con_motivo",
+            ),
         )
 
     def __str__(self):
         return f"Comprobante {self.pk} de {self.unidad} ({self.get_estado_display()})"
+
+    def rechazar(self, usuario, motivo):
+        """Mark the proof as rejected with its reason; True if it was done.
+
+        Only a pending proof can be rejected. The change is a single
+        conditional UPDATE ("only if still pending"), so if two people act on
+        the same proof at the same time, only one of them wins. A rejection
+        never touches the folio counter (CA10).
+        """
+        motivo = motivo.strip()
+        if not motivo:
+            raise ValueError("Un rechazo necesita un motivo.")
+        ahora = timezone.now()
+        cambiados = Comprobante.objects.filter(
+            pk=self.pk, estado=Comprobante.Estado.PENDIENTE
+        ).update(
+            estado=Comprobante.Estado.RECHAZADO,
+            motivo_rechazo=motivo,
+            revisado_por=usuario,
+            fecha_revision=ahora,
+        )
+        if cambiados:
+            self.estado = Comprobante.Estado.RECHAZADO
+            self.motivo_rechazo = motivo
+            self.revisado_por = usuario
+            self.fecha_revision = ahora
+        return bool(cambiados)
+
+    def es_imagen_visible(self):
+        """True for JPG and PNG, which every browser shows inside the page.
+
+        HEIC is only shown by some browsers, so it is offered as a link, like
+        a PDF.
+        """
+        return PurePath(self.archivo.name).suffix.lower() in {".jpg", ".jpeg", ".png"}
 
     def duplicados(self):
         """Other proofs with exactly the same file, in the same administradora.

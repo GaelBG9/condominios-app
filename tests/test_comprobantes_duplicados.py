@@ -198,7 +198,9 @@ def test_owner_is_not_told_about_another_unit(client, unidad, vecina):
 
 def test_owner_is_not_told_when_the_earlier_copy_was_rejected(client, unidad):
     subir_por_enlace(client, unidad)
-    Comprobante.objects.update(estado=Comprobante.Estado.RECHAZADO)
+    Comprobante.objects.update(
+        estado=Comprobante.Estado.RECHAZADO, motivo_rechazo="Ilegible"
+    )
 
     response = subir_por_enlace(client, unidad)
 

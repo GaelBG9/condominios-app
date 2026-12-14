@@ -31,6 +31,7 @@ urlpatterns = [
     # Staff panel: requires login.
     path("panel/", administradoras_views.panel_inicio, name="panel_inicio"),
     path("panel/condominios/", include("app.condominios.urls")),
+    path("panel/comprobantes/", include("app.cobranza.urls_panel")),
     # Technical support only.
     path("admin/", admin.site.urls),
 ]

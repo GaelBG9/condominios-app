@@ -10,6 +10,7 @@
   <header>
     <nav>
       <a href="{% url 'panel_inicio' %}">Inicio</a>
+      <a href="{% url 'validacion:cola' %}">Comprobantes</a>
       <a href="{% url 'condominios:lista' %}">Condominios</a>
     </nav>
     <span>{{ user.get_full_name|default:user.username }}</span>

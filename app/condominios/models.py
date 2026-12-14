@@ -165,6 +165,18 @@ class Unidad(models.Model):
             .first()
         )
 
+    def condomino_vigente(self, fecha):
+        """The Condomino of the unit on `fecha`, or None if there was none.
+
+        If two periods overlap by mistake, the one that started last wins.
+        """
+        return (
+            self.condominos.filter(fecha_inicio__lte=fecha)
+            .filter(Q(fecha_fin__isnull=True) | Q(fecha_fin__gte=fecha))
+            .order_by("-fecha_inicio")
+            .first()
+        )
+
 
 class CuotaUnidadQuerySet(PerteneceAAdministradoraQuerySet):
     ruta_administradora = "unidad__condominio__administradora"

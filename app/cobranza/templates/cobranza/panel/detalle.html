@@ -1,0 +1,73 @@
+{% extends "base_panel.html" %}
+
+{% block titulo %}Comprobante {{ comprobante.pk }}{% endblock %}
+
+{% block contenido %}
+  <p><a href="{% url 'validacion:cola' %}">← Comprobantes pendientes</a></p>
+  <h1>{{ comprobante.unidad.condominio.nombre }} – Depto {{ comprobante.unidad.identificador }}</h1>
+
+  <dl>
+    <dt>Estado</dt>
+    <dd>{{ comprobante.get_estado_display }}</dd>
+    {% if comprobante.estado == "rechazado" %}
+      <dt>Motivo del rechazo</dt>
+      <dd>{{ comprobante.motivo_rechazo|linebreaksbr }}</dd>
+    {% endif %}
+    {% if comprobante.revisado_por %}
+      <dt>Revisado por</dt>
+      <dd>{{ comprobante.revisado_por.get_full_name|default:comprobante.revisado_por.username }}, el {{ comprobante.fecha_revision|date:"d/m/Y H:i" }}</dd>
+    {% endif %}
+    <dt>Recibido</dt>
+    <dd>{{ comprobante.fecha_subida|date:"d/m/Y H:i" }} ({{ comprobante.get_entrada_display|lower }})</dd>
+    {% if comprobante.telefono %}
+      <dt>Teléfono que dejó</dt>
+      <dd>{{ comprobante.telefono }}</dd>
+    {% endif %}
+  </dl>
+
+  {% if not comprobante.unidad.condominio.activo %}
+    <p role="alert">El condominio está dado de baja: este comprobante no aparece en la cola.</p>
+  {% endif %}
+
+  {% if duplicados %}
+    <section role="alert">
+      <h2>⚠ Este mismo archivo ya se había recibido</h2>
+      <ul>
+        {% for anterior in duplicados %}
+          <li>
+            <a href="{% url 'validacion:detalle' anterior.pk %}">{{ anterior.unidad.condominio.nombre }} – {{ anterior.unidad.identificador }}, {{ anterior.fecha_subida|date:"d/m/Y H:i" }}</a>:
+            {{ anterior.get_estado_display|lower }}{% if anterior.estado == "rechazado" %} ({{ anterior.motivo_rechazo }}){% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  <h2>Comprobante</h2>
+  {% url 'validacion:archivo' comprobante.pk as url_archivo %}
+  {% if comprobante.es_imagen_visible %}
+    <p><a href="{{ url_archivo }}" target="_blank" rel="noopener">
+      <img src="{{ url_archivo }}" alt="Comprobante de pago" style="max-width: 100%; max-height: 80vh">
+    </a></p>
+  {% else %}
+    <p><a href="{{ url_archivo }}" target="_blank" rel="noopener">Abrir el comprobante</a></p>
+  {% endif %}
+
+  {% if form_validar %}
+    <h2>Validar</h2>
+    {% if form_validar.sin_condomino %}<p role="alert">La unidad no tiene condómino registrado en esa fecha.</p>{% endif %}
+    {% if form_validar.sin_cuota %}<p role="alert">La unidad no tiene cuota de mantenimiento en esa fecha.</p>{% endif %}
+    <form onsubmit="return false">
+      {{ form_validar.as_p }}
+      <button type="button" disabled>Validar</button>
+      <small>La validación con recibo llega en las próximas tareas (1.8 a 1.11).</small>
+    </form>
+
+    <h2>Rechazar</h2>
+    <form method="post" action="{% url 'validacion:rechazar' comprobante.pk %}" novalidate>
+      {% csrf_token %}
+      {{ form_rechazo.as_p }}
+      <button type="submit">Rechazar</button>
+    </form>
+  {% endif %}
+{% endblock %}
