@@ -21,10 +21,16 @@ from django.views.generic import CreateView, DetailView, ListView, UpdateView
 from app.condominios.forms import (
     CondominioForm,
     CondominoForm,
+    CuotaExtraordinariaForm,
     CuotaUnidadForm,
     UnidadForm,
 )
-from app.condominios.models import Condominio, Condomino, Unidad
+from app.condominios.models import (
+    Condominio,
+    Condomino,
+    CuotaExtraordinaria,
+    Unidad,
+)
 
 PLANTILLA_FORMULARIO = "condominios/formulario.html"
 
@@ -44,6 +50,11 @@ class DatosDelUsuarioMixin:
         return Condomino.objects.para_usuario(self.request.user).select_related(
             "unidad__condominio"
         )
+
+    def cuotas_extraordinarias(self):
+        return CuotaExtraordinaria.objects.para_usuario(
+            self.request.user
+        ).select_related("condominio")
 
 
 class FormularioMixin(SuccessMessageMixin):
@@ -131,6 +142,18 @@ class CondominioDetalle(DatosDelUsuarioMixin, DetailView):
     def get_context_data(self, **kwargs):
         contexto = super().get_context_data(**kwargs)
         contexto["unidades"] = self.object.unidades.order_by("identificador")
+        hoy = timezone.localdate()
+        contexto["hoy"] = hoy
+        contexto["cuotas_extraordinarias"] = [
+            {
+                "cuota": cuota,
+                "parcialidad": cuota.parcialidad_texto(hoy),
+                "terminada": cuota.ha_terminado(hoy),
+            }
+            for cuota in self.object.cuotas_extraordinarias.order_by(
+                "-activa", "primer_mes", "descripcion"
+            )
+        ]
         return contexto
 
 
@@ -291,3 +314,66 @@ class CuotaCrear(DeUnaUnidadMixin, CreateView):
     @property
     def titulo(self):
         return f"Nueva cuota de {self.unidad}"
+
+
+# --- Cuotas extraordinarias (hang from a condominio) -------------------------
+
+
+class CuotaExtraordinariaCrear(DatosDelUsuarioMixin, FormularioMixin, CreateView):
+    """Adds a special fee to an active condominio (R11).
+
+    There is no edit screen, as with unit fees: a mistake is fixed by
+    deactivating the fee and creating a new one (task 2.6).
+    """
+
+    form_class = CuotaExtraordinariaForm
+    template_name = PLANTILLA_FORMULARIO
+    success_message = "Cuota extraordinaria «%(descripcion)s» creada."
+
+    def dispatch(self, request, *args, **kwargs):
+        self.condominio = get_object_or_404(
+            self.condominios().activos(), pk=kwargs["condominio_pk"]
+        )
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["instance"] = CuotaExtraordinaria(condominio=self.condominio)
+        return kwargs
+
+    @property
+    def titulo(self):
+        return f"Nueva cuota extraordinaria en {self.condominio}"
+
+    def get_success_url(self):
+        return self.condominio.get_absolute_url()
+
+    def get_url_cancelar(self):
+        return self.condominio.get_absolute_url()
+
+
+class CuotaExtraordinariaDesactivar(DatosDelUsuarioMixin, View):
+    """Stops offering a special fee at validation. Nothing is deleted."""
+
+    def post(self, request, pk):
+        cuota = get_object_or_404(self.cuotas_extraordinarias(), pk=pk)
+        if cuota.activa:
+            cuota.activa = False
+            cuota.save(update_fields=["activa"])
+            messages.success(request, f"Cuota «{cuota.descripcion}» desactivada.")
+        return redirect(cuota.condominio)
+
+
+class CuotaExtraordinariaReactivar(DatosDelUsuarioMixin, View):
+    """Undoes a deactivation. Only in an active condominio."""
+
+    def post(self, request, pk):
+        cuota = get_object_or_404(
+            self.cuotas_extraordinarias().filter(condominio__fecha_baja__isnull=True),
+            pk=pk,
+        )
+        if not cuota.activa:
+            cuota.activa = True
+            cuota.save(update_fields=["activa"])
+            messages.success(request, f"Cuota «{cuota.descripcion}» reactivada.")
+        return redirect(cuota.condominio)
