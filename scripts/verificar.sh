@@ -11,5 +11,8 @@ ruff format --check .
 echo "== django check =="
 python manage.py check
 
+echo "== missing migrations =="
+python manage.py makemigrations --check --dry-run
+
 echo "== pytest =="
 pytest
