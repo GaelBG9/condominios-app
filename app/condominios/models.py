@@ -11,6 +11,7 @@ import secrets
 from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import Q
+from django.urls import reverse
 
 from app.administradoras.models import (
     PerteneceAAdministradora,
@@ -28,6 +29,9 @@ def generar_codigo_enlace():
 class CondominioQuerySet(PerteneceAAdministradoraQuerySet):
     def activos(self):
         return self.filter(fecha_baja__isnull=True)
+
+    def dados_de_baja(self):
+        return self.filter(fecha_baja__isnull=False)
 
 
 class Condominio(PerteneceAAdministradora):
@@ -96,6 +100,9 @@ class Condominio(PerteneceAAdministradora):
     def __str__(self):
         return self.nombre
 
+    def get_absolute_url(self):
+        return reverse("condominios:detalle", args=[self.pk])
+
     @property
     def activo(self):
         return self.fecha_baja is None
@@ -141,6 +148,9 @@ class Unidad(models.Model):
 
     def __str__(self):
         return f"{self.condominio} – {self.identificador}"
+
+    def get_absolute_url(self):
+        return reverse("condominios:unidad_detalle", args=[self.pk])
 
     def regenerar_codigo_enlace(self):
         """Give the unit a new link code; the old link stops working."""
