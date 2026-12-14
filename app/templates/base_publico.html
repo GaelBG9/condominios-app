@@ -18,6 +18,8 @@
     .opciones .boton { display: block; margin-top: .75rem; text-align: center; }
     .ayuda { color: #555; font-size: .95rem; margin: .25rem 0 0; }
     .error { color: #a00; font-weight: bold; }
+    .aviso { list-style: none; padding: .75rem 1rem; background: #fff4ce;
+           border-left: .3rem solid #c88800; }
     button, .boton { display: inline-block; margin-top: 1.5rem; padding: .8rem 1.5rem;
            font-size: 1.15rem; border: 0; border-radius: .4rem; background: #1a5fb4;
            color: #fff; text-decoration: none; }
@@ -25,6 +27,11 @@
 </head>
 <body>
   <main>
+    {% if messages %}
+      <ul class="aviso" role="status">
+        {% for mensaje in messages %}<li>{{ mensaje }}</li>{% endfor %}
+      </ul>
+    {% endif %}
     {% block contenido %}{% endblock %}
   </main>
 </body>

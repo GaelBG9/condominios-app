@@ -8,6 +8,7 @@ Entry B: the general page, where the owner chooses the condominio and then
 the unit (/subir/, then /subir/condominio/<id>/).
 """
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.db.models import Exists, OuterRef
 from django.shortcuts import redirect, render
@@ -59,16 +60,27 @@ def enlace_invalido(request):
     return render(request, "cobranza/enlace_invalido.html", status=404)
 
 
-def guardar_comprobante(form, unidad, entrada):
+MENSAJE_DUPLICADO = (
+    "Ya habíamos recibido este mismo archivo para tu departamento. "
+    "No hace falta enviarlo otra vez."
+)
+
+
+def guardar_comprobante(request, form, unidad, entrada):
     """Save a valid upload form as a pending proof of `unidad`.
 
-    Shared by entries A and B, so both behave the same way.
+    Shared by entries A and B, so both behave the same way. A duplicate is
+    saved too, as pending: the staff decides what to do with it (R22). If
+    the same unit already sent this file, the next page tells the owner.
     """
     comprobante = form.save(commit=False)
     comprobante.unidad = unidad
     comprobante.entrada = entrada
     comprobante.huella = huella_de(form.cleaned_data["archivo"])
     comprobante.save()
+    if comprobante.repite_uno_de_su_unidad():
+        # A one-time message: shown on the confirmation page, then forgotten.
+        messages.info(request, MENSAJE_DUPLICADO)
     return comprobante
 
 
@@ -95,7 +107,7 @@ class SubirPorEnlace(View):
         if not form.is_valid():
             return render(request, self.plantilla, {"unidad": unidad, "form": form})
 
-        guardar_comprobante(form, unidad, Comprobante.Entrada.ENLACE_DIRECTO)
+        guardar_comprobante(request, form, unidad, Comprobante.Entrada.ENLACE_DIRECTO)
         # Redirect after a successful POST: reloading the next page does not
         # upload the file a second time.
         return redirect("comprobantes:recibido", codigo=codigo)
@@ -162,7 +174,7 @@ class SubirEligiendoUnidad(View):
             )
 
         unidad = form.cleaned_data["unidad"]
-        guardar_comprobante(form, unidad, Comprobante.Entrada.SELECCION_MANUAL)
+        guardar_comprobante(request, form, unidad, Comprobante.Entrada.SELECCION_MANUAL)
         request.session[SESION_ULTIMA_UNIDAD] = unidad.pk
         return redirect("comprobantes:recibido_eligiendo", pk=condominio.pk)
 
