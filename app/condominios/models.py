@@ -1,1 +1,244 @@
-# Create your models here.
+"""Condominios, their units, owners and maintenance fees (H5).
+
+Ownership chain: Administradora -> Condominio -> Unidad -> CuotaUnidad and
+Condomino. Only Condominio stores `administradora`; the other models reach it
+through their relations, so there is a single source of truth, and their
+`para_usuario` filters follow that path (R21).
+"""
+
+import secrets
+
+from django.core.validators import RegexValidator
+from django.db import models
+from django.db.models import Q
+
+from app.administradoras.models import (
+    PerteneceAAdministradora,
+    PerteneceAAdministradoraQuerySet,
+)
+
+LONGITUD_CODIGO_ENLACE = 22  # secrets.token_urlsafe(16) gives 22 characters
+
+
+def generar_codigo_enlace():
+    """A random, URL-safe code that cannot be guessed from other codes."""
+    return secrets.token_urlsafe(16)
+
+
+class CondominioQuerySet(PerteneceAAdministradoraQuerySet):
+    def activos(self):
+        return self.filter(fecha_baja__isnull=True)
+
+
+class Condominio(PerteneceAAdministradora):
+    """A building or complex managed by an Administradora.
+
+    Holds the payment options and the late-fee rule (section 7.3): they are
+    configured here, never hard-coded. The late fee is always computed on the
+    maintenance fee only (R13), so there is no field for its base.
+    """
+
+    class TipoMoratorio(models.TextChoices):
+        NINGUNO = "ninguno", "Ninguno"
+        PORCENTAJE = "porcentaje", "Porcentaje del mantenimiento"
+        MONTO_FIJO = "monto_fijo", "Monto fijo"
+
+    nombre = models.CharField(max_length=200)
+    domicilio = models.CharField(
+        max_length=300, help_text="Domicilio tal como aparece en el recibo."
+    )
+    fecha_baja = models.DateField(
+        null=True,
+        blank=True,
+        help_text="Vacía mientras el condominio está activo.",
+    )
+
+    permite_varios_meses = models.BooleanField(default=False)
+    permite_anual = models.BooleanField(default=False)
+    permite_parcial = models.BooleanField(default=False)
+    permite_complemento_atrasados = models.BooleanField(default=False)
+
+    moratorio_tipo = models.CharField(
+        max_length=20, choices=TipoMoratorio.choices, default=TipoMoratorio.NINGUNO
+    )
+    moratorio_valor = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+        help_text="Porcentaje (ej. 20 = 20 %) o monto en pesos, según el tipo.",
+    )
+
+    objects = CondominioQuerySet.as_manager()
+
+    class Meta:
+        ordering = ("nombre",)
+        verbose_name = "condominio"
+        verbose_name_plural = "condominios"
+        constraints = (
+            models.UniqueConstraint(
+                fields=["administradora", "nombre"],
+                name="condominio_nombre_unico_por_administradora",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(moratorio_tipo="ninguno", moratorio_valor=0)
+                    | Q(
+                        moratorio_tipo="porcentaje",
+                        moratorio_valor__gt=0,
+                        moratorio_valor__lte=100,
+                    )
+                    | Q(moratorio_tipo="monto_fijo", moratorio_valor__gt=0)
+                ),
+                name="condominio_moratorio_valido",
+            ),
+        )
+
+    def __str__(self):
+        return self.nombre
+
+    @property
+    def activo(self):
+        return self.fecha_baja is None
+
+
+class UnidadQuerySet(PerteneceAAdministradoraQuerySet):
+    ruta_administradora = "condominio__administradora"
+
+
+class Unidad(models.Model):
+    """A unit (apartment, office...) of a Condominio.
+
+    `codigo_enlace` identifies the unit in its direct upload link (H1, entry
+    A). Regenerating it invalidates the old link (CA2).
+    """
+
+    condominio = models.ForeignKey(
+        Condominio, on_delete=models.PROTECT, related_name="unidades"
+    )
+    identificador = models.CharField(
+        max_length=50, help_text='Como aparece en el recibo: "101", "PHC", "Oficina C".'
+    )
+    codigo_enlace = models.CharField(
+        max_length=LONGITUD_CODIGO_ENLACE,
+        unique=True,
+        default=generar_codigo_enlace,
+        editable=False,
+    )
+    activa = models.BooleanField(default=True)
+
+    objects = UnidadQuerySet.as_manager()
+
+    class Meta:
+        ordering = ("condominio__nombre", "identificador")
+        verbose_name = "unidad"
+        verbose_name_plural = "unidades"
+        constraints = (
+            models.UniqueConstraint(
+                fields=["condominio", "identificador"],
+                name="unidad_identificador_unico_por_condominio",
+            ),
+        )
+
+    def __str__(self):
+        return f"{self.condominio} – {self.identificador}"
+
+    def regenerar_codigo_enlace(self):
+        """Give the unit a new link code; the old link stops working."""
+        self.codigo_enlace = generar_codigo_enlace()
+        self.save(update_fields=["codigo_enlace"])
+
+    def cuota_vigente(self, fecha):
+        """The CuotaUnidad in force on `fecha`, or None if there was none yet."""
+        return (
+            self.cuotas.filter(vigente_desde__lte=fecha)
+            .order_by("-vigente_desde")
+            .first()
+        )
+
+
+class CuotaUnidadQuerySet(PerteneceAAdministradoraQuerySet):
+    ruta_administradora = "unidad__condominio__administradora"
+
+
+class CuotaUnidad(models.Model):
+    """The maintenance fee of a unit from a given date on (R14).
+
+    A fee change is a new row, never an edit of an old one: the history
+    tells which fee applied on any past date (base of CA18).
+    """
+
+    unidad = models.ForeignKey(Unidad, on_delete=models.PROTECT, related_name="cuotas")
+    monto = models.DecimalField(max_digits=10, decimal_places=2)
+    vigente_desde = models.DateField()
+
+    objects = CuotaUnidadQuerySet.as_manager()
+
+    class Meta:
+        ordering = ("unidad", "-vigente_desde")
+        verbose_name = "cuota de unidad"
+        verbose_name_plural = "cuotas de unidad"
+        constraints = (
+            models.UniqueConstraint(
+                fields=["unidad", "vigente_desde"],
+                name="cuota_una_por_unidad_y_fecha",
+            ),
+            models.CheckConstraint(
+                condition=Q(monto__gt=0), name="cuota_monto_positivo"
+            ),
+        )
+
+    def __str__(self):
+        return f"{self.unidad}: ${self.monto} desde {self.vigente_desde}"
+
+
+validar_telefono_whatsapp = RegexValidator(
+    r"^[0-9]{10,15}$",
+    "Escribe solo dígitos, con la lada del país (ej. 52 y los 10 dígitos).",
+)
+
+
+class CondominoQuerySet(PerteneceAAdministradoraQuerySet):
+    ruta_administradora = "unidad__condominio__administradora"
+
+
+class Condomino(models.Model):
+    """The person who pays for a unit during a period (R17).
+
+    The receipt copies the name when issued, so later changes here never
+    alter receipts already issued.
+    """
+
+    unidad = models.ForeignKey(
+        Unidad, on_delete=models.PROTECT, related_name="condominos"
+    )
+    nombre = models.CharField(max_length=200, help_text="Como aparece en el recibo.")
+    telefono_whatsapp = models.CharField(
+        max_length=15,
+        blank=True,
+        validators=[validar_telefono_whatsapp],
+        help_text="Solo dígitos, con lada del país. Puede quedar vacío.",
+    )
+    fecha_inicio = models.DateField()
+    fecha_fin = models.DateField(null=True, blank=True)
+
+    objects = CondominoQuerySet.as_manager()
+
+    class Meta:
+        ordering = ("unidad", "-fecha_inicio")
+        verbose_name = "condómino"
+        verbose_name_plural = "condóminos"
+        constraints = (
+            models.CheckConstraint(
+                condition=Q(fecha_fin__isnull=True)
+                | Q(fecha_fin__gte=models.F("fecha_inicio")),
+                name="condomino_fecha_fin_posterior_a_inicio",
+            ),
+            models.CheckConstraint(
+                condition=Q(telefono_whatsapp="")
+                | Q(telefono_whatsapp__regex=r"^[0-9]{10,15}$"),
+                name="condomino_telefono_solo_digitos",
+            ),
+        )
+
+    def __str__(self):
+        return f"{self.nombre} ({self.unidad})"

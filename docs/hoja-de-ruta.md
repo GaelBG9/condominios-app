@@ -16,7 +16,7 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
 
 ## Fase 1 — MVP
 
-- [ ] 1.1 Modelos Condominio, Unidad (identificador de texto y código de enlace aleatorio), Condómino y CuotaUnidad con historial, más opciones de pago y regla de moratorio por condominio (H5).
+- [x] 1.1 Modelos Condominio, Unidad (identificador de texto y código de enlace aleatorio), Condómino y CuotaUnidad con historial, más opciones de pago y regla de moratorio por condominio (H5).
   Criterio: una cuota nueva no cambia la cuota guardada para fechas anteriores (base de CA18); el código de enlace se puede regenerar.
 - [ ] 1.2 Pantallas para dar de alta, editar y dar de baja condominios, unidades, condóminos y cuotas (H5).
   Criterio: CA25; un condominio dado de baja deja de aparecer en las listas activas (parte de CA26).
