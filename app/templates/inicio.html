@@ -1,12 +1,6 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Comprobantes de pago</title>
-</head>
-<body>
+{% extends "base_publico.html" %}
+{% block contenido %}
   <h1>Comprobantes de pago</h1>
-  <p>Aquí podrás subir el comprobante de pago de tu departamento.</p>
-</body>
-</html>
+  <p>Aquí puedes subir el comprobante de pago de tu departamento.</p>
+  <a class="boton" href="{% url 'comprobantes:elegir_condominio' %}">Subir mi comprobante</a>
+{% endblock %}

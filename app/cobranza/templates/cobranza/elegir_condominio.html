@@ -1,0 +1,15 @@
+{% extends "base_publico.html" %}
+{% block titulo %}Subir comprobante{% endblock %}
+{% block contenido %}
+  <h1>Subir comprobante de pago</h1>
+  {% if condominios %}
+    <p>Elige tu condominio:</p>
+    <ul class="opciones">
+      {% for condominio in condominios %}
+        <li><a class="boton" href="{% url 'comprobantes:subir_eligiendo' condominio.pk %}">{{ condominio.nombre }}</a></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Por ahora no hay condominios disponibles. Escribe a la administración por WhatsApp.</p>
+  {% endif %}
+{% endblock %}

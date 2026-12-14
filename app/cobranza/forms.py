@@ -6,6 +6,7 @@ from django import forms
 
 from app.cobranza.archivos import validar_archivo_comprobante
 from app.cobranza.models import Comprobante
+from app.condominios.models import Unidad
 
 
 class SubirComprobanteForm(forms.ModelForm):
@@ -44,3 +45,38 @@ class SubirComprobanteForm(forms.ModelForm):
                 "Escribe tu teléfono con 10 dígitos, por ejemplo 55 1234 5678."
             )
         return telefono
+
+
+class CampoUnidad(forms.ModelChoiceField):
+    """A drop-down of units that shows only "404", never names (R18)."""
+
+    def label_from_instance(self, unidad):
+        return unidad.identificador
+
+
+class SubirComprobanteEligiendoUnidadForm(SubirComprobanteForm):
+    """Entry B: the owner also chooses the unit of the chosen condominio.
+
+    The list only offers the active units of that condominio. A tampered
+    request with any other unit is refused by the form itself, because the
+    value is not among the allowed choices.
+    """
+
+    unidad = CampoUnidad(
+        label="Tu departamento",
+        queryset=Unidad.objects.none(),
+        empty_label="Elige tu departamento",
+        error_messages={
+            "required": "Elige tu departamento.",
+            "invalid_choice": "Elige un departamento de la lista.",
+        },
+    )
+
+    class Meta(SubirComprobanteForm.Meta):
+        fields = ("unidad", "archivo", "telefono")
+
+    def __init__(self, *args, condominio, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["unidad"].queryset = condominio.unidades.filter(
+            activa=True
+        ).order_by("identificador")
