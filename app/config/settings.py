@@ -49,6 +49,10 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Every page requires a logged-in user unless its view is marked with
+    # @login_not_required (public pages). Forgetting to protect a page is
+    # therefore impossible: it fails closed (task 0.4).
+    "django.contrib.auth.middleware.LoginRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -82,6 +86,11 @@ DATABASES = {"default": env.db("DATABASE_URL")}
 # Users: our own model, with Administradora and role (task 0.3).
 
 AUTH_USER_MODEL = "administradoras.Usuario"
+
+# Login of the administration staff (task 0.4).
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "panel_inicio"
+LOGOUT_REDIRECT_URL = "login"
 
 
 # Password validation

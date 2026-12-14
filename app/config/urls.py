@@ -1,10 +1,33 @@
-"""Project URLs: maps each address to the view that answers it."""
+"""Project URLs: maps each address to the view that answers it.
+
+LoginRequiredMiddleware protects every page by default; public pages are
+wrapped in login_not_required.
+"""
 
 from django.contrib import admin
+from django.contrib.auth import views as auth_views
+from django.contrib.auth.decorators import login_not_required
 from django.urls import path
 from django.views.generic import TemplateView
 
+from app.administradoras import views as administradoras_views
+
 urlpatterns = [
-    path("", TemplateView.as_view(template_name="inicio.html"), name="inicio"),
+    # Public pages.
+    path(
+        "",
+        login_not_required(TemplateView.as_view(template_name="inicio.html")),
+        name="inicio",
+    ),
+    # Staff login and logout (Django's built-in views, already public).
+    path(
+        "login/",
+        auth_views.LoginView.as_view(redirect_authenticated_user=True),
+        name="login",
+    ),
+    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    # Staff panel: requires login.
+    path("panel/", administradoras_views.panel_inicio, name="panel_inicio"),
+    # Technical support only.
     path("admin/", admin.site.urls),
 ]
