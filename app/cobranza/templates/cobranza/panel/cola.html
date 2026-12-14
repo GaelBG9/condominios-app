@@ -1,0 +1,33 @@
+{% extends "base_panel.html" %}
+
+{% block titulo %}Comprobantes pendientes{% endblock %}
+
+{% block contenido %}
+  <h1>Comprobantes pendientes</h1>
+
+  {% if comprobantes %}
+    <p>{{ comprobantes|length }} por revisar, el más antiguo primero.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Recibido</th>
+          <th>Condominio – Depto</th>
+          <th>Entrada</th>
+          <th>Aviso</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for comprobante in comprobantes %}
+          <tr>
+            <td><a href="{% url 'validacion:detalle' comprobante.pk %}">{{ comprobante.fecha_subida|date:"d/m/Y H:i" }}</a></td>
+            <td>{{ comprobante.unidad.condominio.nombre }} – {{ comprobante.unidad.identificador }}</td>
+            <td>{{ comprobante.get_entrada_display }}</td>
+            <td>{% if comprobante.es_duplicado %}<strong>⚠ Duplicado</strong>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>No hay comprobantes pendientes.</p>
+  {% endif %}
+{% endblock %}

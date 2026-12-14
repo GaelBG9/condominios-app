@@ -1,4 +1,4 @@
-"""Django admin for technical support only; staff will use /panel/ (1.7)."""
+"""Django admin for technical support only; staff use /panel/comprobantes/."""
 
 from django.contrib import admin
 from django.urls import reverse

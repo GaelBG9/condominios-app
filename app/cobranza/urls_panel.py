@@ -1,0 +1,14 @@
+"""Staff URLs of the validation queue, under /panel/comprobantes/ (H2)."""
+
+from django.urls import path
+
+from app.cobranza import views_panel
+
+app_name = "validacion"
+
+urlpatterns = [
+    path("", views_panel.ColaValidacion.as_view(), name="cola"),
+    path("<int:pk>/", views_panel.detalle, name="detalle"),
+    path("<int:pk>/archivo/", views_panel.archivo, name="archivo"),
+    path("<int:pk>/rechazar/", views_panel.rechazar, name="rechazar"),
+]
