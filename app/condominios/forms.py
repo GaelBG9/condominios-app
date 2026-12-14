@@ -17,7 +17,13 @@ from typing import ClassVar
 
 from django import forms
 
-from app.condominios.models import Condominio, Condomino, CuotaUnidad, Unidad
+from app.condominios.models import (
+    Condominio,
+    Condomino,
+    CuotaExtraordinaria,
+    CuotaUnidad,
+    Unidad,
+)
 
 
 class CondominioForm(forms.ModelForm):
@@ -162,3 +168,36 @@ class CuotaUnidadForm(forms.ModelForm):
                 "Esta unidad ya tiene una cuota que empieza ese día."
             )
         return fecha
+
+
+class CuotaExtraordinariaForm(forms.ModelForm):
+    monto_parcialidad = forms.DecimalField(
+        label="Monto de cada parcialidad",
+        max_digits=10,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+    )
+    num_parcialidades = forms.IntegerField(
+        label="Número de parcialidades", min_value=1, max_value=120
+    )
+    # type="month" shows the browser's month picker, which sends YYYY-MM.
+    # Parsing "%Y-%m" gives the first day of that month, as the model requires.
+    primer_mes = forms.DateField(
+        label="Mes de la primera parcialidad",
+        input_formats=["%Y-%m"],
+        widget=forms.DateInput(attrs={"type": "month"}, format="%Y-%m"),
+        help_text="Cada mes siguiente corresponde a la parcialidad siguiente. "
+        "Formato AAAA-MM si el navegador no muestra un calendario.",
+        error_messages={"invalid": "Escribe el mes como AAAA-MM, ej. 2026-11."},
+    )
+
+    class Meta:
+        model = CuotaExtraordinaria
+        fields = (
+            "descripcion",
+            "monto_parcialidad",
+            "num_parcialidades",
+            "modo",
+            "primer_mes",
+        )
+        labels: ClassVar = {"descripcion": "Descripción", "modo": "Cómo se cobra"}

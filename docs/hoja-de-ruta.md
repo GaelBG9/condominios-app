@@ -20,7 +20,7 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
   Criterio: una cuota nueva no cambia la cuota guardada para fechas anteriores (base de CA18); el código de enlace se puede regenerar.
 - [x] 1.2 Pantallas para dar de alta, editar y dar de baja condominios, unidades, condóminos y cuotas (H5).
   Criterio: CA25; un condominio dado de baja deja de aparecer en las listas activas (parte de CA26).
-- [ ] 1.3 Cuotas extraordinarias por condominio: alta, modo `sumada_al_mensual` o `recibo_separado`, parcialidades (R11, R12).
+- [x] 1.3 Cuotas extraordinarias por condominio: alta, modo `sumada_al_mensual` o `recibo_separado`, parcialidades (R11, R12).
   Criterio: se puede crear y desactivar una cuota extraordinaria en cualquier condominio; la parcialidad actual se muestra como "n/m".
 - [ ] 1.4 Subir comprobante por el enlace directo de la unidad (H1, entrada A).
   Criterio: CA1, CA2, CA4, CA5; solo JPG, PNG, HEIC y PDF (R19); la página no muestra nombres ni montos (R18).
@@ -54,7 +54,7 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
 - [ ] 2.3 H9 — La directora da y quita acceso al personal.
 - [ ] 2.4 H10 — Envío automático por la API de WhatsApp (si los trámites de Meta están listos).
 - [ ] 2.5 Paso a producción: VPS, dominio, HTTPS con Caddy, respaldos diarios, aviso de privacidad.
-- [ ] 2.6 Corregir una cuota capturada por error. Desde 1.2 las cuotas solo se agregan; si una tiene un monto o una fecha equivocados, la única salida es agregar otra más reciente. Decidir si se permite borrar una cuota que aún no se usó en ningún recibo.
+- [ ] 2.6 Corregir una cuota capturada por error. Desde 1.2 las cuotas solo se agregan; si una tiene un monto o una fecha equivocados, la única salida es agregar otra más reciente. Decidir si se permite borrar una cuota que aún no se usó en ningún recibo. Lo mismo vale para las cuotas extraordinarias desde 1.3: no se editan, se desactivan y se crea otra.
 
 ## Fase 3 — v3 (se detallará más adelante)
 

@@ -252,3 +252,85 @@ class Condomino(models.Model):
 
     def __str__(self):
         return f"{self.nombre} ({self.unidad})"
+
+
+class CuotaExtraordinariaQuerySet(PerteneceAAdministradoraQuerySet):
+    ruta_administradora = "condominio__administradora"
+
+    def activas(self):
+        return self.filter(activa=True)
+
+
+class CuotaExtraordinaria(models.Model):
+    """A special fee of a Condominio, paid in monthly installments (R11, R12).
+
+    The installments follow the calendar: installment 1 is `primer_mes`,
+    installment 2 the next month, and so on. A late payment uses the
+    installment of the month being paid, so "n/m" depends only on that month.
+
+    A condominio may have several active ones at the same time (Montpellier
+    has one added to the monthly fee and another one on a separate receipt).
+    """
+
+    class Modo(models.TextChoices):
+        SUMADA_AL_MENSUAL = "sumada_al_mensual", "Sumada al mensual (mismo recibo)"
+        RECIBO_SEPARADO = "recibo_separado", "Recibo separado (folio propio)"
+
+    condominio = models.ForeignKey(
+        Condominio, on_delete=models.PROTECT, related_name="cuotas_extraordinarias"
+    )
+    descripcion = models.CharField(
+        max_length=200, help_text='Por ejemplo "Impermeabilización 2027".'
+    )
+    monto_parcialidad = models.DecimalField(max_digits=10, decimal_places=2)
+    num_parcialidades = models.PositiveSmallIntegerField()
+    modo = models.CharField(max_length=20, choices=Modo.choices)
+    primer_mes = models.DateField(
+        help_text="Mes de la parcialidad 1, guardado como el día 1 de ese mes."
+    )
+    activa = models.BooleanField(default=True)
+
+    objects = CuotaExtraordinariaQuerySet.as_manager()
+
+    class Meta:
+        ordering = ("condominio__nombre", "-activa", "primer_mes", "descripcion")
+        verbose_name = "cuota extraordinaria"
+        verbose_name_plural = "cuotas extraordinarias"
+        constraints = (
+            models.CheckConstraint(
+                condition=Q(monto_parcialidad__gt=0),
+                name="cuota_extraordinaria_monto_positivo",
+            ),
+            models.CheckConstraint(
+                condition=Q(num_parcialidades__gte=1),
+                name="cuota_extraordinaria_al_menos_una_parcialidad",
+            ),
+            models.CheckConstraint(
+                condition=Q(primer_mes__day=1),
+                name="cuota_extraordinaria_primer_mes_dia_1",
+            ),
+        )
+
+    def __str__(self):
+        return f"{self.condominio}: {self.descripcion}"
+
+    def parcialidad(self, fecha):
+        """Installment number of the month of `fecha`, or None out of range."""
+        meses = (fecha.year - self.primer_mes.year) * 12 + (
+            fecha.month - self.primer_mes.month
+        )
+        numero = meses + 1
+        if 1 <= numero <= self.num_parcialidades:
+            return numero
+        return None
+
+    def parcialidad_texto(self, fecha):
+        """The installment as printed on the receipt, e.g. "2/5"; "" if none."""
+        numero = self.parcialidad(fecha)
+        if numero is None:
+            return ""
+        return f"{numero}/{self.num_parcialidades}"
+
+    def ha_terminado(self, fecha):
+        """True once the month of `fecha` is after the last installment."""
+        return fecha >= self.primer_mes and self.parcialidad(fecha) is None

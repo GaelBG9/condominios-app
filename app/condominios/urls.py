@@ -44,4 +44,19 @@ urlpatterns = [
         views.CuotaCrear.as_view(),
         name="cuota_crear",
     ),
+    path(
+        "<int:condominio_pk>/cuotas-extraordinarias/nueva/",
+        views.CuotaExtraordinariaCrear.as_view(),
+        name="extraordinaria_crear",
+    ),
+    path(
+        "cuotas-extraordinarias/<int:pk>/desactivar/",
+        views.CuotaExtraordinariaDesactivar.as_view(),
+        name="extraordinaria_desactivar",
+    ),
+    path(
+        "cuotas-extraordinarias/<int:pk>/reactivar/",
+        views.CuotaExtraordinariaReactivar.as_view(),
+        name="extraordinaria_reactivar",
+    ),
 ]
