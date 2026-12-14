@@ -66,3 +66,11 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 **Por qué**: las vistas genéricas resuelven el ciclo formulario → validar → guardar → redirigir sin repetir código. Responder 404 no revela que el objeto existe en otra empresa (R21). Tomar el padre del formulario permitiría crear datos en otra administradora con solo cambiar un número. Un enlace (GET) puede dispararse por accidente (precarga del navegador, clic de un robot), un POST no. Los formularios repiten las restricciones de la base de datos para mostrar mensajes claros, y comprueban a mano la unicidad del nombre y del identificador (sin distinguir mayúsculas), porque Django no la revisa cuando un campo de la regla (la administradora o el condominio) no está en el formulario.
 
+## 2026-12-14 — Cuotas extraordinarias: la parcialidad sigue el calendario
+
+**Decisión**: `CuotaExtraordinaria` vive en la app `condominios` y pertenece a un Condominio; un condominio puede tener varias activas a la vez (R11). Guarda `primer_mes` (el día 1 del mes de la parcialidad 1) y la parcialidad de cualquier fecha se calcula: la *n* es el número de meses desde `primer_mes` más uno, entre 1 y el total de parcialidades. Antes de `primer_mes` todavía no empieza; después de la última está terminada. Un pago atrasado usa la parcialidad del mes pagado. En el panel se crea desde la ficha del condominio (solo si está activo), se desactiva y se reactiva por POST, y no se edita: un error se corrige desactivando y creando otra (tarea 2.6).
+
+**Alternativas**: un contador "parcialidad actual" que el personal avanza a mano; una cuenta por unidad según sus recibos.
+
+**Por qué**: con el calendario, la parcialidad de un mes no depende de que alguien recuerde avanzar un contador, y es la misma para todas las unidades, como en los recibos actuales (R12: Montpellier 2/5, Chartres 4/6). La cuenta por unidad dependería de los recibos (1.11) y de la pregunta abierta 4 (pagar dos parcialidades juntas); se puede añadir más adelante si hace falta.
+

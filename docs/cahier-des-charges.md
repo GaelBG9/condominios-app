@@ -134,6 +134,7 @@ Un *modelo de datos* describe qué información guarda el sistema y cómo se rel
 **CuotaExtraordinaria** (pertenece a un Condominio; cualquier condominio puede tener una)
 - descripción (ej. "Impermeabilización 2027"), monto por parcialidad, número total de parcialidades
 - modo: `sumada_al_mensual` (va en el mismo recibo) o `recibo_separado` (folio propio, "n/m")
+- mes de la primera parcialidad: la parcialidad avanza una por mes a partir de ahí (R11)
 - activa sí/no
 
 **Comprobante**
@@ -192,7 +193,7 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
 | Chartres K2 | Sí | No | No | No | Por definir |
 
 - R10. El formulario de validación solo muestra las opciones activas del condominio.
-- R11. Cualquier condominio puede tener una o varias cuotas extraordinarias activas (por ejemplo, para un proyecto mayor). **Decidido.** Cuando hay una activa, su opción aparece en la validación.
+- R11. Cualquier condominio puede tener una o varias cuotas extraordinarias activas (por ejemplo, para un proyecto mayor). **Decidido.** Cuando hay una activa, su opción aparece en la validación. Las parcialidades siguen el calendario: la parcialidad 1 corresponde al mes de la primera parcialidad, la 2 al mes siguiente, y así hasta la última; después la cuota queda terminada. Un pago atrasado usa la parcialidad del mes pagado. **Decidido.**
 - R12. Cuotas extraordinarias vigentes al iniciar: Montpellier J1/J2 ($300 sumados al mensual + 3,100 en recibo separado, parcialidad 2/5), Chartres K1/K2 (2,000 en recibo separado, parcialidad 4/6), Tecamachalco 109 (recibo separado, parcialidad 1/3).
 - R13. El moratorio se calcula sobre el mantenimiento únicamente, nunca sobre la cuota extraordinaria (observado en Montpellier: 20 % de 2,200 = 440).
 - R14. La cuota de mantenimiento es por unidad, no por condominio.
