@@ -4,7 +4,7 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
 
 ## Fase 0 — Base
 
-- [ ] 0.1 Crear el proyecto Django con las cuatro apps vacías (`administradoras`, `condominios`, `cobranza`, `comunicacion`) y pytest-django, reemplazando el `app/` provisional.
+- [x] 0.1 Crear el proyecto Django con las cuatro apps vacías (`administradoras`, `condominios`, `cobranza`, `comunicacion`) y pytest-django, reemplazando el `app/` provisional.
   Criterio: `python manage.py check` sin errores, un test que pide la página de inicio responde 200, `bash scripts/verificar.sh` pasa.
 - [ ] 0.2 PostgreSQL con Docker Compose para desarrollo, configuración leída de `.env`, y servicio PostgreSQL en la CI.
   Criterio: `python manage.py migrate` funciona contra PostgreSQL en local y en la CI; `.env.example` documenta las variables.
