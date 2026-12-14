@@ -82,3 +82,11 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 **Por qué**: la extensión y el tipo declarado los decide quien sube el archivo, los primeros bytes no se falsifican por accidente. Pillow no lee HEIC sin un complemento extra y no sirve para PDF. Los comprobantes contienen datos bancarios: publicarlos en una carpeta abierta permitiría verlos a quien adivine o reciba la dirección, así que el personal los verá con una vista protegida (1.7). El nombre original puede contener el nombre de la persona, y uno aleatorio no se puede adivinar. Redirigir tras el envío evita que recargar la página suba el archivo otra vez.
 
+
+## 2026-12-14 — Página general de subida: dos pasos y sin revelar el enlace directo
+
+**Decisión**: la entrada B vive en `/subir/` (lista de condominios) y `/subir/condominio/<id>/` (desplegable de departamentos más el mismo formulario de la entrada A). La página de inicio enlaza a `/subir/`. Solo se listan condominios activos con al menos una unidad activa (CA3, CA26), y el desplegable solo ofrece las unidades activas de ese condominio: el formulario rechaza cualquier otro valor, aunque se manipule la petición. Las dos entradas guardan el comprobante con la misma función; la B lo marca como `seleccion_manual`. La confirmación de la entrada B tiene su propia dirección y toma la unidad de la sesión, en lugar de redirigir a la confirmación de la entrada A. Un condominio inexistente, dado de baja o sin unidades activas responde 404 con un mensaje y un enlace a la lista.
+
+**Alternativas**: una sola página con dos desplegables encadenados por JavaScript; redirigir a la confirmación de la entrada A; poner el número de la unidad en la dirección de la confirmación.
+
+**Por qué**: dos pantallas sin JavaScript funcionan en cualquier celular y con conexiones lentas. La confirmación de la entrada A lleva en la dirección el código de enlace de la unidad: reutilizarla permitiría obtener el enlace directo de cualquier departamento con solo elegirlo. La sesión recuerda la unidad sin ponerla en la dirección; si falta (otra pestaña u otro celular), la confirmación muestra solo el condominio. No se pide ningún dato extra para reducir errores mientras la pregunta 7 del cahier siga abierta (tarea 2.10).
