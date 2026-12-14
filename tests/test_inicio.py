@@ -1,0 +1,22 @@
+"""Tests for the project base (roadmap task 0.1)."""
+
+from django.apps import apps
+from django.urls import reverse
+
+
+def test_home_page_responds_200(client):
+    response = client.get(reverse("inicio"))
+
+    assert response.status_code == 200
+    assert "Comprobantes de pago" in response.content.decode()
+
+
+def test_unknown_page_responds_404(client):
+    response = client.get("/esta-pagina-no-existe/")
+
+    assert response.status_code == 404
+
+
+def test_the_four_project_apps_are_installed():
+    for label in ("administradoras", "condominios", "cobranza", "comunicacion"):
+        assert apps.is_installed(f"app.{label}")
