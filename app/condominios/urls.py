@@ -13,4 +13,20 @@ urlpatterns = [
     path("<int:pk>/editar/", views.CondominioEditar.as_view(), name="editar"),
     path("<int:pk>/baja/", views.CondominioBaja.as_view(), name="baja"),
     path("<int:pk>/reactivar/", views.CondominioReactivar.as_view(), name="reactivar"),
+    path(
+        "<int:condominio_pk>/unidades/nueva/",
+        views.UnidadCrear.as_view(),
+        name="unidad_crear",
+    ),
+    path("unidades/<int:pk>/", views.UnidadDetalle.as_view(), name="unidad_detalle"),
+    path(
+        "unidades/<int:pk>/editar/",
+        views.UnidadEditar.as_view(),
+        name="unidad_editar",
+    ),
+    path(
+        "unidades/<int:pk>/regenerar-codigo/",
+        views.UnidadRegenerarCodigo.as_view(),
+        name="unidad_regenerar_codigo",
+    ),
 ]

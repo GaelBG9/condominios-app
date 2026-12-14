@@ -3,7 +3,7 @@
 Every view reads its data through `para_usuario`, so an object of another
 Administradora is simply not found: the user gets a 404 and cannot even tell
 that it exists (R21). Actions that change data without a form (deactivate,
-reactivate) only accept POST, so a link or a page preload cannot trigger them.
+reactivate, regenerate a link code) only accept POST, so a link or a page preload cannot trigger them.
 
 No login check here: LoginRequiredMiddleware already requires a session.
 """
@@ -18,8 +18,8 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
-from app.condominios.forms import CondominioForm
-from app.condominios.models import Condominio
+from app.condominios.forms import CondominioForm, UnidadForm
+from app.condominios.models import Condominio, Unidad
 
 PLANTILLA_FORMULARIO = "condominios/formulario.html"
 
@@ -29,6 +29,11 @@ class DatosDelUsuarioMixin:
 
     def condominios(self):
         return Condominio.objects.para_usuario(self.request.user)
+
+    def unidades(self):
+        return Unidad.objects.para_usuario(self.request.user).select_related(
+            "condominio"
+        )
 
 
 class FormularioMixin(SuccessMessageMixin):
@@ -141,3 +146,68 @@ class CondominioReactivar(DatosDelUsuarioMixin, View):
             condominio.save(update_fields=["fecha_baja"])
             messages.success(request, f"Condominio «{condominio}» reactivado.")
         return redirect(condominio)
+
+
+# --- Unidades ---------------------------------------------------------------
+
+
+class UnidadCrear(DatosDelUsuarioMixin, FormularioMixin, CreateView):
+    """Adds a unit to an active condominio (a deactivated one gets 404)."""
+
+    form_class = UnidadForm
+    template_name = PLANTILLA_FORMULARIO
+    success_message = "Unidad «%(identificador)s» creada."
+
+    def dispatch(self, request, *args, **kwargs):
+        self.condominio = get_object_or_404(
+            self.condominios().activos(), pk=kwargs["condominio_pk"]
+        )
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["instance"] = Unidad(condominio=self.condominio)
+        return kwargs
+
+    @property
+    def titulo(self):
+        return f"Nueva unidad en {self.condominio}"
+
+    def get_url_cancelar(self):
+        return self.condominio.get_absolute_url()
+
+
+class UnidadEditar(DatosDelUsuarioMixin, FormularioMixin, UpdateView):
+    form_class = UnidadForm
+    template_name = PLANTILLA_FORMULARIO
+    success_message = "Cambios guardados."
+
+    def get_queryset(self):
+        return self.unidades()
+
+    @property
+    def titulo(self):
+        return f"Editar unidad {self.object}"
+
+    def get_url_cancelar(self):
+        return self.object.get_absolute_url()
+
+
+class UnidadDetalle(DatosDelUsuarioMixin, DetailView):
+    template_name = "condominios/unidad_detalle.html"
+    context_object_name = "unidad"
+
+    def get_queryset(self):
+        return self.unidades()
+
+
+class UnidadRegenerarCodigo(DatosDelUsuarioMixin, View):
+    """Gives the unit a new link code: the old upload link stops working."""
+
+    def post(self, request, pk):
+        unidad = get_object_or_404(self.unidades(), pk=pk)
+        unidad.regenerar_codigo_enlace()
+        messages.success(
+            request, "Código de enlace regenerado. El enlace anterior ya no sirve."
+        )
+        return redirect(unidad)

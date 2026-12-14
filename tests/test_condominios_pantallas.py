@@ -14,7 +14,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from app.administradoras.models import Administradora, Usuario
-from app.condominios.models import Condominio
+from app.condominios.models import Condominio, Unidad
 
 pytestmark = pytest.mark.django_db
 
@@ -58,6 +58,16 @@ def condominio_b(administradora_b):
         nombre="Torre Ajena",
         domicilio="Calle Inventada 2, Col. Ficticia",
     )
+
+
+@pytest.fixture
+def unidad_a(condominio_a):
+    return Unidad.objects.create(condominio=condominio_a, identificador="101")
+
+
+@pytest.fixture
+def unidad_b(condominio_b):
+    return Unidad.objects.create(condominio=condominio_b, identificador="101")
 
 
 def _datos_condominio(**cambios):
@@ -307,3 +317,148 @@ def test_condominio_actions_of_another_administradora_answer_404(
     assert response.status_code == 404
     assert condominio_b.nombre == "Torre Ajena"
     assert condominio_b.activo
+
+
+# --- Unidades ---------------------------------------------------------------
+
+
+def test_create_unit_in_own_condominio(cliente_a, condominio_a):
+    response = cliente_a.post(
+        reverse("condominios:unidad_crear", args=[condominio_a.pk]),
+        {"identificador": "PHC", "activa": "on"},
+    )
+
+    unidad = Unidad.objects.get(identificador="PHC")
+    assert response.url == unidad.get_absolute_url()
+    assert unidad.condominio == condominio_a
+    assert unidad.activa
+    assert len(unidad.codigo_enlace) == 22
+
+
+def test_condominio_detail_lists_its_units(cliente_a, unidad_a):
+    contenido = cliente_a.get(unidad_a.condominio.get_absolute_url()).content.decode()
+
+    assert unidad_a.get_absolute_url() in contenido
+
+
+def test_unit_identifier_must_be_unique_in_the_condominio(cliente_a, unidad_a):
+    response = cliente_a.post(
+        reverse("condominios:unidad_crear", args=[unidad_a.condominio.pk]),
+        {"identificador": "101", "activa": "on"},
+    )
+
+    assert response.status_code == 200
+    assert "Ya existe una unidad con ese identificador" in response.content.decode()
+    assert Unidad.objects.count() == 1
+
+
+def test_same_unit_identifier_is_allowed_in_another_condominio(
+    cliente_a, unidad_a, administradora_a
+):
+    otro = Condominio.objects.create(
+        administradora=administradora_a, nombre="Torre Dos", domicilio="Calle 2"
+    )
+
+    cliente_a.post(
+        reverse("condominios:unidad_crear", args=[otro.pk]),
+        {"identificador": "101", "activa": "on"},
+    )
+
+    assert Unidad.objects.filter(identificador="101").count() == 2
+
+
+def test_cannot_add_units_to_a_deactivated_condominio(cliente_a, condominio_a):
+    condominio_a.fecha_baja = date(2026, 1, 31)
+    condominio_a.save()
+
+    response = cliente_a.post(
+        reverse("condominios:unidad_crear", args=[condominio_a.pk]),
+        {"identificador": "102", "activa": "on"},
+    )
+
+    assert response.status_code == 404
+    assert not Unidad.objects.exists()
+
+
+def test_edit_unit_to_deactivate_it(cliente_a, unidad_a):
+    response = cliente_a.post(
+        reverse("condominios:unidad_editar", args=[unidad_a.pk]),
+        {"identificador": "101"},  # unchecked box: not sent by the browser
+    )
+
+    unidad_a.refresh_from_db()
+    assert response.url == unidad_a.get_absolute_url()
+    assert not unidad_a.activa
+
+
+def test_link_code_cannot_be_set_from_the_edit_form(cliente_a, unidad_a):
+    codigo = unidad_a.codigo_enlace
+
+    response = cliente_a.post(
+        reverse("condominios:unidad_editar", args=[unidad_a.pk]),
+        {"identificador": "101", "activa": "on", "codigo_enlace": "inventado"},
+    )
+
+    unidad_a.refresh_from_db()
+    assert response.status_code == 302
+    assert unidad_a.codigo_enlace == codigo
+
+
+def test_regenerating_the_link_code_changes_it(cliente_a, unidad_a):
+    codigo_anterior = unidad_a.codigo_enlace
+
+    response = cliente_a.post(
+        reverse("condominios:unidad_regenerar_codigo", args=[unidad_a.pk])
+    )
+
+    unidad_a.refresh_from_db()
+    assert response.url == unidad_a.get_absolute_url()
+    assert unidad_a.codigo_enlace != codigo_anterior
+    contenido = cliente_a.get(unidad_a.get_absolute_url()).content.decode()
+    assert unidad_a.codigo_enlace in contenido
+
+
+def test_regenerating_by_get_is_refused(cliente_a, unidad_a):
+    codigo = unidad_a.codigo_enlace
+
+    response = cliente_a.get(
+        reverse("condominios:unidad_regenerar_codigo", args=[unidad_a.pk])
+    )
+
+    unidad_a.refresh_from_db()
+    assert response.status_code == 405
+    assert unidad_a.codigo_enlace == codigo
+
+
+@pytest.mark.parametrize("nombre_url", ["unidad_detalle", "unidad_editar"])
+def test_unit_pages_of_another_administradora_answer_404(
+    cliente_a, unidad_b, nombre_url
+):
+    url = reverse(f"condominios:{nombre_url}", args=[unidad_b.pk])
+
+    assert cliente_a.get(url).status_code == 404
+
+
+def test_unit_actions_of_another_administradora_answer_404(
+    cliente_a, unidad_b, condominio_b
+):
+    codigo = unidad_b.codigo_enlace
+    respuestas = [
+        cliente_a.post(
+            reverse("condominios:unidad_crear", args=[condominio_b.pk]),
+            {"identificador": "999", "activa": "on"},
+        ),
+        cliente_a.post(
+            reverse("condominios:unidad_editar", args=[unidad_b.pk]),
+            {"identificador": "Robada"},
+        ),
+        cliente_a.post(
+            reverse("condominios:unidad_regenerar_codigo", args=[unidad_b.pk])
+        ),
+    ]
+
+    unidad_b.refresh_from_db()
+    assert [r.status_code for r in respuestas] == [404, 404, 404]
+    assert Unidad.objects.count() == 1
+    assert unidad_b.identificador == "101"
+    assert unidad_b.codigo_enlace == codigo

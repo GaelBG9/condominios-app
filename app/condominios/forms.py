@@ -16,7 +16,7 @@ from typing import ClassVar
 
 from django import forms
 
-from app.condominios.models import Condominio
+from app.condominios.models import Condominio, Unidad
 
 
 class CondominioForm(forms.ModelForm):
@@ -67,3 +67,25 @@ class CondominioForm(forms.ModelForm):
         elif tipo == Condominio.TipoMoratorio.PORCENTAJE and valor > 100:
             self.add_error("moratorio_valor", "Un porcentaje no puede pasar de 100.")
         return datos
+
+
+class UnidadForm(forms.ModelForm):
+    class Meta:
+        model = Unidad
+        fields = ("identificador", "activa")
+        labels: ClassVar = {"identificador": "Identificador", "activa": "Activa"}
+        help_texts: ClassVar = {
+            "activa": "Desmárcala para dar de baja la unidad sin perder sus datos."
+        }
+
+    def clean_identificador(self):
+        identificador = self.cleaned_data["identificador"]
+        repetidas = Unidad.objects.filter(
+            condominio_id=self.instance.condominio_id,
+            identificador__iexact=identificador,
+        ).exclude(pk=self.instance.pk)
+        if repetidas.exists():
+            raise forms.ValidationError(
+                "Ya existe una unidad con ese identificador en este condominio."
+            )
+        return identificador

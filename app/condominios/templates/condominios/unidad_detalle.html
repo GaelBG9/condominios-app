@@ -1,0 +1,20 @@
+{% extends "base_panel.html" %}
+
+{% block titulo %}{{ unidad }}{% endblock %}
+
+{% block contenido %}
+  <p><a href="{{ unidad.condominio.get_absolute_url }}">← {{ unidad.condominio.nombre }}</a></p>
+  <h1>Unidad {{ unidad.identificador }}</h1>
+  {% if not unidad.activa %}<p role="alert">Unidad dada de baja.</p>{% endif %}
+
+  <p><a href="{% url 'condominios:unidad_editar' unidad.pk %}">Editar unidad</a></p>
+
+  <h2>Código de enlace</h2>
+  <p>Identifica a esta unidad en su enlace de subida de comprobantes.</p>
+  <p><code>{{ unidad.codigo_enlace }}</code></p>
+  <form method="post" action="{% url 'condominios:unidad_regenerar_codigo' unidad.pk %}"
+        onsubmit="return confirm('¿Regenerar el código? El enlace anterior dejará de funcionar.');">
+    {% csrf_token %}
+    <button type="submit">Regenerar código</button>
+  </form>
+{% endblock %}
