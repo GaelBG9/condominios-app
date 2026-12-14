@@ -1,0 +1,13 @@
+{% extends "base_panel.html" %}
+
+{% block titulo %}Inicio{% endblock %}
+
+{% block contenido %}
+  {% if administradora %}
+    <h1>{{ administradora.nombre }}</h1>
+    <p>Bienvenido al panel de administración.</p>
+  {% else %}
+    <h1>Panel de administración</h1>
+    <p>Esta cuenta no tiene administradora asignada, así que no puede ver datos de ninguna.</p>
+  {% endif %}
+{% endblock %}
