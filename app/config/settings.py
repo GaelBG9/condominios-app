@@ -1,29 +1,30 @@
 """Django settings for condominios-app.
 
-Values that change between machines (secret key, debug) come from environment
-variables. Task 0.2 will load them from a `.env` file and switch to PostgreSQL.
+Values that change between machines (secret key, debug, database) come from
+environment variables. Locally they are read from the `.env` file at the
+repository root (copy `.env.example` to create it). Variables already set in
+the environment, as in the CI, take precedence over `.env`.
 """
 
-import os
 from pathlib import Path
+
+import environ
 
 # Repository root (the folder that contains manage.py).
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
-# The fallback is only for local development and tests. It is not a secret:
-# production must always set DJANGO_SECRET_KEY.
-SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY", "django-insecure-dev-only-change-me-in-production"
-)
+env = environ.Env()
+if (BASE_DIR / ".env").exists():
+    environ.Env.read_env(BASE_DIR / ".env")
 
-# Debug is on unless DJANGO_DEBUG is set to something other than "true".
-DEBUG = os.environ.get("DJANGO_DEBUG", "true").lower() == "true"
+# Required: Django refuses to start without it, so production can never run
+# with a default key.
+SECRET_KEY = env.str("DJANGO_SECRET_KEY")
 
-ALLOWED_HOSTS = [
-    host
-    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
-    if host
-]
+# Off unless explicitly turned on: a forgotten variable never exposes debug pages.
+DEBUG = env.bool("DJANGO_DEBUG", default=False)
+
+ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 
 
 # Application definition
@@ -72,14 +73,10 @@ TEMPLATES = [
 WSGI_APPLICATION = "app.config.wsgi.application"
 
 
-# Database: SQLite for now, PostgreSQL arrives in task 0.2.
+# Database: PostgreSQL, described by a single URL such as
+# postgres://user:password@localhost:5432/condominios
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-    }
-}
+DATABASES = {"default": env.db("DATABASE_URL")}
 
 
 # Password validation
