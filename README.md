@@ -4,7 +4,7 @@ Web application for a condominium management company. Residents upload their pay
 
 The full specification (in Spanish) is in `docs/cahier-des-charges.md`, and the roadmap in `docs/hoja-de-ruta.md`.
 
-Status: Django project created (roadmap task 0.1). Features are not built yet.
+Status: Django project with PostgreSQL (roadmap tasks 0.1 and 0.2). Features are not built yet.
 
 ## Stack
 
@@ -17,16 +17,20 @@ Status: Django project created (roadmap task 0.1). Features are not built yet.
 python -m venv .venv
 source .venv/Scripts/activate   # Windows Git Bash; use .venv\Scripts\activate in PowerShell
 pip install -r requirements.txt
+cp .env.example .env            # then adjust the values if needed
 ```
+
+You also need [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) for the PostgreSQL database.
 
 ## Run
 
 ```bash
+docker compose up -d            # start PostgreSQL in the background
 python manage.py migrate
 python manage.py runserver
 ```
 
-Then open http://127.0.0.1:8000/. For now the database is a local SQLite file (`db.sqlite3`); PostgreSQL arrives in roadmap task 0.2.
+Then open http://127.0.0.1:8000/. Only PostgreSQL runs in Docker; Django runs from the virtual environment. Stop the database with `docker compose down` (data is kept). The database must be running for the tests too.
 
 ## Test
 
@@ -34,7 +38,7 @@ Then open http://127.0.0.1:8000/. For now the database is a local SQLite file (`
 bash scripts/verificar.sh
 ```
 
-This runs the same checks as the CI: `ruff check`, `ruff format --check`, `python manage.py check` and `pytest`.
+This runs the same checks as the CI: `ruff check`, `ruff format --check`, `python manage.py check`, a check for missing migrations and `pytest`.
 
 ## Data
 
