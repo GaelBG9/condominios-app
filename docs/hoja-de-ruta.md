@@ -22,7 +22,7 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
   Criterio: CA25; un condominio dado de baja deja de aparecer en las listas activas (parte de CA26).
 - [x] 1.3 Cuotas extraordinarias por condominio: alta, modo `sumada_al_mensual` o `recibo_separado`, parcialidades (R11, R12).
   Criterio: se puede crear y desactivar una cuota extraordinaria en cualquier condominio; la parcialidad actual se muestra como "n/m".
-- [ ] 1.4 Subir comprobante por el enlace directo de la unidad (H1, entrada A).
+- [x] 1.4 Subir comprobante por el enlace directo de la unidad (H1, entrada A).
   Criterio: CA1, CA2, CA4, CA5; solo JPG, PNG, HEIC y PDF (R19); la página no muestra nombres ni montos (R18).
 - [ ] 1.5 Página general para elegir condominio y departamento y subir el comprobante (H1, entrada B).
   Criterio: CA3; mismo comportamiento que 1.4 tras elegir la unidad. La lista solo ofrece condominios activos (`Condominio.objects.activos()`) y unidades activas (resto de CA26).
@@ -30,6 +30,7 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
   Criterio: CA11.
 - [ ] 1.7 Cola de validación con formulario prellenado que solo muestra las opciones activas del condominio; rechazo con motivo (H2).
   Criterio: CA5 (el comprobante aparece), CA6, CA9, CA10. La cola no muestra comprobantes de condominios dados de baja (resto de CA26).
+  Nota: los archivos de los comprobantes no se publican por URL (decisión de 1.4); la cola debe mostrarlos con una vista protegida que use `para_usuario`.
 - [ ] 1.8 Cálculo de montos en la validación: mantenimiento, cuota extraordinaria, casilla "pago tardío" con moratorio editable, total (H2).
   Criterio: CA7, CA8; el moratorio se calcula solo sobre el mantenimiento (R13).
 - [ ] 1.9 Contador de folios por administradora, seguro ante validaciones simultáneas (R1–R3).
@@ -44,6 +45,8 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
   Criterio: CA19, CA20, CA22.
 - [ ] 1.14 Importación inicial: comando que carga condominios, unidades, condóminos y cuotas desde el Excel actual, y fija el folio inicial (R2).
   Criterio: probado con un Excel de prueba con datos inventados (nunca con el real en los tests); el folio inicial queda en 14726 salvo confirmación distinta (pregunta 9 del cahier).
+- [ ] 1.14b Diseño gráfico del panel y de las páginas públicas: colores, tipografía, logo de la administradora y una hoja de estilos común (hoy los estilos públicos están dentro de `base_publico.html`). Prioridad al celular en las páginas públicas (público mayor) y a la rapidez en la cola de validación. El recibo PDF queda fuera: debe ser idéntico al actual (R8). Usar CSS propio o una librería ligera se decide en la tarea (una librería es una dependencia nueva: preguntar antes).
+  Criterio: todas las pantallas usan la hoja de estilos común; las páginas públicas se leen y se usan bien en un celular de 360 px de ancho; los tests siguen pasando.
 - [ ] 1.15 Configuración de los 13 condominios (tabla 7.3) y piloto local con 1 o 2 condominios.
   Criterio: las opciones de pago de cada condominio coinciden con la tabla 7.3; un ciclo completo comprobante → recibo → WhatsApp funciona en el piloto.
 
@@ -55,6 +58,7 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
 - [ ] 2.4 H10 — Envío automático por la API de WhatsApp (si los trámites de Meta están listos).
 - [ ] 2.5 Paso a producción: VPS, dominio, HTTPS con Caddy, respaldos diarios, aviso de privacidad.
 - [ ] 2.6 Corregir una cuota capturada por error. Desde 1.2 las cuotas solo se agregan; si una tiene un monto o una fecha equivocados, la única salida es agregar otra más reciente. Decidir si se permite borrar una cuota que aún no se usó en ningún recibo. Lo mismo vale para las cuotas extraordinarias desde 1.3: no se editan, se desactivan y se crea otra.
+- [ ] 2.7 Proteger las páginas públicas de subida contra abusos: límite de intentos por IP y por unidad, y límite de tamaño de la petición también en el servidor web (Caddy). Desde 1.4 cualquiera con un enlace válido puede subir archivos sin límite de cantidad.
 
 ## Fase 3 — v3 (se detallará más adelante)
 

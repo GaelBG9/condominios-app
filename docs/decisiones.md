@@ -74,3 +74,11 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 **Por qué**: con el calendario, la parcialidad de un mes no depende de que alguien recuerde avanzar un contador, y es la misma para todas las unidades, como en los recibos actuales (R12: Montpellier 2/5, Chartres 4/6). La cuenta por unidad dependería de los recibos (1.11) y de la pregunta abierta 4 (pagar dos parcialidades juntas); se puede añadir más adelante si hace falta.
 
+## 2026-12-14 — Subida de comprobantes: archivos privados y tipo comprobado por contenido
+
+**Decisión**: el modelo `Comprobante` vive en la app `cobranza`, pertenece a una `Unidad` y alcanza su administradora por ella (`unidad__condominio__administradora`). La página pública `/subir/<código>/` (entrada A) muestra solo "Condominio – Depto" (R18) y acepta un archivo y un teléfono opcional. Un código inexistente o regenerado, una unidad inactiva o un condominio dado de baja responden 404 con un mensaje y sin formulario. Tras subir, la página redirige a una confirmación. El tipo se comprueba por la extensión y por los primeros bytes del contenido (JPG, PNG, HEIC, PDF), con un máximo de 10 MB (R19). El archivo se guarda en `MEDIA_ROOT` con un nombre aleatorio y no se publica por ninguna URL. Ya se guarda su huella SHA-256 para la detección de duplicados (1.6), pero no se rechaza nada por duplicado todavía.
+
+**Alternativas**: comprobar solo la extensión o el tipo que declara el navegador; `ImageField` con Pillow; servir los archivos con `MEDIA_URL`; conservar el nombre original del archivo.
+
+**Por qué**: la extensión y el tipo declarado los decide quien sube el archivo, los primeros bytes no se falsifican por accidente. Pillow no lee HEIC sin un complemento extra y no sirve para PDF. Los comprobantes contienen datos bancarios: publicarlos en una carpeta abierta permitiría verlos a quien adivine o reciba la dirección, así que el personal los verá con una vista protegida (1.7). El nombre original puede contener el nombre de la persona, y uno aleatorio no se puede adivinar. Redirigir tras el envío evita que recargar la página suba el archivo otra vez.
+

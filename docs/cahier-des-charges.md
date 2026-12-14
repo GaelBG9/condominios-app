@@ -205,7 +205,7 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
 ### 7.5 Comprobantes y envío
 - R17. El recibo se envía a la persona que paga (normalmente el propietario). **Decidido.** Los teléfonos los proporciona la administración.
 - R18. La página pública nunca muestra nombres, montos ni adeudos; como mucho "Condominio – Depto".
-- R19. Solo se aceptan imágenes (JPG, PNG, HEIC) y PDF.
+- R19. Solo se aceptan imágenes (JPG, PNG, HEIC) y PDF, de hasta 10 MB por archivo. **Decidido** (límite de tamaño: 14 de diciembre de 2026).
 - R20. El PDF del recibo se comparte por un enlace privado difícil de adivinar (el envío por botón no permite adjuntar archivos).
 
 ### 7.6 Empresas administradoras

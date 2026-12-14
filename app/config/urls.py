@@ -19,6 +19,8 @@ urlpatterns = [
         login_not_required(TemplateView.as_view(template_name="inicio.html")),
         name="inicio",
     ),
+    # Owners upload their payment proof by the direct link of their unit.
+    path("subir/", include("app.cobranza.urls")),
     # Staff login and logout (Django's built-in views, already public).
     path(
         "login/",

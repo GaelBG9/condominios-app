@@ -1,0 +1,46 @@
+"""Public form to upload a payment proof (H1)."""
+
+import re
+
+from django import forms
+
+from app.cobranza.archivos import validar_archivo_comprobante
+from app.cobranza.models import Comprobante
+
+
+class SubirComprobanteForm(forms.ModelForm):
+    """Only the file and an optional phone: the unit comes from the link."""
+
+    archivo = forms.FileField(
+        label="Foto o PDF del comprobante",
+        help_text="JPG, PNG, HEIC o PDF, hasta 10 MB.",
+        widget=forms.ClearableFileInput(
+            attrs={"accept": "image/jpeg,image/png,image/heic,.heic,application/pdf"}
+        ),
+    )
+    telefono = forms.CharField(
+        label="Tu teléfono de WhatsApp (opcional)",
+        required=False,
+        max_length=25,
+        help_text="Solo si quieres que la administración te contacte.",
+        widget=forms.TextInput(attrs={"inputmode": "tel", "autocomplete": "tel"}),
+    )
+
+    class Meta:
+        model = Comprobante
+        fields = ("archivo", "telefono")
+
+    def clean_archivo(self):
+        archivo = self.cleaned_data["archivo"]
+        validar_archivo_comprobante(archivo)
+        return archivo
+
+    def clean_telefono(self):
+        # People write phones with spaces, dashes or a leading "+".
+        telefono = re.sub(r"[\s\-.()]", "", self.cleaned_data["telefono"])
+        telefono = telefono.removeprefix("+")
+        if telefono and not re.fullmatch(r"[0-9]{10,15}", telefono):
+            raise forms.ValidationError(
+                "Escribe tu teléfono con 10 dígitos, por ejemplo 55 1234 5678."
+            )
+        return telefono

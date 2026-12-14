@@ -54,9 +54,13 @@
     </table>
   {% endif %}
 
-  <h2>Código de enlace</h2>
-  <p>Identifica a esta unidad en su enlace de subida de comprobantes.</p>
-  <p><code>{{ unidad.codigo_enlace }}</code></p>
+  <h2>Enlace de subida de comprobantes</h2>
+  <p>Envíalo al condómino: con él sube su comprobante sin elegir nada.</p>
+  {% url 'comprobantes:subir' unidad.codigo_enlace as ruta_subida %}
+  <p><a href="{{ ruta_subida }}"><code>{{ request.scheme }}://{{ request.get_host }}{{ ruta_subida }}</code></a></p>
+  {% if not unidad.activa or not unidad.condominio.activo %}
+    <p><strong>No funciona mientras la unidad o el condominio estén dados de baja.</strong></p>
+  {% endif %}
   <form method="post" action="{% url 'condominios:unidad_regenerar_codigo' unidad.pk %}"
         onsubmit="return confirm('¿Regenerar el código? El enlace anterior dejará de funcionar.');">
     {% csrf_token %}
