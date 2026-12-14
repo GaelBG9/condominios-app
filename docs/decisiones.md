@@ -49,3 +49,11 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 **Alternativas**: `LoginRequiredMixin` o `@login_required` en cada vista del panel; usar el `/admin/` de Django como panel del personal.
 
 **Por qué**: con el middleware, olvidar proteger una pantalla nueva no la deja abierta (falla cerrado); el error contrario solo pide un login de más y lo detecta el test de páginas públicas. El `/admin/` no aplica el filtro por administradora (R21) y no está pensado para usuarios no técnicos. Las próximas páginas públicas (subida de comprobantes, 1.4 y 1.5, y enlace al PDF, 1.12) deberán marcarse con `login_not_required` y añadirse a ese test.
+
+## 2026-12-14 — Modelos de condominios: la administradora se alcanza por relación
+
+**Decisión**: solo `Condominio` guarda `administradora`. `Unidad`, `CuotaUnidad` y `Condomino` la alcanzan por sus relaciones, y su filtro `para_usuario` sigue esa ruta (`ruta_administradora`, por ejemplo `"condominio__administradora"`). Un condominio se da de baja con `fecha_baja` (vacía = activo), no con un campo sí/no aparte. La cuota nunca se edita: cada cambio es una fila nueva de `CuotaUnidad` con su `vigente_desde`, y `unidad.cuota_vigente(fecha)` dice cuál aplicaba. El código de enlace de la unidad se genera con `secrets.token_urlsafe(16)` y es único. Las relaciones usan `PROTECT` (nada se borra en cascada) y las reglas de datos (montos positivos, moratorio coherente, fechas, teléfono solo con dígitos) son restricciones de la base de datos.
+
+**Alternativas**: copiar `administradora` en cada modelo; un campo `activo` más una fecha de baja; editar la cuota y guardar el historial aparte; restricciones solo en formularios.
+
+**Por qué**: una sola fuente de verdad evita que una unidad quede ligada a una administradora distinta de la de su condominio. Un solo campo de baja no puede contradecirse. El historial de cuotas en filas es la base de CA18. `secrets` es el generador de Python pensado para secretos, sin dependencias nuevas. Con `PROTECT` y las restricciones en la base, los datos inválidos se rechazan aunque vengan de un script o de la importación (1.14), y no se pierden recibos por borrar un condominio (qué hacer con los datos de una baja sigue abierto, pregunta 5 del cahier).
