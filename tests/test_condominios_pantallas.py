@@ -8,13 +8,14 @@ All names, addresses and phone numbers are invented test data.
 """
 
 from datetime import date
+from decimal import Decimal
 
 import pytest
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 
 from app.administradoras.models import Administradora, Usuario
-from app.condominios.models import Condominio, Unidad
+from app.condominios.models import Condominio, Condomino, CuotaUnidad, Unidad
 
 pytestmark = pytest.mark.django_db
 
@@ -68,6 +69,13 @@ def unidad_a(condominio_a):
 @pytest.fixture
 def unidad_b(condominio_b):
     return Unidad.objects.create(condominio=condominio_b, identificador="101")
+
+
+@pytest.fixture
+def condomino_b(unidad_b):
+    return Condomino.objects.create(
+        unidad=unidad_b, nombre="Persona Ajena", fecha_inicio=date(2026, 1, 1)
+    )
 
 
 def _datos_condominio(**cambios):
@@ -462,3 +470,244 @@ def test_unit_actions_of_another_administradora_answer_404(
     assert Unidad.objects.count() == 1
     assert unidad_b.identificador == "101"
     assert unidad_b.codigo_enlace == codigo
+
+
+# --- Condóminos -------------------------------------------------------------
+
+
+def test_add_condomino_cleaning_the_phone_number(cliente_a, unidad_a):
+    response = cliente_a.post(
+        reverse("condominios:condomino_crear", args=[unidad_a.pk]),
+        {
+            "nombre": "Persona De Prueba",
+            "telefono_whatsapp": "+52 (55) 1234-5678",
+            "fecha_inicio": "2026-01-01",
+        },
+    )
+
+    condomino = Condomino.objects.get()
+    assert response.url == unidad_a.get_absolute_url()
+    assert condomino.unidad == unidad_a
+    assert condomino.telefono_whatsapp == "525512345678"
+    assert condomino.fecha_fin is None
+
+
+def test_condomino_phone_may_stay_empty(cliente_a, unidad_a):
+    cliente_a.post(
+        reverse("condominios:condomino_crear", args=[unidad_a.pk]),
+        {"nombre": "Sin Teléfono", "fecha_inicio": "2026-01-01"},
+    )
+
+    assert Condomino.objects.get().telefono_whatsapp == ""
+
+
+@pytest.mark.parametrize("telefono", ["55-ABC-1234", "123456", "5" * 16])
+def test_invalid_phone_is_rejected_with_a_message(cliente_a, unidad_a, telefono):
+    response = cliente_a.post(
+        reverse("condominios:condomino_crear", args=[unidad_a.pk]),
+        {
+            "nombre": "Persona De Prueba",
+            "telefono_whatsapp": telefono,
+            "fecha_inicio": "2026-01-01",
+        },
+    )
+
+    assert response.status_code == 200
+    assert "Escribe solo dígitos" in response.content.decode()
+    assert not Condomino.objects.exists()
+
+
+def test_end_date_before_start_date_is_rejected(cliente_a, unidad_a):
+    response = cliente_a.post(
+        reverse("condominios:condomino_crear", args=[unidad_a.pk]),
+        {
+            "nombre": "Persona De Prueba",
+            "fecha_inicio": "2026-03-01",
+            "fecha_fin": "2026-02-28",
+        },
+    )
+
+    assert response.status_code == 200
+    assert "No puede ser anterior" in response.content.decode()
+    assert not Condomino.objects.exists()
+
+
+def test_setting_an_end_date_removes_the_condomino_without_deleting(
+    cliente_a, unidad_a
+):
+    condomino = Condomino.objects.create(
+        unidad=unidad_a, nombre="Persona De Prueba", fecha_inicio=date(2026, 1, 1)
+    )
+
+    response = cliente_a.post(
+        reverse("condominios:condomino_editar", args=[condomino.pk]),
+        {
+            "nombre": "Persona De Prueba",
+            "fecha_inicio": "2026-01-01",
+            "fecha_fin": "2026-06-30",
+        },
+    )
+
+    condomino.refresh_from_db()
+    assert response.url == unidad_a.get_absolute_url()
+    assert condomino.fecha_fin == date(2026, 6, 30)
+    assert condomino.unidad == unidad_a
+
+
+def test_edit_form_shows_dates_in_the_browser_date_format(cliente_a, unidad_a):
+    condomino = Condomino.objects.create(
+        unidad=unidad_a, nombre="Persona De Prueba", fecha_inicio=date(2026, 1, 5)
+    )
+
+    contenido = cliente_a.get(
+        reverse("condominios:condomino_editar", args=[condomino.pk])
+    ).content.decode()
+
+    assert 'value="2026-01-05"' in contenido
+
+
+# --- Cuotas -----------------------------------------------------------------
+
+
+def test_new_fee_keeps_the_previous_one_for_earlier_dates(cliente_a, unidad_a):
+    CuotaUnidad.objects.create(
+        unidad=unidad_a, monto=Decimal("2000.00"), vigente_desde=date(2026, 1, 1)
+    )
+
+    response = cliente_a.post(
+        reverse("condominios:cuota_crear", args=[unidad_a.pk]),
+        {"monto": "2200.00", "vigente_desde": "2026-07-01"},
+    )
+
+    assert response.url == unidad_a.get_absolute_url()
+    assert unidad_a.cuotas.count() == 2
+    assert unidad_a.cuota_vigente(date(2026, 6, 30)).monto == Decimal("2000.00")
+    assert unidad_a.cuota_vigente(date(2026, 7, 1)).monto == Decimal("2200.00")
+
+
+def test_two_fees_cannot_start_the_same_day(cliente_a, unidad_a):
+    CuotaUnidad.objects.create(
+        unidad=unidad_a, monto=Decimal("2000.00"), vigente_desde=date(2026, 1, 1)
+    )
+
+    response = cliente_a.post(
+        reverse("condominios:cuota_crear", args=[unidad_a.pk]),
+        {"monto": "2100.00", "vigente_desde": "2026-01-01"},
+    )
+
+    assert response.status_code == 200
+    assert "ya tiene una cuota que empieza ese día" in response.content.decode()
+    assert unidad_a.cuotas.get().monto == Decimal("2000.00")
+
+
+@pytest.mark.parametrize("monto", ["0", "-100", "abc"])
+def test_fee_amount_must_be_positive(cliente_a, unidad_a, monto):
+    response = cliente_a.post(
+        reverse("condominios:cuota_crear", args=[unidad_a.pk]),
+        {"monto": monto, "vigente_desde": "2026-01-01"},
+    )
+
+    assert response.status_code == 200
+    assert not CuotaUnidad.objects.exists()
+
+
+def test_fees_have_no_edit_screen():
+    with pytest.raises(NoReverseMatch):
+        reverse("condominios:cuota_editar", args=[1])
+
+
+def test_unit_detail_shows_current_fee_history_and_owners(cliente_a, unidad_a):
+    hoy = timezone.localdate()
+    CuotaUnidad.objects.create(
+        unidad=unidad_a, monto=Decimal("1800.00"), vigente_desde=date(2025, 1, 1)
+    )
+    CuotaUnidad.objects.create(
+        unidad=unidad_a, monto=Decimal("1950.00"), vigente_desde=hoy
+    )
+    Condomino.objects.create(
+        unidad=unidad_a, nombre="Persona De Prueba", fecha_inicio=date(2026, 1, 1)
+    )
+
+    response = cliente_a.get(unidad_a.get_absolute_url())
+
+    assert response.context["cuota_vigente"].monto == Decimal("1950.00")
+    assert len(response.context["cuotas"]) == 2
+    assert "Persona De Prueba" in response.content.decode()
+
+
+# --- R21 for condóminos and fees ----------------------------------------------
+
+
+def test_condomino_and_fee_screens_of_another_administradora_answer_404(
+    cliente_a, unidad_b, condomino_b
+):
+    urls_get = [
+        reverse("condominios:condomino_crear", args=[unidad_b.pk]),
+        reverse("condominios:condomino_editar", args=[condomino_b.pk]),
+        reverse("condominios:cuota_crear", args=[unidad_b.pk]),
+    ]
+    respuestas_post = [
+        cliente_a.post(
+            reverse("condominios:condomino_crear", args=[unidad_b.pk]),
+            {"nombre": "Intruso", "fecha_inicio": "2026-01-01"},
+        ),
+        cliente_a.post(
+            reverse("condominios:condomino_editar", args=[condomino_b.pk]),
+            {"nombre": "Robado", "fecha_inicio": "2026-01-01"},
+        ),
+        cliente_a.post(
+            reverse("condominios:cuota_crear", args=[unidad_b.pk]),
+            {"monto": "1", "vigente_desde": "2026-01-01"},
+        ),
+    ]
+
+    condomino_b.refresh_from_db()
+    assert [cliente_a.get(url).status_code for url in urls_get] == [404, 404, 404]
+    assert [r.status_code for r in respuestas_post] == [404, 404, 404]
+    assert Condomino.objects.count() == 1
+    assert condomino_b.nombre == "Persona Ajena"
+    assert not CuotaUnidad.objects.exists()
+
+
+# --- CA25: the whole set-up from the screens ----------------------------------
+
+
+def test_ca25_create_a_condominio_with_its_units_from_the_screens(
+    cliente_a, administradora_a
+):
+    cliente_a.post(
+        reverse("condominios:crear"),
+        _datos_condominio(
+            permite_anual="on", moratorio_tipo="monto_fijo", moratorio_valor="400"
+        ),
+    )
+    condominio = Condominio.objects.get()
+    for identificador in ("101", "102", "PHC"):
+        cliente_a.post(
+            reverse("condominios:unidad_crear", args=[condominio.pk]),
+            {"identificador": identificador, "activa": "on"},
+        )
+    unidad = condominio.unidades.get(identificador="101")
+    cliente_a.post(
+        reverse("condominios:condomino_crear", args=[unidad.pk]),
+        {
+            "nombre": "Persona De Prueba",
+            "telefono_whatsapp": "5215512345678",
+            "fecha_inicio": "2026-01-01",
+        },
+    )
+    cliente_a.post(
+        reverse("condominios:cuota_crear", args=[unidad.pk]),
+        {"monto": "2200", "vigente_desde": "2026-01-01"},
+    )
+
+    assert condominio.administradora == administradora_a
+    assert condominio.moratorio_valor == 400
+    assert sorted(condominio.unidades.values_list("identificador", flat=True)) == [
+        "101",
+        "102",
+        "PHC",
+    ]
+    assert unidad.condominos.get().nombre == "Persona De Prueba"
+    assert unidad.cuota_vigente(date(2026, 3, 1)).monto == Decimal("2200.00")
+    assert list(_lista(cliente_a)) == [condominio]

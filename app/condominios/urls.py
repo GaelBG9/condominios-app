@@ -29,4 +29,19 @@ urlpatterns = [
         views.UnidadRegenerarCodigo.as_view(),
         name="unidad_regenerar_codigo",
     ),
+    path(
+        "unidades/<int:unidad_pk>/condominos/nuevo/",
+        views.CondominoCrear.as_view(),
+        name="condomino_crear",
+    ),
+    path(
+        "condominos/<int:pk>/editar/",
+        views.CondominoEditar.as_view(),
+        name="condomino_editar",
+    ),
+    path(
+        "unidades/<int:unidad_pk>/cuotas/nueva/",
+        views.CuotaCrear.as_view(),
+        name="cuota_crear",
+    ),
 ]

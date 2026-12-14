@@ -18,8 +18,13 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
-from app.condominios.forms import CondominioForm, UnidadForm
-from app.condominios.models import Condominio, Unidad
+from app.condominios.forms import (
+    CondominioForm,
+    CondominoForm,
+    CuotaUnidadForm,
+    UnidadForm,
+)
+from app.condominios.models import Condominio, Condomino, Unidad
 
 PLANTILLA_FORMULARIO = "condominios/formulario.html"
 
@@ -33,6 +38,11 @@ class DatosDelUsuarioMixin:
     def unidades(self):
         return Unidad.objects.para_usuario(self.request.user).select_related(
             "condominio"
+        )
+
+    def condominos(self):
+        return Condomino.objects.para_usuario(self.request.user).select_related(
+            "unidad__condominio"
         )
 
 
@@ -200,6 +210,13 @@ class UnidadDetalle(DatosDelUsuarioMixin, DetailView):
     def get_queryset(self):
         return self.unidades()
 
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto["condominos"] = self.object.condominos.all()
+        contexto["cuotas"] = self.object.cuotas.all()
+        contexto["cuota_vigente"] = self.object.cuota_vigente(timezone.localdate())
+        return contexto
+
 
 class UnidadRegenerarCodigo(DatosDelUsuarioMixin, View):
     """Gives the unit a new link code: the old upload link stops working."""
@@ -211,3 +228,66 @@ class UnidadRegenerarCodigo(DatosDelUsuarioMixin, View):
             request, "Código de enlace regenerado. El enlace anterior ya no sirve."
         )
         return redirect(unidad)
+
+
+# --- Condóminos and fees (both hang from a unit) ------------------------------
+
+
+class DeUnaUnidadMixin(DatosDelUsuarioMixin, FormularioMixin):
+    """Create view of an object that belongs to the unit given in the URL."""
+
+    template_name = PLANTILLA_FORMULARIO
+
+    def dispatch(self, request, *args, **kwargs):
+        self.unidad = get_object_or_404(self.unidades(), pk=kwargs["unidad_pk"])
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["instance"] = self.form_class._meta.model(unidad=self.unidad)
+        return kwargs
+
+    def get_success_url(self):
+        return self.unidad.get_absolute_url()
+
+    def get_url_cancelar(self):
+        return self.unidad.get_absolute_url()
+
+
+class CondominoCrear(DeUnaUnidadMixin, CreateView):
+    form_class = CondominoForm
+    success_message = "Condómino «%(nombre)s» agregado."
+
+    @property
+    def titulo(self):
+        return f"Nuevo condómino de {self.unidad}"
+
+
+class CondominoEditar(DatosDelUsuarioMixin, FormularioMixin, UpdateView):
+    form_class = CondominoForm
+    template_name = PLANTILLA_FORMULARIO
+    success_message = "Cambios guardados."
+
+    def get_queryset(self):
+        return self.condominos()
+
+    @property
+    def titulo(self):
+        return f"Editar condómino de {self.object.unidad}"
+
+    def get_success_url(self):
+        return self.object.unidad.get_absolute_url()
+
+    def get_url_cancelar(self):
+        return self.object.unidad.get_absolute_url()
+
+
+class CuotaCrear(DeUnaUnidadMixin, CreateView):
+    """Adds a fee from a date on. Fees are never edited (base of CA18)."""
+
+    form_class = CuotaUnidadForm
+    success_message = "Cuota de $%(monto)s registrada."
+
+    @property
+    def titulo(self):
+        return f"Nueva cuota de {self.unidad}"

@@ -11,12 +11,13 @@ unit...) is never taken from the submitted data: the view sets it on
 `form.instance` before the form is validated.
 """
 
+import re
 from decimal import Decimal
 from typing import ClassVar
 
 from django import forms
 
-from app.condominios.models import Condominio, Unidad
+from app.condominios.models import Condominio, Condomino, CuotaUnidad, Unidad
 
 
 class CondominioForm(forms.ModelForm):
@@ -89,3 +90,75 @@ class UnidadForm(forms.ModelForm):
                 "Ya existe una unidad con ese identificador en este condominio."
             )
         return identificador
+
+
+def _campo_fecha():
+    # type="date" shows the browser's date picker, which sends YYYY-MM-DD.
+    return forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+
+
+class CondominoForm(forms.ModelForm):
+    # Wider than the 15 digits stored, so "+52 55 1234-5678" can be typed and
+    # cleaned below; the model then checks that only 10 to 15 digits remain.
+    telefono_whatsapp = forms.CharField(
+        label="Teléfono WhatsApp",
+        max_length=30,
+        required=False,
+        help_text="Con lada del país, por ejemplo 52 y los 10 dígitos. "
+        "Puede quedar vacío.",
+    )
+
+    class Meta:
+        model = Condomino
+        fields = ("nombre", "telefono_whatsapp", "fecha_inicio", "fecha_fin")
+        labels: ClassVar = {
+            "nombre": "Nombre",
+            "fecha_inicio": "Desde",
+            "fecha_fin": "Hasta",
+        }
+        help_texts: ClassVar = {
+            "fecha_fin": "Déjala vacía mientras sea el condómino actual. "
+            "Ponla para darlo de baja.",
+        }
+        widgets: ClassVar = {
+            "fecha_inicio": _campo_fecha(),
+            "fecha_fin": _campo_fecha(),
+        }
+
+    def clean_telefono_whatsapp(self):
+        """Drop spaces, dashes, dots, parentheses and a leading "+"."""
+        telefono = re.sub(r"[\s\-.()]", "", self.cleaned_data["telefono_whatsapp"])
+        return telefono.removeprefix("+")
+
+    def clean(self):
+        datos = super().clean()
+        inicio = datos.get("fecha_inicio")
+        fin = datos.get("fecha_fin")
+        if inicio and fin and fin < inicio:
+            self.add_error("fecha_fin", "No puede ser anterior a la fecha de inicio.")
+        return datos
+
+
+class CuotaUnidadForm(forms.ModelForm):
+    monto = forms.DecimalField(
+        label="Monto mensual de mantenimiento",
+        max_digits=10,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+    )
+
+    class Meta:
+        model = CuotaUnidad
+        fields = ("monto", "vigente_desde")
+        labels: ClassVar = {"vigente_desde": "Vigente desde"}
+        widgets: ClassVar = {"vigente_desde": _campo_fecha()}
+
+    def clean_vigente_desde(self):
+        fecha = self.cleaned_data["vigente_desde"]
+        if CuotaUnidad.objects.filter(
+            unidad_id=self.instance.unidad_id, vigente_desde=fecha
+        ).exists():
+            raise forms.ValidationError(
+                "Esta unidad ya tiene una cuota que empieza ese día."
+            )
+        return fecha
