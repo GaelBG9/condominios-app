@@ -43,12 +43,22 @@ class Administradora(models.Model):
 
 
 class PerteneceAAdministradoraQuerySet(models.QuerySet):
+    """Adds `para_usuario`: only the rows of the user's Administradora.
+
+    `ruta_administradora` is the lookup path from the model to its
+    Administradora. Models without their own `administradora` field reach it
+    through a relation, e.g. "condominio__administradora" for Unidad; they
+    subclass this queryset and override the path.
+    """
+
+    ruta_administradora = "administradora"
+
     def para_usuario(self, usuario):
         """Only the rows that belong to the user's Administradora."""
         administradora_id = _administradora_id_de(usuario)
         if administradora_id is None:
             return self.none()
-        return self.filter(administradora_id=administradora_id)
+        return self.filter(**{f"{self.ruta_administradora}_id": administradora_id})
 
 
 class PerteneceAAdministradora(models.Model):
