@@ -7,6 +7,28 @@ on:
 jobs:
   verificar:
     runs-on: ubuntu-latest
+
+    # Same PostgreSQL version as docker-compose.yml. Test-only credentials.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: condominios
+          POSTGRES_USER: condominios
+          POSTGRES_PASSWORD: condominios-ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U condominios -d condominios"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DJANGO_SECRET_KEY: ci-only-not-secret
+      DJANGO_DEBUG: "false"
+      DATABASE_URL: postgres://condominios:condominios-ci@localhost:5432/condominios
+
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -14,5 +36,7 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: pip install -r requirements.txt
+      - name: Apply migrations to PostgreSQL
+        run: python manage.py migrate --noinput
       - name: Run checks
         run: bash scripts/verificar.sh

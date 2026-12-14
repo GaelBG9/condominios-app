@@ -6,7 +6,7 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
 
 - [x] 0.1 Crear el proyecto Django con las cuatro apps vacías (`administradoras`, `condominios`, `cobranza`, `comunicacion`) y pytest-django, reemplazando el `app/` provisional.
   Criterio: `python manage.py check` sin errores, un test que pide la página de inicio responde 200, `bash scripts/verificar.sh` pasa.
-- [ ] 0.2 PostgreSQL con Docker Compose para desarrollo, configuración leída de `.env`, y servicio PostgreSQL en la CI.
+- [x] 0.2 PostgreSQL con Docker Compose para desarrollo, configuración leída de `.env`, y servicio PostgreSQL en la CI.
   Criterio: `python manage.py migrate` funciona contra PostgreSQL en local y en la CI; `.env.example` documenta las variables.
 - [ ] 0.3 Modelos Administradora y Usuario (rol Directora o Personal), con el filtro que limita cada usuario a los datos de su administradora.
   Criterio: un test con dos administradoras comprueba que un usuario de A no obtiene datos de B (base de CA23, R21).
