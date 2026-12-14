@@ -11,7 +11,7 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
 - [x] 0.3 Modelos Administradora y Usuario (rol Directora o Personal), con el filtro que limita cada usuario a los datos de su administradora.
   Criterio: un test con dos administradoras comprueba que un usuario de A no obtiene datos de B (base de CA23, R21).
   Nota: el Usuario es un modelo de usuario propio (`AUTH_USER_MODEL`), creado antes de la primera migración de usuarios, porque cambiarlo después con datos cargados es muy costoso. El rol debe poder ampliarse para que más adelante existan cuentas de condómino ligadas a una unidad (3.2), y para añadir un login con Google u otro método sin contraseña sin rehacer el modelo.
-- [ ] 0.4 Inicio de sesión del personal y panel de administración protegido.
+- [x] 0.4 Inicio de sesión del personal y panel de administración protegido.
   Criterio: sin sesión, cualquier página del panel redirige al login; con sesión, se ve el nombre de la administradora.
 
 ## Fase 1 — MVP

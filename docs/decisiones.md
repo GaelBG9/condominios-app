@@ -41,3 +41,11 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 **Alternativas**: el `User` de Django con un perfil aparte; filtrar a mano en cada vista; un esquema de PostgreSQL por administradora.
 
 **Por qué**: cambiar el modelo de usuario con datos cargados es muy costoso, así que se define desde la primera migración, con un rol ampliable para futuras cuentas de condómino (3.2). Un único filtro reutilizable evita olvidar el `filter` en alguna vista (R21, CA23). Fallar cerrado hace que un error de configuración oculte datos en lugar de mostrar los de otra empresa. Un esquema por administradora es más complejo y no se justifica con una sola empresa al inicio.
+
+## 2026-12-14 — Panel propio protegido por LoginRequiredMiddleware
+
+**Decisión**: el personal trabaja en `/panel/`, con pantallas propias, y entra por `/login/` con las vistas de login y logout de Django. El `/admin/` de Django queda solo para soporte técnico. `LoginRequiredMiddleware` (Django 5.1+) exige sesión en todas las páginas; las públicas se marcan con `login_not_required`, y un test comprueba que la lista de páginas públicas es exactamente la esperada. El logout se hace solo por POST.
+
+**Alternativas**: `LoginRequiredMixin` o `@login_required` en cada vista del panel; usar el `/admin/` de Django como panel del personal.
+
+**Por qué**: con el middleware, olvidar proteger una pantalla nueva no la deja abierta (falla cerrado); el error contrario solo pide un login de más y lo detecta el test de páginas públicas. El `/admin/` no aplica el filtro por administradora (R21) y no está pensado para usuarios no técnicos. Las próximas páginas públicas (subida de comprobantes, 1.4 y 1.5, y enlace al PDF, 1.12) deberán marcarse con `login_not_required` y añadirse a ese test.
