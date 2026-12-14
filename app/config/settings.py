@@ -117,4 +117,11 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 
+
+# Uploaded files (payment proofs). They hold bank data, so they are private:
+# no MEDIA_URL is published, and only protected staff views will show them.
+# The folder is in .gitignore.
+
+MEDIA_ROOT = env.path("DJANGO_MEDIA_ROOT", default=BASE_DIR / "media")
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
