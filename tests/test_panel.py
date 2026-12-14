@@ -44,14 +44,24 @@ def test_only_the_expected_pages_are_public():
     # (attribute login_required = False). If a new page becomes public, this
     # test fails, so making a page public is always a deliberate choice.
     # The admin (/admin/) has its own login and is not listed here.
-    publicas = {
-        patron.name
-        for patron in get_resolver().url_patterns
-        if isinstance(patron, URLPattern)
-        and not getattr(patron.callback, "login_required", True)
-    }
+    # URLs coming from include() are walked too, with their namespace.
+    def nombres_publicos(patrones, espacio=""):
+        for patron in patrones:
+            if isinstance(patron, URLPattern):
+                if not getattr(patron.callback, "login_required", True):
+                    yield f"{espacio}{patron.name}"
+            elif patron.app_name != "admin":
+                prefijo = f"{patron.namespace}:" if patron.namespace else ""
+                yield from nombres_publicos(patron.url_patterns, espacio + prefijo)
 
-    assert publicas == {"inicio", "login"}
+    publicas = set(nombres_publicos(get_resolver().url_patterns))
+
+    assert publicas == {
+        "inicio",
+        "login",
+        "comprobantes:subir",
+        "comprobantes:recibido",
+    }
 
 
 def test_login_page_is_public(client):
