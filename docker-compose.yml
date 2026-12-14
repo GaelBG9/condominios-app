@@ -1,0 +1,28 @@
+# Development services. For now only PostgreSQL: Django runs on the host
+# with the virtual environment (see README).
+#
+#   docker compose up -d     start the database in the background
+#   docker compose down      stop it (data is kept in the volume)
+#
+# Values come from `.env` (copy `.env.example`).
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-condominios}
+      POSTGRES_USER: ${POSTGRES_USER:-condominios}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      # Only reachable from this computer, not from the local network.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:
