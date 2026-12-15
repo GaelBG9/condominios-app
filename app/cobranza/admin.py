@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.utils.html import format_html_join
 from django.utils.safestring import mark_safe
 
-from .models import Comprobante
+from .models import Comprobante, ContadorFolios
 
 
 @admin.register(Comprobante)
@@ -41,3 +41,14 @@ class ComprobanteAdmin(admin.ModelAdmin):
                 for d in duplicados
             ),
         )
+
+
+@admin.register(ContadorFolios)
+class ContadorFoliosAdmin(admin.ModelAdmin):
+    """Lets support set the starting folio (R2) until the import (1.14).
+
+    Editing it while receipts are being validated could repeat or skip
+    numbers: only do it before the first receipt, or with the staff warned.
+    """
+
+    list_display = ("administradora", "ultimo_folio")

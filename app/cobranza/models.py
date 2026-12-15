@@ -11,7 +11,7 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
-from app.administradoras.models import PerteneceAAdministradoraQuerySet
+from app.administradoras.models import Administradora, PerteneceAAdministradoraQuerySet
 from app.condominios.models import Unidad
 
 
@@ -173,3 +173,31 @@ class Comprobante(models.Model):
             .exclude(estado=Comprobante.Estado.RECHAZADO)
             .exists()
         )
+
+
+class ContadorFolios(models.Model):
+    """The receipt number (folio) counter of one Administradora (R1).
+
+    One row per Administradora: every condominio of that company shares it,
+    it never restarts, and another company never touches it (CA24). It keeps
+    the *last* folio issued (0 = none yet), as the Excel does: the import
+    (task 1.14) will set it to 14725 so that the first receipt is 14726
+    (R2, CA12). Never change it by hand outside the support /admin/: new
+    folios are only taken with `app.cobranza.folios.reservar_folio`.
+    """
+
+    administradora = models.OneToOneField(
+        Administradora, on_delete=models.PROTECT, related_name="contador_folios"
+    )
+    ultimo_folio = models.PositiveIntegerField(
+        default=0,
+        help_text="Último folio emitido (0 = ninguno). El siguiente recibo "
+        "lleva este número + 1.",
+    )
+
+    class Meta:
+        verbose_name = "contador de folios"
+        verbose_name_plural = "contadores de folios"
+
+    def __str__(self):
+        return f"Folios de {self.administradora}: último {self.ultimo_folio}"
