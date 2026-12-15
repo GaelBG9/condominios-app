@@ -10,5 +10,6 @@ urlpatterns = [
     path("", views_panel.ColaValidacion.as_view(), name="cola"),
     path("<int:pk>/", views_panel.detalle, name="detalle"),
     path("<int:pk>/archivo/", views_panel.archivo, name="archivo"),
+    path("<int:pk>/calcular/", views_panel.calcular, name="calcular"),
     path("<int:pk>/rechazar/", views_panel.rechazar, name="rechazar"),
 ]

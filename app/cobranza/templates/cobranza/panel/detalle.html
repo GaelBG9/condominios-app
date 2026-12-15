@@ -1,4 +1,5 @@
 {% extends "base_panel.html" %}
+{% load l10n static %}
 
 {% block titulo %}Comprobante {{ comprobante.pk }}{% endblock %}
 
@@ -57,11 +58,44 @@
     <h2>Validar</h2>
     {% if form_validar.sin_condomino %}<p role="alert">La unidad no tiene condómino registrado en esa fecha.</p>{% endif %}
     {% if form_validar.sin_cuota %}<p role="alert">La unidad no tiene cuota de mantenimiento en esa fecha.</p>{% endif %}
-    <form onsubmit="return false">
+    {% with condominio=comprobante.unidad.condominio %}
+    <form method="post" action="{% url 'validacion:calcular' comprobante.pk %}" id="form-validar" novalidate
+          data-moratorio-tipo="{{ condominio.moratorio_tipo }}"
+          data-moratorio-valor="{{ condominio.moratorio_valor|unlocalize }}">
+      {% csrf_token %}
       {{ form_validar.as_p }}
+
+      <h3>Montos</h3>
+      <p data-desglose="aviso" {% if montos %}hidden{% endif %}>Escribe un mantenimiento válido para calcular los montos.</p>
+      <dl data-desglose="montos" {% if not montos %}hidden{% endif %}>
+        <dt>Mantenimiento</dt>
+        <dd>$<span data-desglose="mantenimiento">{{ montos.mantenimiento|unlocalize }}</span></dd>
+        <dt>Cuota extraordinaria sumada</dt>
+        <dd>$<span data-desglose="extraordinaria_sumada">{{ montos.extraordinaria_sumada|unlocalize }}</span></dd>
+        {% if form_validar.tiene_moratorio %}
+          <dt>Moratorio</dt>
+          <dd>$<span data-desglose="moratorio">{{ montos.moratorio|unlocalize }}</span>
+            (propuesto: $<span data-desglose="moratorio_propuesto">{{ montos.moratorio_propuesto|unlocalize }}</span>)</dd>
+        {% endif %}
+        <dt>Total del recibo</dt>
+        <dd><strong>$<span data-desglose="total">{{ montos.total|unlocalize }}</span></strong></dd>
+      </dl>
+      <ul>
+        {% for cuota in form_validar.extraordinarias %}
+          {% if cuota.modo == "recibo_separado" %}
+            <li data-recibo-separado="{{ cuota.pk }}" {% if cuota.pk not in pks_separados %}hidden{% endif %}>
+              Recibo separado: {{ cuota.descripcion }}, ${{ cuota.monto_parcialidad|unlocalize }}
+            </li>
+          {% endif %}
+        {% endfor %}
+      </ul>
+
+      <button type="submit">Calcular</button>
       <button type="button" disabled>Validar</button>
-      <small>La validación con recibo llega en las próximas tareas (1.8 a 1.11).</small>
+      <small>El botón «Validar» llega con el folio y el recibo (tareas 1.9 a 1.11).</small>
     </form>
+    {% endwith %}
+    <script src="{% static 'cobranza/montos.js' %}"></script>
 
     <h2>Rechazar</h2>
     <form method="post" action="{% url 'validacion:rechazar' comprobante.pk %}" novalidate>

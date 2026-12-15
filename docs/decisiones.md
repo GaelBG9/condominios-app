@@ -107,3 +107,11 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 **Por qué**: los comprobantes tienen datos bancarios, así que pasan por la misma comprobación de usuario que el resto del panel (decisión de 1.4). El mes de subida es el que normalmente se paga y no cambia si la cola se atiende días después. Validar sin recibo crearía datos a medias. Con un `UPDATE` condicional, si dos personas actúan a la vez sobre el mismo comprobante, solo una gana y la otra ve un aviso; leer y luego guardar dejaría que la segunda pisara a la primera.
 
+## 2026-12-15 — Montos de la validación: cálculo en el servidor y vista previa en JavaScript
+
+**Decisión**: el cálculo vive en `app/cobranza/montos.py`, en funciones puras con `Decimal` y redondeo a centavos "mitad hacia arriba". El moratorio se calcula solo sobre el mantenimiento (R13): porcentaje del mantenimiento o monto fijo, según el condominio. El total del recibo es mantenimiento + extraordinarias sumadas al mensual + moratorio (R6); las extraordinarias en `recibo_separado` se muestran aparte, cada una con su monto (serán otro recibo, CA16). La casilla "Pago tardío" y el campo "Moratorio" solo aparecen si el condominio tiene regla de moratorio. El moratorio es editable: vacío usa el propuesto, 0 lo perdona, y escribir un moratorio sin marcar "Pago tardío" es un error, no se descarta en silencio. El botón "Calcular" (POST, no guarda nada) recalcula en el servidor; un script pequeño (`cobranza/montos.js`) muestra lo mismo al instante mientras se escribe, contando en centavos enteros. "Varios meses" no multiplica la cuota: el personal escribe el mantenimiento total (tarea 2.11). El botón "Validar" sigue desactivado hasta 1.11.
+
+**Alternativas**: solo el botón "Calcular", sin JavaScript; solo JavaScript; calcular con `float`; prellenar el moratorio en el campo.
+
+**Por qué**: el servidor es la única fuente de verdad y se prueba con tests sencillos (CA7, CA8); el script solo ahorra un clic en cada comprobante, y si falla la página sigue funcionando con el botón. `float` no guarda 0.10 exacto y los centavos se desviarían. Un moratorio prellenado quedaría desfasado si el personal cambia el mantenimiento; con el campo vacío, el propuesto siempre sigue al mantenimiento escrito.
+

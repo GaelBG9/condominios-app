@@ -53,16 +53,29 @@ class ColaValidacion(ListView):
         )
 
 
-def render_detalle(request, comprobante, form_rechazo=None, status=200):
+def form_validar_de(comprobante, data=None):
+    """The validation form, pre-filled with the upload date (decision of 1.7)."""
+    fecha = timezone.localdate(comprobante.fecha_subida)
+    return ValidarComprobanteForm(data, comprobante=comprobante, fecha=fecha)
+
+
+def render_detalle(
+    request, comprobante, form_validar=None, form_rechazo=None, status=200
+):
     """The proof page: file, duplicates, validation form and rejection."""
     contexto = {
         "comprobante": comprobante,
         "duplicados": comprobante.duplicados().order_by("-fecha_subida"),
     }
     if comprobante.estado == Comprobante.Estado.PENDIENTE:
-        fecha = timezone.localdate(comprobante.fecha_subida)
-        contexto["form_validar"] = ValidarComprobanteForm(
-            comprobante=comprobante, fecha=fecha
+        form_validar = form_validar or form_validar_de(comprobante)
+        contexto["form_validar"] = form_validar
+        montos = form_validar.montos()
+        contexto["montos"] = montos
+        contexto["pks_separados"] = (
+            {recibo.cuota.pk for recibo in montos.recibos_separados}
+            if montos
+            else set()
         )
         contexto["form_rechazo"] = form_rechazo or RechazarComprobanteForm()
     return render(request, "cobranza/panel/detalle.html", contexto, status=status)
@@ -92,6 +105,24 @@ def archivo(request, pk):
     # Bank data: no shared cache (a proxy) may keep a copy.
     respuesta["Cache-Control"] = "private, no-store"
     return respuesta
+
+
+@require_POST
+def calcular(request, pk):
+    """Recomputes the amounts of the validation form (task 1.8).
+
+    It saves nothing: it shows the same page with the late fee and the
+    totals of what the staff typed. The page script gives the same preview
+    while typing; this button works even without JavaScript, and its result
+    is the one that counts.
+    """
+    comprobante = get_object_or_404(comprobantes_del_usuario(request.user), pk=pk)
+    if comprobante.estado != Comprobante.Estado.PENDIENTE:
+        messages.warning(request, "Este comprobante ya no está pendiente.")
+        return redirect("validacion:detalle", pk=comprobante.pk)
+    form = form_validar_de(comprobante, request.POST)
+    status = 200 if form.is_valid() else 400
+    return render_detalle(request, comprobante, form_validar=form, status=status)
 
 
 @require_POST
