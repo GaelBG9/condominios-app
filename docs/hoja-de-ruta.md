@@ -32,7 +32,7 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
   Criterio: CA5 (el comprobante aparece), CA6, CA9, CA10. La cola no muestra comprobantes de condominios dados de baja (resto de CA26).
   Nota: los archivos de los comprobantes no se publican por URL (decisión de 1.4); la cola debe mostrarlos con una vista protegida que use `para_usuario`.
   Nota: la cola debe mostrar el aviso de duplicado (R22, desde 1.6) con enlace a los comprobantes anteriores del mismo archivo (`comprobante.duplicados()`), incluido su estado y el motivo si fue rechazado.
-- [ ] 1.8 Cálculo de montos en la validación: mantenimiento, cuota extraordinaria, casilla "pago tardío" con moratorio editable, total (H2).
+- [x] 1.8 Cálculo de montos en la validación: mantenimiento, cuota extraordinaria, casilla "pago tardío" con moratorio editable, total (H2).
   Criterio: CA7, CA8; el moratorio se calcula solo sobre el mantenimiento (R13).
   Nota: desde 1.7 el formulario de validación (`ValidarComprobanteForm`) se muestra prellenado pero no se envía: el botón "Validar" está desactivado. Se activa cuando validar ya pueda guardar los montos, consumir el folio y generar el recibo (1.8 a 1.11), para que nunca haya comprobantes validados sin recibo.
 - [ ] 1.9 Contador de folios por administradora, seguro ante validaciones simultáneas (R1–R3).
@@ -64,6 +64,7 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
 - [ ] 2.8 Ordenar los departamentos de forma natural (101, 102, …, 1001) en las listas. Desde 1.5 se ordenan como texto, así que "1001" aparece antes que "101" en el desplegable de la página general.
 - [ ] 2.9 Página general con varias administradoras. Desde 1.5, `/subir/` lista los condominios activos de todas las administradoras. Basta mientras haya una sola empresa; si llega otra, separar la página por administradora (por ejemplo, una dirección propia para cada una).
 - [ ] 2.10 Responder la pregunta abierta 7 del cahier (pedir un dato extra en la página general para reducir errores al elegir el departamento) y aplicarla si se decide que sí.
+- [ ] 2.11 Regla de "varios meses" y "anual": decidir si el sistema calcula el mantenimiento como cuota × número de meses (y el moratorio sobre ese total) y cómo se escribe el periodo en el recibo. Desde 1.8 el campo "número de meses" solo se muestra; el personal escribe a mano el mantenimiento total. Es una regla de negocio nueva: añadirla al cahier al decidirla.
 
 ## Fase 3 — v3 (se detallará más adelante)
 
