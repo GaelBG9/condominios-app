@@ -1,0 +1,84 @@
+/*
+ * Small helpers of the staff panel (task 1B.2). Everything works without
+ * this file; it only makes the panel quicker to use with the mouse.
+ *
+ * 1. Clickable rows: a row with class "fila-enlace" opens the link of its
+ *    first cell (a real <a>, so the keyboard and screen readers use it).
+ * 2. User menu: closes when clicking elsewhere or pressing Escape.
+ * 3. Copy buttons: a button with data-copiar="id" copies that field.
+ */
+(function () {
+  "use strict";
+
+  // 1. Clickable rows ------------------------------------------------------
+  document.addEventListener("click", function (evento) {
+    var fila = evento.target.closest("tr.fila-enlace");
+    if (!fila) {
+      return;
+    }
+    // A click on the link itself, or on another control, does its own work.
+    if (evento.target.closest("a, button, input, select, textarea, label")) {
+      return;
+    }
+    // Do not open the row when the person was selecting text.
+    if (String(window.getSelection())) {
+      return;
+    }
+    var enlace = fila.querySelector("a.enlace-fila");
+    if (!enlace) {
+      return;
+    }
+    // Ctrl/Cmd + click opens a new tab, as with a normal link.
+    if (evento.ctrlKey || evento.metaKey) {
+      window.open(enlace.href, "_blank", "noopener");
+    } else {
+      window.location.href = enlace.href;
+    }
+  });
+
+  // 2. User menu -----------------------------------------------------------
+  document.addEventListener("click", function (evento) {
+    document.querySelectorAll("details.menu-usuario[open]").forEach(function (menu) {
+      if (!menu.contains(evento.target)) {
+        menu.removeAttribute("open");
+      }
+    });
+  });
+
+  document.addEventListener("keydown", function (evento) {
+    if (evento.key !== "Escape") {
+      return;
+    }
+    document.querySelectorAll("details.menu-usuario[open]").forEach(function (menu) {
+      menu.removeAttribute("open");
+      menu.querySelector("summary").focus();
+    });
+  });
+
+  // 3. Copy buttons --------------------------------------------------------
+  document.addEventListener("click", function (evento) {
+    var boton = evento.target.closest("button[data-copiar]");
+    if (!boton) {
+      return;
+    }
+    var campo = document.getElementById(boton.dataset.copiar);
+    if (!campo) {
+      return;
+    }
+    campo.select();
+    var avisar = function () {
+      // Keep the first text, so a double click never leaves "Copiado".
+      var texto = boton.dataset.texto || (boton.dataset.texto = boton.textContent);
+      boton.textContent = "Copiado";
+      setTimeout(function () {
+        boton.textContent = texto;
+      }, 1500);
+    };
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(campo.value).then(avisar);
+    } else {
+      document.execCommand("copy");
+      avisar();
+    }
+  });
+})();
