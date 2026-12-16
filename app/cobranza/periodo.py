@@ -1,0 +1,60 @@
+"""Months as the receipt writes them: "Diciembre de 2026" (task 1.11).
+
+Pure functions on `datetime.date`. A month is always stored as the 1st day
+of that month. Django's own date formatting would write "diciembre" in
+lowercase; the receipt capitalizes it, so the names are listed here.
+"""
+
+import datetime
+
+MESES = (
+    "Enero",
+    "Febrero",
+    "Marzo",
+    "Abril",
+    "Mayo",
+    "Junio",
+    "Julio",
+    "Agosto",
+    "Septiembre",
+    "Octubre",
+    "Noviembre",
+    "Diciembre",
+)
+
+
+def primer_dia(fecha):
+    """The month of `fecha`, as its 1st day."""
+    return fecha.replace(day=1)
+
+
+def meses_seguidos(primer_mes, cantidad):
+    """`cantidad` consecutive months starting at `primer_mes` (1st days)."""
+    meses = []
+    anio, mes = primer_mes.year, primer_mes.month
+    for _ in range(cantidad):
+        meses.append(datetime.date(anio, mes, 1))
+        anio, mes = (anio + 1, 1) if mes == 12 else (anio, mes + 1)
+    return meses
+
+
+def mes_texto(fecha):
+    """The month as "Diciembre de 2026"."""
+    return f"{MESES[fecha.month - 1]} de {fecha.year}"
+
+
+def periodo_texto(meses):
+    """The MES text of a receipt from its list of months.
+
+    One month: "Diciembre de 2026". Several months of the same year:
+    "Octubre a Diciembre de 2026". Across years: "Noviembre de 2026 a Enero
+    de 2027". The list is expected sorted and without gaps.
+    """
+    if not meses:
+        return ""
+    primero, ultimo = meses[0], meses[-1]
+    if primero == ultimo:
+        return mes_texto(primero)
+    if primero.year == ultimo.year:
+        return f"{MESES[primero.month - 1]} a {mes_texto(ultimo)}"
+    return f"{mes_texto(primero)} a {mes_texto(ultimo)}"

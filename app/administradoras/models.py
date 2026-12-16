@@ -6,7 +6,11 @@ methods below implement that rule; they fail closed: a user without an
 Administradora, or an anonymous visitor, sees nothing.
 """
 
+import uuid
+from pathlib import PurePath
+
 from django.contrib.auth.models import AbstractUser, UserManager
+from django.core.exceptions import ValidationError
 from django.db import models
 
 
@@ -26,10 +30,64 @@ class AdministradoraQuerySet(models.QuerySet):
         return self.filter(pk=administradora_id)
 
 
+TAMANO_MAXIMO_IMAGEN = 2 * 1024 * 1024  # 2 MB: a logo or a signature is small
+
+
+def ruta_imagen_recibo(instancia, nombre_original):
+    """Logo and signature files: a random name under MEDIA_ROOT.
+
+    They are the client's images (and a real person's signature): they never
+    go in the repository, only in MEDIA_ROOT, which is not published.
+    """
+    extension = PurePath(nombre_original).suffix.lower()
+    return f"administradoras/{uuid.uuid4().hex}{extension}"
+
+
+def validar_imagen_recibo(archivo):
+    """Only PNG or JPG, checked by extension and by the first bytes."""
+    if archivo.size > TAMANO_MAXIMO_IMAGEN:
+        raise ValidationError("La imagen pesa más de 2 MB.", code="demasiado_grande")
+    extension = PurePath(archivo.name).suffix.lower()
+    archivo.seek(0)
+    cabecera = archivo.read(8)
+    archivo.seek(0)
+    es_png = extension == ".png" and cabecera.startswith(b"\x89PNG\r\n\x1a\n")
+    es_jpg = extension in {".jpg", ".jpeg"} and cabecera.startswith(b"\xff\xd8\xff")
+    if not (es_png or es_jpg):
+        raise ValidationError("Solo se aceptan imágenes PNG o JPG.", code="tipo")
+
+
 class Administradora(models.Model):
-    """A condominium management company (tenant). At first, only one."""
+    """A condominium management company (tenant). At first, only one.
+
+    It also holds what its receipts print besides the payment data (R8):
+    logo, signature and the signer's name. Empty ones are simply left out of
+    the PDF.
+    """
 
     nombre = models.CharField(max_length=200, unique=True)
+    logo = models.FileField(
+        upload_to=ruta_imagen_recibo,
+        blank=True,
+        validators=[validar_imagen_recibo],
+        help_text="Logo del recibo (PNG o JPG, hasta 2 MB).",
+    )
+    firma = models.FileField(
+        upload_to=ruta_imagen_recibo,
+        blank=True,
+        validators=[validar_imagen_recibo],
+        help_text="Firma del recibo (PNG o JPG, de preferencia con fondo "
+        "transparente).",
+    )
+    firmante = models.CharField(
+        max_length=200, blank=True, help_text="Nombre que aparece bajo la firma."
+    )
+    puesto_firmante = models.CharField(
+        max_length=100,
+        blank=True,
+        default="Administración",
+        help_text="Puesto que aparece bajo el nombre.",
+    )
 
     objects = AdministradoraQuerySet.as_manager()
 

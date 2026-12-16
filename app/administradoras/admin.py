@@ -6,8 +6,11 @@ from .models import Administradora, Usuario
 
 @admin.register(Administradora)
 class AdministradoraAdmin(admin.ModelAdmin):
+    """Support uploads the logo and signature of the receipts here (R8)."""
+
     list_display = ("nombre",)
     search_fields = ("nombre",)
+    fields = ("nombre", "logo", "firma", "firmante", "puesto_firmante")
 
 
 @admin.register(Usuario)
