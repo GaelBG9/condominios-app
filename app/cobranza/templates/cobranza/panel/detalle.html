@@ -4,10 +4,10 @@
 {% block titulo %}Comprobante {{ comprobante.pk }}{% endblock %}
 
 {% block contenido %}
-  <p><a href="{% url 'validacion:cola' %}">← Comprobantes pendientes</a></p>
+  <p class="volver"><a href="{% url 'validacion:cola' %}">← Comprobantes pendientes</a></p>
   <h1>{{ comprobante.unidad.condominio.nombre }} – Depto {{ comprobante.unidad.identificador }}</h1>
 
-  <dl>
+  <dl class="datos">
     <dt>Estado</dt>
     <dd>{{ comprobante.get_estado_display }}</dd>
     {% if comprobante.estado == "rechazado" %}
@@ -27,11 +27,11 @@
   </dl>
 
   {% if not comprobante.unidad.condominio.activo %}
-    <p role="alert">El condominio está dado de baja: este comprobante no aparece en la cola.</p>
+    <p class="alerta" role="alert">El condominio está dado de baja: este comprobante no aparece en la cola.</p>
   {% endif %}
 
   {% if duplicados %}
-    <section role="alert">
+    <section class="alerta" role="alert">
       <h2>⚠ Este mismo archivo ya se había recibido</h2>
       <ul>
         {% for anterior in duplicados %}
@@ -44,104 +44,114 @@
     </section>
   {% endif %}
 
-  {% if recibos %}
-    <section>
-      <h2>Recibos emitidos</h2>
-      <ul>
-        {% for recibo in recibos %}
-          <li>
-            <a href="{% url 'validacion:recibo_pdf' recibo.pk %}" target="_blank" rel="noopener">Folio {{ recibo.folio }}</a>:
-            {{ recibo.get_tipo_display|lower }}, {{ recibo.mes_texto }}, total ${{ recibo.total|unlocalize }}
-            <br><label>Enlace para el condómino:
-              <input type="text" readonly value="{{ recibo.enlace_publico }}" onclick="this.select()" size="60">
-            </label>
-            <br>
-            {% if recibo.condomino.telefono_whatsapp %}
-              {# New tab: the panel stays open; it reloads to show the send. #}
-              <form method="post" action="{% url 'validacion:recibo_whatsapp' recibo.pk %}" target="_blank"
-                    style="display: inline" onsubmit="setTimeout(function () { location.reload(); }, 1500)">
-                {% csrf_token %}
-                <button type="submit">{% if recibo.ultimo_envio %}Reenviar{% else %}Enviar{% endif %} por WhatsApp</button>
-                al {{ recibo.condomino.telefono_whatsapp }}
-              </form>
-            {% else %}
-              <button type="button" disabled>Enviar por WhatsApp</button>
-              <span role="alert">
-                {% if recibo.condomino %}
-                  Registra el teléfono de WhatsApp de <a href="{% url 'condominios:condomino_editar' recibo.condomino.pk %}">{{ recibo.condomino.nombre }}</a> para enviarlo.
-                {% else %}
-                  La unidad no tenía condómino registrado al emitir el recibo: regístralo con su teléfono para enviarlo.
-                {% endif %}
-              </span>
-            {% endif %}
-            <br>Envío: {{ recibo.get_estado_envio_display|lower }}{% if recibo.ultimo_envio %}, por {{ recibo.ultimo_envio.enviado_por.get_full_name|default:recibo.ultimo_envio.enviado_por.username }} el {{ recibo.ultimo_envio.fecha|date:"d/m/Y H:i" }}{% endif %}
-          </li>
-        {% endfor %}
-      </ul>
+  <div class="dos-columnas">
+    <section class="fija tarjeta">
+      <h2>Comprobante</h2>
+      {% url 'validacion:archivo' comprobante.pk as url_archivo %}
+      {% if comprobante.es_imagen_visible %}
+        <p><a href="{{ url_archivo }}" target="_blank" rel="noopener">
+          <img src="{{ url_archivo }}" class="imagen-comprobante" alt="Comprobante de pago">
+        </a></p>
+      {% else %}
+        <p><a class="boton" href="{{ url_archivo }}" target="_blank" rel="noopener">Abrir el comprobante</a></p>
+      {% endif %}
     </section>
-  {% endif %}
-
-  <h2>Comprobante</h2>
-  {% url 'validacion:archivo' comprobante.pk as url_archivo %}
-  {% if comprobante.es_imagen_visible %}
-    <p><a href="{{ url_archivo }}" target="_blank" rel="noopener">
-      <img src="{{ url_archivo }}" alt="Comprobante de pago" style="max-width: 100%; max-height: 80vh">
-    </a></p>
-  {% else %}
-    <p><a href="{{ url_archivo }}" target="_blank" rel="noopener">Abrir el comprobante</a></p>
-  {% endif %}
-
-  {% if form_validar %}
-    <h2>Validar</h2>
-    {% if form_validar.sin_condomino %}<p role="alert">La unidad no tiene condómino registrado en esa fecha.</p>{% endif %}
-    {% if form_validar.sin_cuota %}<p role="alert">La unidad no tiene cuota de mantenimiento en esa fecha.</p>{% endif %}
-    {% with condominio=comprobante.unidad.condominio %}
-    <form method="post" action="{% url 'validacion:calcular' comprobante.pk %}" id="form-validar" novalidate
-          data-moratorio-tipo="{{ condominio.moratorio_tipo }}"
-          data-moratorio-valor="{{ condominio.moratorio_valor|unlocalize }}">
-      {% csrf_token %}
-      {{ form_validar.as_p }}
-
-      <h3>Montos</h3>
-      <p data-desglose="aviso" {% if montos %}hidden{% endif %}>Escribe un mantenimiento válido para calcular los montos.</p>
-      <dl data-desglose="montos" {% if not montos %}hidden{% endif %}>
-        <dt>Mantenimiento</dt>
-        <dd>$<span data-desglose="mantenimiento">{{ montos.mantenimiento|unlocalize }}</span></dd>
-        <dt>Cuota extraordinaria sumada</dt>
-        <dd>$<span data-desglose="extraordinaria_sumada">{{ montos.extraordinaria_sumada|unlocalize }}</span></dd>
-        {% if form_validar.tiene_moratorio %}
-          <dt>Moratorio</dt>
-          <dd>$<span data-desglose="moratorio">{{ montos.moratorio|unlocalize }}</span>
-            (propuesto: $<span data-desglose="moratorio_propuesto">{{ montos.moratorio_propuesto|unlocalize }}</span>)</dd>
-        {% endif %}
-        <dt>Total del recibo</dt>
-        <dd><strong>$<span data-desglose="total">{{ montos.total|unlocalize }}</span></strong></dd>
-        <dt>Total en letra</dt>
-        <dd data-desglose="total_letra" data-total="{{ montos.total|unlocalize }}">{{ montos.total_en_letra }}</dd>
-        <dd data-desglose="total_letra_pendiente" hidden>El total cambió: pulsa «Calcular» para verlo en letra.</dd>
-      </dl>
-      <ul>
-        {% for cuota in form_validar.extraordinarias %}
-          {% if cuota.modo == "recibo_separado" %}
-            <li data-recibo-separado="{{ cuota.pk }}" {% if cuota.pk not in pks_separados %}hidden{% endif %}>
-              Recibo separado: {{ cuota.descripcion }}, ${{ cuota.monto_parcialidad|unlocalize }}
+    <div>
+    {% if recibos %}
+      <section class="tarjeta">
+        <h2>Recibos emitidos</h2>
+        <ul class="lista-simple">
+          {% for recibo in recibos %}
+            <li>
+              <a href="{% url 'validacion:recibo_pdf' recibo.pk %}" target="_blank" rel="noopener">Folio {{ recibo.folio }}</a>:
+              {{ recibo.get_tipo_display|lower }}, {{ recibo.mes_texto }}, total ${{ recibo.total|unlocalize }}
+              <br><label>Enlace para el condómino:
+                <input class="enlace-copiable" type="text" readonly value="{{ recibo.enlace_publico }}" onclick="this.select()">
+              </label>
+              <br>
+              {% if recibo.condomino.telefono_whatsapp %}
+                {# New tab: the panel stays open; it reloads to show the send. #}
+                <form class="en-linea" method="post" action="{% url 'validacion:recibo_whatsapp' recibo.pk %}" target="_blank"
+                      onsubmit="setTimeout(function () { location.reload(); }, 1500)">
+                  {% csrf_token %}
+                  <button class="boton-principal" type="submit">{% if recibo.ultimo_envio %}Reenviar{% else %}Enviar{% endif %} por WhatsApp</button>
+                  al {{ recibo.condomino.telefono_whatsapp }}
+                </form>
+              {% else %}
+                <button type="button" disabled>Enviar por WhatsApp</button>
+                <p class="alerta" role="alert">
+                  {% if recibo.condomino %}
+                    Registra el teléfono de WhatsApp de <a href="{% url 'condominios:condomino_editar' recibo.condomino.pk %}">{{ recibo.condomino.nombre }}</a> para enviarlo.
+                  {% else %}
+                    La unidad no tenía condómino registrado al emitir el recibo: regístralo con su teléfono para enviarlo.
+                  {% endif %}
+                </p>
+              {% endif %}
+              <p class="ayuda">Envío: {{ recibo.get_estado_envio_display|lower }}{% if recibo.ultimo_envio %}, por {{ recibo.ultimo_envio.enviado_por.get_full_name|default:recibo.ultimo_envio.enviado_por.username }} el {{ recibo.ultimo_envio.fecha|date:"d/m/Y H:i" }}{% endif %}</p>
             </li>
-          {% endif %}
-        {% endfor %}
-      </ul>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+    {% if form_validar %}
+      <section class="tarjeta">
+        <h2>Validar</h2>
+        {% if form_validar.sin_condomino %}<p class="alerta" role="alert">La unidad no tiene condómino registrado en esa fecha.</p>{% endif %}
+        {% if form_validar.sin_cuota %}<p class="alerta" role="alert">La unidad no tiene cuota de mantenimiento en esa fecha.</p>{% endif %}
+        {% with condominio=comprobante.unidad.condominio %}
+        <form method="post" action="{% url 'validacion:calcular' comprobante.pk %}" id="form-validar" novalidate
+              data-moratorio-tipo="{{ condominio.moratorio_tipo }}"
+              data-moratorio-valor="{{ condominio.moratorio_valor|unlocalize }}">
+          {% csrf_token %}
+          {{ form_validar.as_p }}
 
-      <button type="submit">Calcular</button>
-      <button type="submit" formaction="{% url 'validacion:validar' comprobante.pk %}">Validar y emitir recibo</button>
-      <small>«Validar» toma el folio siguiente y genera el recibo en PDF; no se puede deshacer.</small>
-    </form>
-    {% endwith %}
-    <script src="{% static 'cobranza/montos.js' %}"></script>
+          <h3>Montos</h3>
+          <p data-desglose="aviso" {% if montos %}hidden{% endif %}>Escribe un mantenimiento válido para calcular los montos.</p>
+          <dl class="datos" data-desglose="montos" {% if not montos %}hidden{% endif %}>
+            <dt>Mantenimiento</dt>
+            <dd>$<span data-desglose="mantenimiento">{{ montos.mantenimiento|unlocalize }}</span></dd>
+            <dt>Cuota extraordinaria sumada</dt>
+            <dd>$<span data-desglose="extraordinaria_sumada">{{ montos.extraordinaria_sumada|unlocalize }}</span></dd>
+            {% if form_validar.tiene_moratorio %}
+              <dt>Moratorio</dt>
+              <dd>$<span data-desglose="moratorio">{{ montos.moratorio|unlocalize }}</span>
+                (propuesto: $<span data-desglose="moratorio_propuesto">{{ montos.moratorio_propuesto|unlocalize }}</span>)</dd>
+            {% endif %}
+            <dt>Total del recibo</dt>
+            <dd class="total"><strong>$<span data-desglose="total">{{ montos.total|unlocalize }}</span></strong></dd>
+            <dt>Total en letra</dt>
+            <dd data-desglose="total_letra" data-total="{{ montos.total|unlocalize }}">{{ montos.total_en_letra }}</dd>
+            <dd data-desglose="total_letra_pendiente" hidden>El total cambió: pulsa «Calcular» para verlo en letra.</dd>
+          </dl>
+          <ul>
+            {% for cuota in form_validar.extraordinarias %}
+              {% if cuota.modo == "recibo_separado" %}
+                <li data-recibo-separado="{{ cuota.pk }}" {% if cuota.pk not in pks_separados %}hidden{% endif %}>
+                  Recibo separado: {{ cuota.descripcion }}, ${{ cuota.monto_parcialidad|unlocalize }}
+                </li>
+              {% endif %}
+            {% endfor %}
+          </ul>
 
-    <h2>Rechazar</h2>
-    <form method="post" action="{% url 'validacion:rechazar' comprobante.pk %}" novalidate>
-      {% csrf_token %}
-      {{ form_rechazo.as_p }}
-      <button type="submit">Rechazar</button>
-    </form>
-  {% endif %}
+          <div class="acciones">
+            <button type="submit">Calcular</button>
+            <button class="boton-principal" type="submit" formaction="{% url 'validacion:validar' comprobante.pk %}">Validar y emitir recibo</button>
+          </div>
+          <small>«Validar» toma el folio siguiente y genera el recibo en PDF; no se puede deshacer.</small>
+        </form>
+        {% endwith %}
+        <script src="{% static 'cobranza/montos.js' %}"></script>
+      </section>
+
+      <section class="tarjeta">
+        <h2>Rechazar</h2>
+        <form method="post" action="{% url 'validacion:rechazar' comprobante.pk %}" novalidate>
+          {% csrf_token %}
+          {{ form_rechazo.as_p }}
+          <button class="boton-peligro" type="submit">Rechazar</button>
+        </form>
+      </section>
+    {% endif %}
+    </div>
+  </div>
 {% endblock %}

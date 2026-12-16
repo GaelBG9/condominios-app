@@ -5,16 +5,17 @@
 {% block contenido %}
   {% if ver_bajas %}
     <h1>Condominios dados de baja</h1>
-    <p><a href="{% url 'condominios:lista' %}">Ver condominios activos</a></p>
+    <p class="volver"><a href="{% url 'condominios:lista' %}">← Ver condominios activos</a></p>
   {% else %}
     <h1>Condominios</h1>
-    <p>
-      <a href="{% url 'condominios:crear' %}">Nuevo condominio</a>
-      · <a href="{% url 'condominios:lista' %}?bajas=1">Ver dados de baja</a>
+    <p class="acciones">
+      <a class="boton boton-principal" href="{% url 'condominios:crear' %}">Nuevo condominio</a>
+      <a href="{% url 'condominios:lista' %}?bajas=1">Ver dados de baja</a>
     </p>
   {% endif %}
 
   {% if condominios %}
+    <div class="tabla-contenedor">
     <table>
       <thead>
         <tr>
@@ -33,7 +34,8 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
   {% else %}
-    <p>No hay condominios {% if ver_bajas %}dados de baja{% else %}activos{% endif %}.</p>
+    <p class="tarjeta">No hay condominios {% if ver_bajas %}dados de baja{% else %}activos{% endif %}.</p>
   {% endif %}
 {% endblock %}

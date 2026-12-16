@@ -28,6 +28,12 @@ urlpatterns = [
         cobranza_views.descargar_recibo,
         name="recibo_descarga",
     ),
+    # Logo of each Administradora, for the page headers (white label).
+    path(
+        "logo/<int:pk>/",
+        administradoras_views.logo,
+        name="logo_administradora",
+    ),
     # Staff login and logout (Django's built-in views, already public).
     path(
         "login/",

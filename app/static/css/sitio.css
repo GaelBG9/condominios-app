@@ -1,0 +1,654 @@
+/*
+ * Common style sheet of the whole site (task 1.14b).
+ *
+ * Every page loads this file and nothing else: templates carry no <style>
+ * blocks and no style="..." attributes, so the look is changed here only.
+ *
+ * Colors follow the 60-30-10 rule:
+ *   60 % light neutral background and white surfaces (calm, the content stands out)
+ *   30 % slate blue: header, headings, links, secondary buttons (structure)
+ *   10 % orange: only the main action of each page (one per page)
+ * Status colors (success, warning, error) always come with text, never alone.
+ * Every text/background pair meets WCAG AA contrast (at least 4.5 to 1).
+ *
+ * Sections: 1 variables · 2 base · 3 header · 4 forms and buttons ·
+ * 5 messages and labels · 6 tables and data · 7 public pages · 8 panel.
+ */
+
+/* 1. Variables ------------------------------------------------------------ */
+
+/* Product colors, not a client's brand: each client only brings its logo. */
+:root {
+  --color-fondo: #f5f6f8;
+  --color-superficie: #ffffff;
+  --color-borde: #d5dae0;
+  --color-borde-fuerte: #7b8794;
+
+  --color-principal: #1f3a56;
+  --color-principal-hover: #152a40;
+  --color-principal-claro: #e8eef4;
+
+  --color-accion: #c2410c;
+  --color-accion-hover: #9a3412;
+
+  --color-texto: #1f2933;
+  --color-texto-suave: #52606d;
+
+  --color-exito: #15803d;
+  --fondo-exito: #dcfce7;
+  --texto-exito: #14532d;
+  --color-aviso: #b45309;
+  --fondo-aviso: #fef3c7;
+  --texto-aviso: #78350f;
+  --color-error: #b91c1c;
+  --fondo-error: #fee2e2;
+  --texto-error: #7f1d1d;
+
+  /* Headings use the font of the PDF receipt, so screen and receipt match.
+     Body text uses the system font: no download, and very legible on phones. */
+  --fuente-titulos: "D-DIN Condensed", "Arial Narrow", system-ui, sans-serif;
+  --fuente-texto: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+
+  --radio: 0.5rem;
+  --alto-control: 2.75rem;
+  --ancho-contenido: 72rem;
+}
+
+@font-face {
+  font-family: "D-DIN Condensed";
+  src: url("../fuentes/D-DINCondensed-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* 2. Base ------------------------------------------------------------------ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* The JavaScript of the validation form hides and shows parts with the
+   "hidden" attribute: no rule below may show them by accident. */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font-family: var(--fuente-texto);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  margin: 1.5rem 0 0.75rem;
+  color: var(--color-principal);
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+}
+
+h1 {
+  margin-top: 0.5rem;
+  font-size: 2rem;
+}
+
+h2 {
+  font-size: 1.5rem;
+}
+
+h3 {
+  font-size: 1.25rem;
+}
+
+p {
+  margin: 0.75rem 0;
+}
+
+a {
+  color: var(--color-principal);
+  text-underline-offset: 0.15em;
+}
+
+a:hover {
+  color: var(--color-accion-hover);
+}
+
+/* A clearly visible focus for people who move with the keyboard. */
+:focus-visible {
+  outline: 3px solid var(--color-accion);
+  outline-offset: 2px;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+code {
+  font-size: 0.9em;
+  word-break: break-all;
+}
+
+.contenedor {
+  max-width: var(--ancho-contenido);
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.ayuda,
+.helptext,
+small {
+  display: block;
+  margin: 0.25rem 0 0;
+  color: var(--color-texto-suave);
+  font-size: 0.9em;
+}
+
+.volver {
+  margin: 0;
+  font-size: 0.95em;
+}
+
+/* 3. Header (30 % color) ---------------------------------------------------- */
+
+.cabecera {
+  background: var(--color-principal);
+  color: #ffffff;
+}
+
+.cabecera-interior {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  max-width: var(--ancho-contenido);
+  min-height: 3.5rem;
+  margin: 0 auto;
+  padding: 0.5rem 1rem;
+}
+
+.cabecera a {
+  color: #ffffff;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+/* The client's logo sits on a white plate: any logo reads on the blue. */
+.marca-logo {
+  display: block;
+  max-height: 2.5rem;
+  max-width: 12rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radio);
+  background: #ffffff;
+}
+
+.marca-nombre {
+  font-family: var(--fuente-titulos);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* 4. Forms and buttons ------------------------------------------------------ */
+
+label {
+  display: block;
+  margin-top: 1rem;
+  font-weight: 600;
+}
+
+input[type="text"],
+input[type="tel"],
+input[type="number"],
+input[type="date"],
+input[type="email"],
+input[type="password"],
+input[type="file"],
+select,
+textarea {
+  display: block;
+  width: 100%;
+  max-width: 32rem;
+  min-height: var(--alto-control);
+  margin-top: 0.35rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+}
+
+textarea {
+  min-height: 6rem;
+}
+
+input[readonly] {
+  background: var(--color-principal-claro);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.35rem 0.5rem 0 0;
+  vertical-align: middle;
+  accent-color: var(--color-principal);
+}
+
+/* Buttons: outlined blue by default (secondary). The orange one is the
+   main action: at most one per page. */
+button,
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--alto-control);
+  margin: 0.5rem 0.5rem 0 0;
+  padding: 0.5rem 1.25rem;
+  border: 2px solid var(--color-principal);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+  color: var(--color-principal);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:hover,
+.boton:hover {
+  background: var(--color-principal-claro);
+  color: var(--color-principal-hover);
+}
+
+.boton-principal {
+  border-color: var(--color-accion);
+  background: var(--color-accion);
+  color: #ffffff;
+}
+
+.boton-principal:hover {
+  border-color: var(--color-accion-hover);
+  background: var(--color-accion-hover);
+  color: #ffffff;
+}
+
+/* Actions that remove or reject something. */
+.boton-peligro {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.boton-peligro:hover {
+  background: var(--fondo-error);
+  color: var(--texto-error);
+}
+
+button:disabled,
+button:disabled:hover {
+  border-color: var(--color-borde);
+  background: var(--color-fondo);
+  color: var(--color-texto-suave);
+  cursor: not-allowed;
+}
+
+/* The file chooser looks like a drop zone with its own button. */
+input[type="file"] {
+  padding: 1rem;
+  border: 2px dashed var(--color-principal);
+  cursor: pointer;
+}
+
+input[type="file"]::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: var(--radio);
+  background: var(--color-principal);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* A form that sits inside a line of text, next to other buttons. */
+.en-linea {
+  display: inline;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.acciones button,
+.acciones .boton {
+  margin: 0;
+}
+
+/* Django's field errors. */
+.errorlist {
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.error {
+  margin: 0.35rem 0 0;
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+/* 5. Messages and labels ---------------------------------------------------- */
+
+.mensajes {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.mensajes li,
+.alerta,
+.aviso {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 0.3rem solid var(--color-aviso);
+  background: var(--fondo-aviso);
+  color: var(--texto-aviso);
+}
+
+.mensajes li.success {
+  border-left-color: var(--color-exito);
+  background: var(--fondo-exito);
+  color: var(--texto-exito);
+}
+
+.mensajes li.error {
+  border-left-color: var(--color-error);
+  background: var(--fondo-error);
+  color: var(--texto-error);
+}
+
+.alerta h2 {
+  margin-top: 0;
+  color: var(--texto-aviso);
+}
+
+.alerta a {
+  color: var(--texto-aviso);
+}
+
+.etiqueta {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 1rem;
+  background: var(--color-principal-claro);
+  color: var(--color-principal);
+  font-size: 0.85em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.etiqueta-aviso {
+  background: var(--fondo-aviso);
+  color: var(--texto-aviso);
+}
+
+/* 6. Tables and data -------------------------------------------------------- */
+
+/* On a narrow screen the table scrolls sideways instead of breaking the page. */
+.tabla-contenedor {
+  overflow-x: auto;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--color-borde);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: var(--color-principal-claro);
+  color: var(--color-principal);
+  font-size: 0.9em;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+tbody tr:hover {
+  background: var(--color-fondo);
+}
+
+tr.fila-aviso,
+tr.fila-aviso:hover {
+  background: #fffbeb;
+}
+
+/* Label/value pairs (<dl>): side by side on wide screens. */
+.datos {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) 1fr;
+  gap: 0.4rem 1rem;
+  margin: 1rem 0;
+}
+
+.datos dt {
+  color: var(--color-texto-suave);
+  font-weight: 600;
+}
+
+.datos dd {
+  margin: 0;
+}
+
+.datos ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.total {
+  font-size: 1.15em;
+}
+
+/* A white card that groups one block of the page. */
+.tarjeta {
+  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+}
+
+.tarjeta > h2:first-child,
+.tarjeta > h3:first-child {
+  margin-top: 0;
+}
+
+.lista-simple {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-simple > li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.lista-simple > li:last-child {
+  border-bottom: 0;
+}
+
+/* 7. Public pages: phone first, large text (many owners are older) --------- */
+
+.publico {
+  font-size: 1.125rem;
+}
+
+.publico .contenedor {
+  max-width: 32rem;
+}
+
+.publico h1 {
+  font-size: 2.1rem;
+}
+
+.publico input[type="text"],
+.publico input[type="tel"],
+.publico input[type="file"],
+.publico select {
+  min-height: 3rem;
+  font-size: 1.125rem;
+}
+
+/* On a narrow phone the file button takes the whole line, so the name of
+   the chosen file shows below it instead of being cut. */
+.publico input[type="file"]::file-selector-button {
+  display: block;
+  width: 100%;
+  margin: 0 0 0.5rem;
+  padding: 0.75rem 1rem;
+}
+
+/* Big buttons, easy to hit with a finger: full width on the phone. */
+.publico button,
+.publico .boton {
+  display: flex;
+  width: 100%;
+  min-height: 3.25rem;
+  margin: 1.5rem 0 0;
+  font-size: 1.15rem;
+}
+
+/* "Condominio – Depto" the owner is uploading for. */
+.publico .destino {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+  font-weight: 600;
+}
+
+.opciones {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opciones .boton {
+  margin-top: 0.75rem;
+}
+
+/* 8. Staff panel: compact, made for working fast ---------------------------- */
+
+.nav-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+.nav-panel a {
+  padding: 0.35rem 0;
+  border-bottom: 3px solid transparent;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nav-panel a:hover {
+  border-bottom-color: rgba(255, 255, 255, 0.6);
+  color: #ffffff;
+}
+
+.nav-panel a[aria-current="page"] {
+  border-bottom-color: var(--color-accion);
+}
+
+.usuario {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+  font-size: 0.95em;
+}
+
+.cabecera .boton-cabecera {
+  min-height: 2.25rem;
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border-color: rgba(255, 255, 255, 0.7);
+  background: transparent;
+  color: #ffffff;
+}
+
+.cabecera .boton-cabecera:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* Login: a small centered card. */
+.acceso {
+  max-width: 24rem;
+  margin: 2rem auto;
+}
+
+/* Detail of a payment proof: the image on the left, the work on the right,
+   so the staff compares them without scrolling. */
+.dos-columnas {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (min-width: 64rem) {
+  .dos-columnas {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .dos-columnas > .fija {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+.imagen-comprobante {
+  display: block;
+  max-height: 80vh;
+  margin: 0 auto;
+  border: 1px solid var(--color-borde);
+}
+
+.enlace-copiable {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.9em;
+}
