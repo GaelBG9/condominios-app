@@ -1,4 +1,4 @@
-{% load static %}<!DOCTYPE html>
+{% load static estaticos %}<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -6,7 +6,7 @@
   {# Private links: search engines must not list them. #}
   <meta name="robots" content="noindex, nofollow">
   <title>{% block titulo %}Comprobantes de pago{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'css/sitio.css' %}">
+  <link rel="stylesheet" href="{% static_v 'css/sitio.css' %}">
 </head>
 <body class="publico">
   <header class="cabecera">

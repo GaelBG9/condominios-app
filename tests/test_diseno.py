@@ -51,7 +51,7 @@ def test_every_page_extends_one_of_the_two_bases(plantilla):
 def test_both_bases_load_the_common_style_sheet(base):
     contenido = (CARPETA_APP / "templates" / base).read_text(encoding="utf-8")
 
-    assert "{% static 'css/sitio.css' %}" in contenido
+    assert "{% static_v 'css/sitio.css' %}" in contenido
     assert '<meta name="viewport" content="width=device-width, initial-scale=1">' in (
         contenido
     )
@@ -80,7 +80,7 @@ def test_the_style_sheet_never_shows_hidden_parts():
 def test_a_public_page_links_the_style_sheet(client):
     contenido = client.get(reverse("inicio")).content.decode()
 
-    assert 'href="/static/css/sitio.css"' in contenido
+    assert 'href="/static/css/sitio.css?v=' in contenido
     assert '<body class="publico">' in contenido
 
 

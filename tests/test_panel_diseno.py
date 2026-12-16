@@ -33,7 +33,8 @@ PLANTILLAS_PANEL = sorted(
     ]
 )
 # The only kinds of link allowed inside the pages of the panel.
-CLASES_DE_ENLACE = {"boton", "pestana", "enlace-fila", "enlace-imagen"}
+# "indicador": the counters of the panel home (1B.3), a whole card that is a link.
+CLASES_DE_ENLACE = {"boton", "pestana", "enlace-fila", "enlace-imagen", "indicador"}
 
 JPG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00" + b"0" * 100
 
@@ -68,7 +69,7 @@ def test_the_panel_script_is_published_and_loaded():
     base = (CARPETA_APP / "templates" / "base_panel.html").read_text(encoding="utf-8")
 
     assert finders.find("js/panel.js")
-    assert "{% static 'js/panel.js' %}" in base
+    assert "{% static_v 'js/panel.js' %}" in base
 
 
 # --- Rendered pages --------------------------------------------------------------

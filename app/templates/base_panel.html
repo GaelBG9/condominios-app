@@ -1,12 +1,12 @@
-{% load static %}<!DOCTYPE html>
+{% load static estaticos %}<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}Panel{% endblock %} · Administración</title>
-  <link rel="stylesheet" href="{% static 'css/sitio.css' %}">
+  <link rel="stylesheet" href="{% static_v 'css/sitio.css' %}">
   {# Clickable rows, user menu and copy buttons (task 1B.2). #}
-  <script src="{% static 'js/panel.js' %}" defer></script>
+  <script src="{% static_v 'js/panel.js' %}" defer></script>
 </head>
 <body class="panel">
   <header class="cabecera">

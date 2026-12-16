@@ -1,5 +1,5 @@
 {% extends "base_panel.html" %}
-{% load l10n static %}
+{% load l10n static estaticos %}
 
 {% block titulo %}Comprobante {{ comprobante.pk }}{% endblock %}
 
@@ -149,7 +149,7 @@
           <small>«Validar» toma el folio siguiente y genera el recibo en PDF; no se puede deshacer.</small>
         </form>
         {% endwith %}
-        <script src="{% static 'cobranza/montos.js' %}"></script>
+        <script src="{% static_v 'cobranza/montos.js' %}"></script>
       </section>
 
       <section class="tarjeta">
