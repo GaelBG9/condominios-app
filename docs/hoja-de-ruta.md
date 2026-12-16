@@ -56,6 +56,7 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
 - [ ] 1.15 Configuración de los 13 condominios (tabla 7.3) y piloto local con 1 o 2 condominios.
   Nota: desde 1.14 la importación (`python manage.py importar_excel … --simular` para revisar primero) crea los condominios con el texto de la columna DOMICILIO como nombre y domicilio (por ejemplo "Chartres, Edificio K1", "GABRIEL MANCERA 332"): ajustar nombres y domicilios en el panel. Los condóminos quedan sin teléfono (el Excel no tiene): cargarlos antes del piloto. Revisar las unidades que el informe señala (sin cuota deducible, varios nombres o varios montos). Las opciones de pago, el moratorio y las cuotas extraordinarias (R12) no se importan: se configuran aquí.
   Nota: desde 1.11 el logo, la firma y el nombre de quien firma se suben en `/admin/` (Administradora). Hay que cargarlos antes del piloto (el logo actual es TIFF: convertirlo a PNG) y decidir si la directora los cambia desde el panel.
+  Nota: el comando `python manage.py configurar_opciones_pago --administradora <nombre>` (con `--simular` para revisar primero) aplica la tabla 7.3. Los pasos del piloto están en `docs/piloto.md`. Queda pendiente hacer el piloto con los datos reales en local y pedir al cliente el monto de la cuota extraordinaria de Tecamachalco 109.
   Criterio: las opciones de pago de cada condominio coinciden con la tabla 7.3; un ciclo completo comprobante → recibo → WhatsApp funciona en el piloto.
 
 ## Fase 2 — v2 (se detallará al terminar el MVP)

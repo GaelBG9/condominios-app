@@ -182,20 +182,22 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
 
 | Condominio | Mensual | Varios meses / anual | Parcial | Complemento / atrasados | Moratorio |
 |---|---|---|---|---|---|
-| Amsterdam 316 | Sí | No | No | No | Por definir |
-| Francisco Covarrubias 100 | Sí | No | No | No | Por definir |
-| Rosedal 7 | Sí | No | No | No | Por definir |
-| Torreón 5 | Sí | No | No | No | Por definir |
-| Iztaccihuatl 12 | Sí | No | No | No | Por definir |
-| Gabriel Mancera 332 | Sí | No | No | No | Por definir |
-| Diagonal San Antonio 914 | Sí | Sí | Sí | Sí | $400 observado (¿fijo?) |
-| Obrero Mundial 530 | Sí | Sí | No | No | Por definir |
+| Amsterdam 316 | Sí | No | No | No | Ninguno |
+| Francisco Covarrubias 100 | Sí | No | No | No | Ninguno |
+| Rosedal 7 | Sí | No | No | No | Ninguno |
+| Torreón 5 | Sí | No | No | No | Ninguno |
+| Iztaccihuatl 12 | Sí | No | No | No | Ninguno |
+| Gabriel Mancera 332 | Sí | No | No | No | Ninguno |
+| Diagonal San Antonio 914 | Sí | Sí | Sí | Sí | Ninguno ($400 observado, por confirmar) |
+| Obrero Mundial 530 | Sí | Sí | No | No | Ninguno |
 | Tecamachalco 109 | Sí | Sí | No | Sí | 10 % del mantenimiento |
 | Montpellier J1 | Sí | No | No | Sí | 20 % del mantenimiento |
 | Montpellier J2 | Sí | No | No | Sí | 20 % del mantenimiento |
-| Chartres K1 | Sí | No | No | No | Por definir |
-| Chartres K2 | Sí | No | No | No | Por definir |
+| Chartres K1 | Sí | No | No | No | Ninguno |
+| Chartres K2 | Sí | No | No | No | Ninguno |
 
+- Moratorio: donde la regla no se conoce, el condominio queda con moratorio "ninguno". Al marcar "pago tardío" el moratorio propuesto es 0 y el personal escribe el monto a mano si corresponde. **Decidido** (16 de diciembre de 2026). Cuando el cliente confirme una regla, se cambia en el panel del condominio.
+- Esta tabla la aplica el comando `python manage.py configurar_opciones_pago --administradora <nombre>` (tarea 1.15).
 - R10. El formulario de validación solo muestra las opciones activas del condominio.
 - R11. Cualquier condominio puede tener una o varias cuotas extraordinarias activas (por ejemplo, para un proyecto mayor). **Decidido.** Cuando hay una activa, su opción aparece en la validación. Las parcialidades siguen el calendario: la parcialidad 1 corresponde al mes de la primera parcialidad, la 2 al mes siguiente, y así hasta la última; después la cuota queda terminada. Un pago atrasado usa la parcialidad del mes pagado. **Decidido.**
 - R12. Cuotas extraordinarias vigentes al iniciar: Montpellier J1/J2 ($300 sumados al mensual + 3,100 en recibo separado, parcialidad 2/5), Chartres K1/K2 (2,000 en recibo separado, parcialidad 4/6), Tecamachalco 109 (recibo separado, parcialidad 1/3).
@@ -314,7 +316,7 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
 2. ¿Cuándo pasar al envío automático (H10)? Depende de cuánto tarden los trámites de Meta y de si la administración lo pide.
 
 **Reglas de negocio**
-3. Moratorio: ¿Diagonal San Antonio cobra $400 fijos? ¿Qué regla aplica en los condominios marcados "Por definir" (o no cobran)?
+3. Moratorio: ¿Diagonal San Antonio cobra $400 fijos? ¿Los condominios que hoy quedan en "ninguno" (sección 7.3) cobran algún moratorio? Mientras no se confirme, el personal escribe el monto a mano.
 4. Chartres: cuando alguien paga dos parcialidades juntas (por ejemplo 4,000), ¿es un recibo "4/6 y 5/6" o dos recibos?
 5. Baja de un condominio: ¿se archivan sus datos (solo lectura) o se borran tras entregar una exportación? ¿Cuánto tiempo se conservan recibos y comprobantes?
 6. ¿Algún permiso es exclusivo de la directora (cambiar cuotas, dar de baja un condominio)?
