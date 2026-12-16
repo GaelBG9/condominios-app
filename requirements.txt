@@ -5,3 +5,4 @@ pytest>=8.0
 pytest-django>=4.9
 ruff>=0.8
 fpdf2>=2.8
+openpyxl>=3.1
