@@ -4,10 +4,20 @@
 
 {% block contenido %}
   {% if administradora %}
-    <h1>{{ administradora.nombre }}</h1>
-    <p>Bienvenido al panel de administración.</p>
+    <div class="encabezado-pagina">
+      <h1>{{ administradora.nombre }}</h1>
+    </div>
+    <div class="tarjeta">
+      <p>Bienvenido al panel de administración.</p>
+      <div class="acciones">
+        <a class="boton boton-principal" href="{% url 'validacion:cola' %}">Ver comprobantes pendientes</a>
+        <a class="boton" href="{% url 'condominios:lista' %}">Ver condominios</a>
+      </div>
+    </div>
   {% else %}
-    <h1>Panel de administración</h1>
-    <p>Esta cuenta no tiene administradora asignada, así que no puede ver datos de ninguna.</p>
+    <div class="encabezado-pagina">
+      <h1>Panel de administración</h1>
+    </div>
+    <p class="tarjeta">Esta cuenta no tiene administradora asignada, así que no puede ver datos de ninguna.</p>
   {% endif %}
 {% endblock %}

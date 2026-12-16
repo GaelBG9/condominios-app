@@ -3,22 +3,41 @@
 {% block titulo %}{{ condominio.nombre }}{% endblock %}
 
 {% block contenido %}
-  <p class="volver"><a href="{% url 'condominios:lista' %}">← Condominios</a></p>
-  <h1>{{ condominio.nombre }}</h1>
+  <nav class="volver" aria-label="Volver"><a class="boton boton-volver" href="{% url 'condominios:lista' %}">← Condominios</a></nav>
+  <div class="encabezado-pagina">
+    <h1>{{ condominio.nombre }}</h1>
+    <div class="acciones">
+      <a class="boton" href="{% url 'condominios:editar' condominio.pk %}">Editar datos</a>
+      {% if condominio.activo %}
+        <form class="en-linea" method="post" action="{% url 'condominios:baja' condominio.pk %}"
+              onsubmit="return confirm('¿Dar de baja este condominio? Sus datos se conservan.');">
+          {% csrf_token %}
+          <button class="boton-peligro" type="submit">Dar de baja</button>
+        </form>
+      {% else %}
+        <form class="en-linea" method="post" action="{% url 'condominios:reactivar' condominio.pk %}">
+          {% csrf_token %}
+          <button type="submit">Reactivar</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
   {% if not condominio.activo %}
     <p class="alerta" role="alert">Dado de baja el {{ condominio.fecha_baja|date:"d/m/Y" }}.</p>
   {% endif %}
 
-  <dl class="datos">
+  <dl class="datos tarjeta">
     <dt>Domicilio</dt>
     <dd>{{ condominio.domicilio }}</dd>
     <dt>Opciones de pago</dt>
     <dd>
-      <ul>
-        <li>Varios meses: {{ condominio.permite_varios_meses|yesno:"sí,no" }}</li>
-        <li>Anual: {{ condominio.permite_anual|yesno:"sí,no" }}</li>
-        <li>Parcial: {{ condominio.permite_parcial|yesno:"sí,no" }}</li>
-        <li>Complemento o cuotas atrasadas: {{ condominio.permite_complemento_atrasados|yesno:"sí,no" }}</li>
+      {# Only the options the condominio accepts, as labels; the monthly payment is always accepted. #}
+      <ul class="etiquetas opciones-pago">
+        <li class="etiqueta">Mensual</li>
+        {% if condominio.permite_varios_meses %}<li class="etiqueta">Varios meses</li>{% endif %}
+        {% if condominio.permite_anual %}<li class="etiqueta">Anual</li>{% endif %}
+        {% if condominio.permite_parcial %}<li class="etiqueta">Parcial</li>{% endif %}
+        {% if condominio.permite_complemento_atrasados %}<li class="etiqueta">Complemento o cuotas atrasadas</li>{% endif %}
       </ul>
     </dd>
     <dt>Moratorio</dt>
@@ -33,53 +52,76 @@
     </dd>
   </dl>
 
-  <div class="acciones">
-    <a class="boton" href="{% url 'condominios:editar' condominio.pk %}">Editar datos</a>
+  <div class="encabezado-bloque">
+    <h2>Unidades</h2>
     {% if condominio.activo %}
-      <form class="en-linea" method="post" action="{% url 'condominios:baja' condominio.pk %}"
-            onsubmit="return confirm('¿Dar de baja este condominio? Sus datos se conservan.');">
-        {% csrf_token %}
-        <button class="boton-peligro" type="submit">Dar de baja</button>
-      </form>
-    {% else %}
-      <form class="en-linea" method="post" action="{% url 'condominios:reactivar' condominio.pk %}">
-        {% csrf_token %}
-        <button type="submit">Reactivar</button>
-      </form>
+      <div class="acciones">
+        <a class="boton" href="{% url 'condominios:unidad_crear' condominio.pk %}">Nueva unidad</a>
+      </div>
     {% endif %}
   </div>
-
-  <h2>Cuotas extraordinarias</h2>
-  {% if condominio.activo %}
-    <p><a class="boton" href="{% url 'condominios:extraordinaria_crear' condominio.pk %}">Nueva cuota extraordinaria</a></p>
+  {% if unidades %}
+    <div class="tabla-contenedor">
+      <table>
+        <thead>
+          <tr>
+            <th>Unidad</th>
+            <th>Estado</th>
+            <th><span class="solo-lector">Abrir</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for unidad in unidades %}
+            <tr class="fila-enlace">
+              <td><a class="enlace-fila" href="{{ unidad.get_absolute_url }}">{{ unidad.identificador }}</a></td>
+              <td>{% if unidad.activa %}Activa{% else %}<span class="etiqueta etiqueta-aviso">Dada de baja</span>{% endif %}</td>
+              <td class="celda-abrir" aria-hidden="true">›</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="tarjeta vacio">Este condominio todavía no tiene unidades.</p>
   {% endif %}
+
+  <div class="encabezado-bloque">
+    <h2>Cuotas extraordinarias</h2>
+    {% if condominio.activo %}
+      <div class="acciones">
+        <a class="boton" href="{% url 'condominios:extraordinaria_crear' condominio.pk %}">Nueva cuota extraordinaria</a>
+      </div>
+    {% endif %}
+  </div>
   {% if cuotas_extraordinarias %}
     <ul class="lista-simple tarjeta">
       {% for item in cuotas_extraordinarias %}
         {% with cuota=item.cuota %}
-          <li>
-            <strong>{{ cuota.descripcion }}</strong>:
-            ${{ cuota.monto_parcialidad }} × {{ cuota.num_parcialidades }} parcialidades,
-            {{ cuota.get_modo_display|lower }}.
-            {% if not cuota.activa %}
-              Desactivada.
-            {% elif item.parcialidad %}
-              Parcialidad {{ item.parcialidad }} ({{ hoy|date:"F Y" }}).
-            {% elif item.terminada %}
-              Terminada.
-            {% else %}
-              Empieza en {{ cuota.primer_mes|date:"F Y" }}.
-            {% endif %}
+          <li class="fila-acciones">
+            <div>
+              <strong>{{ cuota.descripcion }}</strong>:
+              ${{ cuota.monto_parcialidad }} × {{ cuota.num_parcialidades }} parcialidades,
+              {{ cuota.get_modo_display|lower }}.
+              {% if not cuota.activa %}
+                <span class="etiqueta etiqueta-aviso">Desactivada</span>
+              {% elif item.parcialidad %}
+                Parcialidad {{ item.parcialidad }} ({{ hoy|date:"F Y" }}).
+              {% elif item.terminada %}
+                Terminada.
+              {% else %}
+                Empieza en {{ cuota.primer_mes|date:"F Y" }}.
+              {% endif %}
+            </div>
             {% if cuota.activa %}
               <form class="en-linea" method="post" action="{% url 'condominios:extraordinaria_desactivar' cuota.pk %}"
                     onsubmit="return confirm('¿Desactivar esta cuota? Dejará de ofrecerse al validar.');">
                 {% csrf_token %}
-                <button class="boton-peligro" type="submit">Desactivar</button>
+                <button class="boton-peligro boton-chico" type="submit">Desactivar</button>
               </form>
             {% elif condominio.activo %}
               <form class="en-linea" method="post" action="{% url 'condominios:extraordinaria_reactivar' cuota.pk %}">
                 {% csrf_token %}
-                <button type="submit">Reactivar</button>
+                <button class="boton-chico" type="submit">Reactivar</button>
               </form>
             {% endif %}
           </li>
@@ -87,23 +129,6 @@
       {% endfor %}
     </ul>
   {% else %}
-    <p>Este condominio no tiene cuotas extraordinarias.</p>
-  {% endif %}
-
-  <h2>Unidades</h2>
-  {% if condominio.activo %}
-    <p><a class="boton" href="{% url 'condominios:unidad_crear' condominio.pk %}">Nueva unidad</a></p>
-  {% endif %}
-  {% if unidades %}
-    <ul class="lista-simple tarjeta">
-      {% for unidad in unidades %}
-        <li>
-          <a href="{{ unidad.get_absolute_url }}">{{ unidad.identificador }}</a>
-          {% if not unidad.activa %}<span class="etiqueta">dada de baja</span>{% endif %}
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p>Este condominio todavía no tiene unidades.</p>
+    <p class="tarjeta vacio">Este condominio no tiene cuotas extraordinarias.</p>
   {% endif %}
 {% endblock %}

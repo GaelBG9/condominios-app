@@ -3,16 +3,18 @@
 {% block titulo %}Condominios{% endblock %}
 
 {% block contenido %}
-  {% if ver_bajas %}
-    <h1>Condominios dados de baja</h1>
-    <p class="volver"><a href="{% url 'condominios:lista' %}">← Ver condominios activos</a></p>
-  {% else %}
+  <div class="encabezado-pagina">
     <h1>Condominios</h1>
-    <p class="acciones">
+    <div class="acciones">
       <a class="boton boton-principal" href="{% url 'condominios:crear' %}">Nuevo condominio</a>
-      <a href="{% url 'condominios:lista' %}?bajas=1">Ver dados de baja</a>
-    </p>
-  {% endif %}
+    </div>
+  </div>
+
+  {# Two views of the same list: tabs, not a loose text link. #}
+  <nav class="pestanas" aria-label="Filtrar condominios">
+    <a class="pestana" href="{% url 'condominios:lista' %}"{% if not ver_bajas %} aria-current="page"{% endif %}>Activos</a>
+    <a class="pestana" href="{% url 'condominios:lista' %}?bajas=1"{% if ver_bajas %} aria-current="page"{% endif %}>Dados de baja</a>
+  </nav>
 
   {% if condominios %}
     <div class="tabla-contenedor">
@@ -22,20 +24,22 @@
           <th>Nombre</th>
           <th>Unidades</th>
           {% if ver_bajas %}<th>Fecha de baja</th>{% endif %}
+          <th><span class="solo-lector">Abrir</span></th>
         </tr>
       </thead>
       <tbody>
         {% for condominio in condominios %}
-          <tr>
-            <td><a href="{{ condominio.get_absolute_url }}">{{ condominio.nombre }}</a></td>
+          <tr class="fila-enlace">
+            <td><a class="enlace-fila" href="{{ condominio.get_absolute_url }}">{{ condominio.nombre }}</a></td>
             <td>{{ condominio.num_unidades }}</td>
             {% if ver_bajas %}<td>{{ condominio.fecha_baja|date:"d/m/Y" }}</td>{% endif %}
+            <td class="celda-abrir" aria-hidden="true">›</td>
           </tr>
         {% endfor %}
       </tbody>
     </table>
     </div>
   {% else %}
-    <p class="tarjeta">No hay condominios {% if ver_bajas %}dados de baja{% else %}activos{% endif %}.</p>
+    <p class="tarjeta vacio">No hay condominios {% if ver_bajas %}dados de baja{% else %}activos{% endif %}.</p>
   {% endif %}
 {% endblock %}
