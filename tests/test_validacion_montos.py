@@ -63,7 +63,10 @@ def crear_comprobante(client, administradora, nombre, cuota, **opciones):
     )
     client.post(
         reverse("comprobantes:subir", args=[unidad.codigo_enlace]),
-        {"archivo": SimpleUploadedFile("comprobante.jpg", JPG)},
+        {
+            "archivo": SimpleUploadedFile("comprobante.jpg", JPG),
+            "mes_declarado": f"{timezone.localdate():%Y-%m}",
+        },
     )
     return Comprobante.objects.get(unidad=unidad)
 

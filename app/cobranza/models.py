@@ -64,10 +64,11 @@ class Comprobante(models.Model):
         db_index=True,
         help_text="SHA-256 del contenido, para detectar duplicados (tarea 1.6).",
     )
-    telefono = models.CharField(
-        max_length=15,
+    mes_declarado = models.DateField(
+        null=True,
         blank=True,
-        help_text="Teléfono que escribió quien subió el comprobante (opcional).",
+        help_text="Mes que dice pagar quien subió el comprobante, como su día 1. "
+        "Vacío en los comprobantes subidos antes de la tarea 1B.1.",
     )
     entrada = models.CharField(max_length=20, choices=Entrada.choices)
     fecha_subida = models.DateTimeField(default=timezone.now)
@@ -92,10 +93,11 @@ class Comprobante(models.Model):
         verbose_name = "comprobante"
         verbose_name_plural = "comprobantes"
         constraints = (
+            # A month is always stored as its 1st day (see periodo.py).
             models.CheckConstraint(
-                condition=models.Q(telefono="")
-                | models.Q(telefono__regex=r"^[0-9]{10,15}$"),
-                name="comprobante_telefono_solo_digitos",
+                condition=models.Q(mes_declarado__isnull=True)
+                | models.Q(mes_declarado__day=1),
+                name="comprobante_mes_declarado_dia_1",
             ),
             models.CheckConstraint(
                 condition=models.Q(huella__regex=r"^[0-9a-f]{64}$"),
@@ -110,6 +112,11 @@ class Comprobante(models.Model):
 
     def __str__(self):
         return f"Comprobante {self.pk} de {self.unidad} ({self.get_estado_display()})"
+
+    @property
+    def mes_declarado_texto(self):
+        """The declared month as "Diciembre de 2026", or "" if there is none."""
+        return mes_texto(self.mes_declarado) if self.mes_declarado else ""
 
     def rechazar(self, usuario, motivo):
         """Mark the proof as rejected with its reason; True if it was done.

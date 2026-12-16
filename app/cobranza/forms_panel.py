@@ -22,8 +22,11 @@ PREFIJO_EXTRAORDINARIA = "extraordinaria_"
 class ValidarComprobanteForm(SinDosPuntos, forms.Form):
     """Pre-filled validation form of one proof.
 
-    `fecha` is the date the proof was uploaded: it gives the month being
-    paid, the fee in force and the owner of that moment.
+    `fecha` is the date the proof was uploaded: it gives the fee in force
+    and the owner of that moment. `mes` is the month the owner declared
+    (task 1B.1): the "Mes que paga" field starts there, and the staff can
+    change it. Without it (proofs uploaded before that question) the field
+    starts at the month of `fecha`.
     """
 
     condomino = forms.CharField(label="Condómino", max_length=200)
@@ -44,7 +47,7 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
         help_text="Se imprime después del mes, por ejemplo «COMPLEMENTO».",
     )
 
-    def __init__(self, *args, comprobante, fecha, **kwargs):
+    def __init__(self, *args, comprobante, fecha, mes=None, **kwargs):
         super().__init__(*args, **kwargs)
         unidad = comprobante.unidad
         condominio = unidad.condominio
@@ -54,7 +57,8 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
         cuota = unidad.cuota_vigente(fecha)
         self.fields["condomino"].initial = condomino.nombre if condomino else ""
         self.fields["mantenimiento"].initial = cuota.monto if cuota else None
-        self.fields["mes"].initial = f"{fecha:%Y-%m}"
+        mes = mes or fecha.replace(day=1)
+        self.fields["mes"].initial = f"{mes:%Y-%m}"
         self.sin_condomino = condomino is None
         self.sin_cuota = cuota is None
 
@@ -79,11 +83,12 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
                 label="Complemento o cuotas atrasadas", required=False
             )
 
-        # Special fees: active ones with an installment in the paid month
-        # (R11). One that has not started or has finished is not offered.
+        # Special fees: active ones with an installment in the month paid
+        # (R11), the one the field starts at. One that has not started or
+        # has finished is not offered.
         self.extraordinarias = []
         for cuota_extra in condominio.cuotas_extraordinarias.filter(activa=True):
-            parcialidad = cuota_extra.parcialidad_texto(fecha)
+            parcialidad = cuota_extra.parcialidad_texto(mes)
             if not parcialidad:
                 continue
             modo = (

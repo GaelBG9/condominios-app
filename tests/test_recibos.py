@@ -20,7 +20,7 @@ from PIL import Image
 from app.administradoras.models import Administradora, Usuario
 from app.cobranza import emision
 from app.cobranza.models import Comprobante, ContadorFolios, Recibo
-from app.cobranza.periodo import meses_seguidos, periodo_texto
+from app.cobranza.periodo import meses_alrededor, meses_seguidos, periodo_texto
 from app.cobranza.recibo_pdf import disposicion, generar_pdf
 from app.condominios.models import (
     Condominio,
@@ -72,7 +72,10 @@ def crear_comprobante(client, administradora, nombre, cuota, **opciones):
     )
     client.post(
         reverse("comprobantes:subir", args=[unidad.codigo_enlace]),
-        {"archivo": SimpleUploadedFile("comprobante.jpg", JPG)},
+        {
+            "archivo": SimpleUploadedFile("comprobante.jpg", JPG),
+            "mes_declarado": f"{timezone.localdate():%Y-%m}",
+        },
     )
     return Comprobante.objects.get(unidad=unidad)
 
@@ -160,6 +163,20 @@ def test_several_months_across_two_years():
     meses = meses_seguidos(datetime.date(2026, 11, 1), 3)
     assert meses[-1] == datetime.date(2027, 1, 1)
     assert periodo_texto(meses) == "Noviembre de 2026 a Enero de 2027"
+
+
+@pytest.mark.parametrize(
+    ("fecha", "esperados"),
+    [
+        (datetime.date(2027, 1, 31), ["2026-12", "2027-01", "2027-02"]),
+        (datetime.date(2026, 12, 1), ["2026-11", "2026-12", "2027-01"]),
+        (datetime.date(2026, 6, 15), ["2026-05", "2026-06", "2026-07"]),
+    ],
+)
+def test_months_around_a_date_cross_years(fecha, esperados):
+    # Used by the month list of the public upload page (task 1B.1).
+    meses = meses_alrededor(fecha, 1, 1)
+    assert [f"{mes:%Y-%m}" for mes in meses] == esperados
 
 
 # --- Validating issues the receipt -----------------------------------------
@@ -259,6 +276,21 @@ def test_late_fee_and_note_go_on_the_receipt(client, ana, sencillo):
     assert recibo.moratorio == Decimal("415.00")
     assert recibo.total == Decimal("4565.00")
     assert recibo.mes_texto.endswith("– COMPLEMENTO")
+
+
+def test_staff_can_correct_the_declared_month(client, ana, sencillo):
+    # Task 1B.1: the form starts at the declared month, but what the staff
+    # leaves in the field is what goes on the receipt.
+    client.force_login(ana)
+    assert sencillo.mes_declarado == PRIMER_DIA_DEL_MES
+
+    validar(client, sencillo, mes="2026-09")
+
+    recibo = Recibo.objects.get()
+    assert recibo.meses == [datetime.date(2026, 9, 1)]
+    sencillo.refresh_from_db()
+    # The owner's answer is kept as it was.
+    assert sencillo.mes_declarado == PRIMER_DIA_DEL_MES
 
 
 def test_several_months_are_stored_as_a_list(client, ana, sencillo):

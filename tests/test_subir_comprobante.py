@@ -6,12 +6,13 @@ All names, amounts and files are invented test data.
 """
 
 import hashlib
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from django.utils import timezone
 
 from app.administradoras.models import Administradora, Usuario
 from app.cobranza.archivos import TAMANO_MAXIMO, formato_por_contenido
@@ -71,7 +72,13 @@ def archivo(nombre, contenido, tipo="application/octet-stream"):
     return SimpleUploadedFile(nombre, contenido, content_type=tipo)
 
 
+def mes_actual():
+    return f"{timezone.localdate():%Y-%m}"
+
+
 def subir(client, unidad, nombre="comprobante.jpg", contenido=JPG, **datos):
+    # The month is always sent, as the page always has one chosen.
+    datos.setdefault("mes_declarado", mes_actual())
     return client.post(
         url_subir(unidad), {"archivo": archivo(nombre, contenido), **datos}
     )
@@ -86,8 +93,9 @@ def test_direct_link_shows_condominio_and_unit_without_choosing(client, unidad):
     contenido = response.content.decode()
     assert response.status_code == 200
     assert "Torre Prueba – Depto 404" in contenido
-    assert "<select" not in contenido
     assert 'type="file"' in contenido
+    # The only list is the month: the unit is never chosen here.
+    assert 'name="unidad"' not in contenido
 
 
 def test_upload_page_needs_no_login(client, unidad):
@@ -177,7 +185,11 @@ def test_code_is_case_sensitive(client, unidad):
 
 
 def test_upload_creates_a_pending_proof_for_the_unit(client, unidad):
-    response = subir(client, unidad, telefono="55 1234 5678")
+    mes_pasado = (timezone.localdate().replace(day=1) - timedelta(days=1)).replace(
+        day=1
+    )
+
+    response = subir(client, unidad, mes_declarado=f"{mes_pasado:%Y-%m}")
 
     assert response.status_code == 302
     assert response.url == reverse("comprobantes:recibido", args=[unidad.codigo_enlace])
@@ -185,7 +197,7 @@ def test_upload_creates_a_pending_proof_for_the_unit(client, unidad):
     assert comprobante.unidad == unidad
     assert comprobante.estado == Comprobante.Estado.PENDIENTE
     assert comprobante.entrada == Comprobante.Entrada.ENLACE_DIRECTO
-    assert comprobante.telefono == "5512345678"
+    assert comprobante.mes_declarado == mes_pasado
     assert comprobante.huella == hashlib.sha256(JPG).hexdigest()
     assert Comprobante.objects.pendientes().count() == 1
 
@@ -202,7 +214,7 @@ def test_stored_file_has_a_random_name_and_same_content(client, unidad):
 
 
 def test_confirmation_page_shows_the_unit_and_a_link_to_upload_again(client, unidad):
-    response = subir(client, unidad, telefono="")
+    response = subir(client, unidad)
 
     pagina = client.get(response.url)
 
@@ -214,18 +226,75 @@ def test_confirmation_page_shows_the_unit_and_a_link_to_upload_again(client, uni
     assert "Persona Inventada" not in contenido
 
 
-def test_phone_is_optional(client, unidad):
-    subir(client, unidad)
-
-    assert Comprobante.objects.get().telefono == ""
+# --- Task 1B.1: the month being paid, no phone ------------------------------
 
 
-def test_invalid_phone_is_refused_with_a_message(client, unidad):
-    response = subir(client, unidad, telefono="12ab")
+def test_upload_page_asks_the_month_and_no_phone(client, unidad):
+    contenido = client.get(url_subir(unidad)).content.decode()
+
+    assert "¿Qué mes estás pagando?" in contenido
+    assert 'name="mes_declarado"' in contenido
+    assert "teléfono" not in contenido.lower()
+    assert 'name="telefono"' not in contenido
+
+
+@pytest.mark.parametrize(
+    ("hoy", "elegido", "primero", "ultimo"),
+    [
+        # December: the list reaches into the next year.
+        ("2026-12-16", "2026-12", "2026-06", "2027-02"),
+        # January: the list starts in the year before.
+        ("2027-01-01", "2027-01", "2026-07", "2027-03"),
+    ],
+)
+def test_current_month_is_chosen_by_default_across_years(
+    client, unidad, monkeypatch, hoy, elegido, primero, ultimo
+):
+    monkeypatch.setattr(timezone, "localdate", lambda *args: date.fromisoformat(hoy))
+
+    form = client.get(url_subir(unidad)).context["form"]
+
+    campo = form["mes_declarado"]
+    valores = [valor for valor, _ in campo.field.choices]
+    assert campo.value() == elegido
+    assert valores[0] == primero
+    assert valores[-1] == ultimo
+    assert len(valores) == 9
+
+
+def test_months_are_written_in_spanish(client, unidad, monkeypatch):
+    monkeypatch.setattr(timezone, "localdate", lambda *args: date(2026, 12, 16))
+
+    contenido = client.get(url_subir(unidad)).content.decode()
+
+    assert '<option value="2026-12" selected>Diciembre de 2026</option>' in contenido
+    assert '<option value="2027-01">Enero de 2027</option>' in contenido
+
+
+def test_the_chosen_month_is_saved_as_its_first_day(client, unidad, monkeypatch):
+    monkeypatch.setattr(timezone, "localdate", lambda *args: date(2027, 1, 10))
+
+    subir(client, unidad, mes_declarado="2026-12")
+
+    assert Comprobante.objects.get().mes_declarado == date(2026, 12, 1)
+
+
+@pytest.mark.parametrize("mes", ["", "2020-01", "2026-13", "diciembre"])
+def test_a_month_outside_the_list_is_refused(client, unidad, mes):
+    response = subir(client, unidad, mes_declarado=mes)
 
     assert response.status_code == 200
-    assert "10 dígitos" in response.content.decode()
+    contenido = response.content.decode()
+    assert "Elige el mes que estás pagando." in contenido or (
+        "Elige un mes de la lista." in contenido
+    )
     assert Comprobante.objects.count() == 0
+
+
+def test_a_phone_sent_anyway_is_ignored(client, unidad):
+    # An old page still open on a phone could send it: it is not stored.
+    assert subir(client, unidad, telefono="5512345678").status_code == 302
+    assert not hasattr(Comprobante.objects.get(), "telefono")
 
 
 def test_two_uploads_create_two_proofs(client, unidad):
@@ -317,7 +386,7 @@ def test_file_of_exactly_10_mb_is_accepted(client, unidad):
 
 
 def test_missing_file_is_refused(client, unidad):
-    response = client.post(url_subir(unidad), {"telefono": ""})
+    response = client.post(url_subir(unidad), {"mes_declarado": mes_actual()})
 
     assert response.status_code == 200
     assert Comprobante.objects.count() == 0

@@ -7,12 +7,13 @@ All names, amounts and files are invented test data.
 """
 
 import hashlib
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from django.utils import timezone
 
 from app.administradoras.models import Administradora
 from app.cobranza.models import Comprobante
@@ -74,6 +75,7 @@ def subir(
     client, condominio, unidad_pk, nombre="comprobante.jpg", contenido=JPG, **datos
 ):
     archivo = SimpleUploadedFile(nombre, contenido)
+    datos.setdefault("mes_declarado", f"{timezone.localdate():%Y-%m}")
     return client.post(
         url_condominio(condominio),
         {"unidad": unidad_pk, "archivo": archivo, **datos},
@@ -207,7 +209,13 @@ def test_condominio_without_active_units_page_does_not_work(client, unidad):
 
 
 def test_upload_creates_a_pending_proof_for_the_chosen_unit(client, unidad):
-    response = subir(client, unidad.condominio, unidad.pk, telefono="55 1234 5678")
+    mes_pasado = (timezone.localdate().replace(day=1) - timedelta(days=1)).replace(
+        day=1
+    )
+
+    response = subir(
+        client, unidad.condominio, unidad.pk, mes_declarado=f"{mes_pasado:%Y-%m}"
+    )
 
     assert response.status_code == 302
     assert response.url == reverse(
@@ -217,7 +225,7 @@ def test_upload_creates_a_pending_proof_for_the_chosen_unit(client, unidad):
     assert comprobante.unidad == unidad
     assert comprobante.estado == Comprobante.Estado.PENDIENTE
     assert comprobante.entrada == Comprobante.Entrada.SELECCION_MANUAL
-    assert comprobante.telefono == "5512345678"
+    assert comprobante.mes_declarado == mes_pasado
     assert comprobante.huella == hashlib.sha256(JPG).hexdigest()
 
 
