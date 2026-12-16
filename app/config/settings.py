@@ -117,9 +117,7 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 
-# The common style sheet lives in app/static (task 1.14b). The headings font
-# is the one of the PDF receipt, in app/cobranza/static/fuentes/: the web
-# pages and the PDF share the same file.
+# The common style sheet and its font (Inter) live in app/static (task 1.14b).
 STATICFILES_DIRS = [BASE_DIR / "app" / "static"]
 
 # `collectstatic` gathers every static file here for production, where the
