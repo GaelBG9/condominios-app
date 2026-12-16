@@ -7,25 +7,81 @@ session for every view that is not marked with login_not_required.
 from pathlib import PurePath
 
 from django.contrib.auth.decorators import login_not_required
+from django.db.models import Count, Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
 
 from .models import Administradora
 
 TIPOS_DE_IMAGEN = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 
 
+PENDIENTES_EN_INICIO = 8
+
+
 def panel_inicio(request):
-    """Panel home: shows the Administradora of the logged-in user.
+    """Panel home (task 1B.3): what needs attention today, at a glance.
+
+    Shows the counters (pending proofs, receipts issued this month, receipts
+    not sent yet, active condominios), the oldest pending proofs and the list
+    of active condominios with their pending proofs. Everything goes through
+    `para_usuario`, so a user only sees its own Administradora.
 
     A user without Administradora (technical support) sees a notice instead
     of business data, following the fail-closed rule of task 0.3.
     """
-    return render(
-        request,
-        "panel/inicio.html",
-        {"administradora": request.user.administradora},
+    administradora = request.user.administradora
+    if administradora is None:
+        return render(request, "panel/inicio.html", {"administradora": None})
+
+    # Imported here: the cobranza and condominios apps already depend on this
+    # one, and a module-level import would make the dependency circular.
+    from app.cobranza.models import Comprobante, Recibo
+    from app.condominios.models import Condominio
+
+    hoy = timezone.localdate()
+    en_cola = Comprobante.objects.para_usuario(request.user).en_cola()
+    recibos = Recibo.objects.para_usuario(request.user)
+
+    pendientes = list(
+        en_cola.select_related("unidad__condominio").order_by("fecha_subida")[
+            :PENDIENTES_EN_INICIO
+        ]
     )
+    for comprobante in pendientes:
+        comprobante.condomino = comprobante.unidad.condomino_vigente(hoy)
+
+    condominios = (
+        Condominio.objects.para_usuario(request.user)
+        .activos()
+        .annotate(
+            num_unidades=Count(
+                "unidades", filter=Q(unidades__activa=True), distinct=True
+            ),
+            num_pendientes=Count(
+                "unidades__comprobantes",
+                filter=Q(unidades__comprobantes__estado=Comprobante.Estado.PENDIENTE),
+                distinct=True,
+            ),
+        )
+        .order_by("nombre")
+    )
+
+    contexto = {
+        "administradora": administradora,
+        "total_pendientes": en_cola.count(),
+        "recibos_del_mes": recibos.filter(
+            fecha_emision__year=hoy.year, fecha_emision__month=hoy.month
+        ).count(),
+        "recibos_sin_enviar": recibos.filter(
+            estado_envio=Recibo.EstadoEnvio.PENDIENTE
+        ).count(),
+        "pendientes": pendientes,
+        "condominios": condominios,
+        "mes_actual": hoy,
+    }
+    return render(request, "panel/inicio.html", contexto)
 
 
 @login_not_required

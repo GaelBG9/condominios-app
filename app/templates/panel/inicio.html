@@ -6,13 +6,104 @@
   {% if administradora %}
     <div class="encabezado-pagina">
       <h1>{{ administradora.nombre }}</h1>
-    </div>
-    <div class="tarjeta">
-      <p>Bienvenido al panel de administración.</p>
       <div class="acciones">
-        <a class="boton boton-principal" href="{% url 'validacion:cola' %}">Ver comprobantes pendientes</a>
-        <a class="boton" href="{% url 'condominios:lista' %}">Ver condominios</a>
+        <a class="boton" href="{% url 'condominios:crear' %}">Nuevo condominio</a>
+        <a class="boton boton-principal" href="{% url 'validacion:cola' %}">Validar comprobantes</a>
       </div>
+    </div>
+
+    {# Counters: each one is a link to where that work is done. #}
+    <div class="indicadores">
+      <a class="indicador {% if total_pendientes %}indicador-atencion{% endif %}" href="{% url 'validacion:cola' %}">
+        <span class="indicador-cifra">{{ total_pendientes }}</span>
+        <span class="indicador-texto">comprobante{{ total_pendientes|pluralize }} por validar</span>
+      </a>
+      <div class="indicador">
+        <span class="indicador-cifra">{{ recibos_del_mes }}</span>
+        <span class="indicador-texto">recibo{{ recibos_del_mes|pluralize }} emitido{{ recibos_del_mes|pluralize }} en {{ mes_actual|date:"F"|lower }}</span>
+      </div>
+      <div class="indicador">
+        <span class="indicador-cifra">{{ recibos_sin_enviar }}</span>
+        <span class="indicador-texto">recibo{{ recibos_sin_enviar|pluralize }} sin enviar por WhatsApp</span>
+      </div>
+      <a class="indicador" href="{% url 'condominios:lista' %}">
+        <span class="indicador-cifra">{{ condominios|length }}</span>
+        <span class="indicador-texto">condominio{{ condominios|length|pluralize }} activo{{ condominios|length|pluralize }}</span>
+      </a>
+    </div>
+
+    <div class="rejilla-inicio">
+      <section>
+        <div class="encabezado-bloque">
+          <h2>Comprobantes por validar</h2>
+          {% if total_pendientes > pendientes|length %}
+            <a class="boton boton-chico" href="{% url 'validacion:cola' %}">Ver los {{ total_pendientes }}</a>
+          {% endif %}
+        </div>
+        {% if pendientes %}
+          <div class="tabla-contenedor">
+            <table>
+              <thead>
+                <tr>
+                  <th>Condominio</th>
+                  <th>Unidad</th>
+                  <th>Condómino</th>
+                  <th>Recibido</th>
+                  <th><span class="solo-lector">Abrir</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for comprobante in pendientes %}
+                  <tr class="fila-enlace">
+                    <td><a class="enlace-fila" href="{% url 'validacion:detalle' comprobante.pk %}">{{ comprobante.unidad.condominio.nombre }}</a></td>
+                    <td>{{ comprobante.unidad.identificador }}</td>
+                    <td>{{ comprobante.condomino.nombre|default:"—" }}</td>
+                    <td>{{ comprobante.fecha_subida|date:"d/m H:i" }}</td>
+                    <td class="celda-abrir" aria-hidden="true">›</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="tarjeta vacio">No hay comprobantes por validar. Todo al día.</p>
+        {% endif %}
+      </section>
+
+      <section>
+        <div class="encabezado-bloque">
+          <h2>Condominios</h2>
+        </div>
+        {% if condominios %}
+          <div class="tabla-contenedor">
+            <table>
+              <thead>
+                <tr>
+                  <th>Condominio</th>
+                  <th class="numero">Unidades</th>
+                  <th class="numero">Por validar</th>
+                  <th><span class="solo-lector">Abrir</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for condominio in condominios %}
+                  <tr class="fila-enlace">
+                    <td><a class="enlace-fila" href="{% url 'condominios:detalle' condominio.pk %}">{{ condominio.nombre }}</a></td>
+                    <td class="numero">{{ condominio.num_unidades }}</td>
+                    <td class="numero">{% if condominio.num_pendientes %}<span class="etiqueta etiqueta-aviso">{{ condominio.num_pendientes }}</span>{% else %}0{% endif %}</td>
+                    <td class="celda-abrir" aria-hidden="true">›</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="tarjeta vacio">
+            <p>Todavía no hay condominios.</p>
+            <a class="boton boton-principal" href="{% url 'condominios:crear' %}">Dar de alta el primero</a>
+          </div>
+        {% endif %}
+      </section>
     </div>
   {% else %}
     <div class="encabezado-pagina">

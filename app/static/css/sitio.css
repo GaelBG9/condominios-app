@@ -1120,3 +1120,97 @@ tr.fila-enlace:hover .enlace-fila {
     margin-top: var(--espacio-2);
   }
 }
+
+/* Panel home (task 1B.3) --------------------------------------------------- */
+
+/* Counters: a big number and what it counts. The ones that are links take
+   the person where that work is done. */
+.panel .indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--espacio-4);
+  margin-bottom: var(--espacio-6);
+}
+
+.panel .indicador {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-1);
+  padding: var(--espacio-4) var(--espacio-5);
+  border: 1px solid var(--color-borde);
+  border-radius: 0.5rem;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  text-decoration: none;
+}
+
+.panel a.indicador:hover {
+  border-color: var(--color-principal);
+  background: var(--color-principal-claro);
+}
+
+.panel .indicador-cifra {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--color-principal);
+}
+
+.panel .indicador-texto {
+  color: var(--color-texto-suave);
+}
+
+/* Something waits for the staff: an accent border on the left, plus the
+   words "por validar" (the color is never the only signal). */
+.panel .indicador-atencion {
+  border-left: 0.375rem solid var(--color-accion);
+}
+
+.panel .indicador-atencion .indicador-cifra {
+  color: var(--color-accion);
+}
+
+/* Two columns on a wide screen: pending proofs (wider) and condominios. */
+.panel .rejilla-inicio {
+  display: grid;
+  gap: var(--espacio-6);
+}
+
+@media (min-width: 64rem) {
+  .panel .rejilla-inicio {
+    grid-template-columns: 3fr 2fr;
+    align-items: start;
+  }
+}
+
+.panel td.numero,
+.panel th.numero {
+  text-align: right;
+}
+
+/* Same height for both column headings, with or without a button. */
+.panel .rejilla-inicio .encabezado-bloque {
+  min-height: 2.5rem;
+}
+
+/* On a phone the four counters go two by two, so the lists stay in view. */
+@media (max-width: 40rem) {
+  .panel .indicadores {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--espacio-3);
+  }
+
+  .panel .indicador {
+    padding: var(--espacio-3) var(--espacio-4);
+  }
+
+  .panel .indicador-cifra {
+    font-size: 1.75rem;
+  }
+}
+
+/* A grid column may shrink below its table's width: the table then scrolls
+   inside its box instead of pushing the heading buttons off screen. */
+.panel .rejilla-inicio > * {
+  min-width: 0;
+}
