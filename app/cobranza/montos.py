@@ -14,6 +14,8 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from app.condominios.models import Condominio, CuotaExtraordinaria
 
+from .letra import total_en_letra
+
 CENTAVO = Decimal("0.01")
 CERO = Decimal("0.00")
 
@@ -60,6 +62,11 @@ class Montos:
     moratorio_propuesto: Decimal
     total: Decimal
     recibos_separados: tuple[ReciboSeparado, ...]
+
+    @property
+    def total_en_letra(self):
+        """The total as the receipt writes it (R7, task 1.10)."""
+        return total_en_letra(self.total)
 
 
 def calcular_montos(

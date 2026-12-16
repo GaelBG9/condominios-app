@@ -334,3 +334,29 @@ def test_page_loads_the_preview_script(client, ana, tecamachalco):
     assert "cobranza/montos.js" in html
     assert 'data-moratorio-tipo="porcentaje"' in html
     assert 'data-moratorio-valor="10.00"' in html
+
+
+def test_page_shows_the_total_in_words(client, ana, tecamachalco):
+    """Task 1.10: CA14 seen from the validation page."""
+    client.force_login(ana)
+
+    response = detalle(client, tecamachalco)
+
+    html = response.content.decode()
+    assert 'data-total="4754.00"' in html
+    assert "CUATRO MIL SETECIENTOS CINCUENTA Y CUATRO PESOS 00/100 M.N." in html
+
+
+def test_calcular_updates_the_total_in_words(client, ana, tecamachalco):
+    """Task 1.10: CA15 after "Calcular" with the late fee of CA7."""
+    client.force_login(ana)
+
+    response = calcular(client, tecamachalco, pago_tardio="on")
+
+    assert response.context["montos"].total_en_letra == (
+        "CINCO MIL DOSCIENTOS VEINTINUEVE PESOS 40/100 M.N."
+    )
+    assert (
+        "CINCO MIL DOSCIENTOS VEINTINUEVE PESOS 40/100 M.N."
+        in response.content.decode()
+    )

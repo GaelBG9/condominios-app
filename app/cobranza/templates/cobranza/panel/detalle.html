@@ -79,6 +79,9 @@
         {% endif %}
         <dt>Total del recibo</dt>
         <dd><strong>$<span data-desglose="total">{{ montos.total|unlocalize }}</span></strong></dd>
+        <dt>Total en letra</dt>
+        <dd data-desglose="total_letra" data-total="{{ montos.total|unlocalize }}">{{ montos.total_en_letra }}</dd>
+        <dd data-desglose="total_letra_pendiente" hidden>El total cambió: pulsa «Calcular» para verlo en letra.</dd>
       </dl>
       <ul>
         {% for cuota in form_validar.extraordinarias %}

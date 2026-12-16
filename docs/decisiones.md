@@ -122,3 +122,11 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 **Alternativas**: calcular el siguiente folio como el máximo de los recibos + 1; una secuencia de PostgreSQL por administradora; un `UPDATE … SET ultimo_folio = ultimo_folio + 1` sin bloqueo explícito; guardar el *siguiente* folio en lugar del último.
 
 **Por qué**: el máximo + 1 da el mismo número a dos validaciones simultáneas, que es justo el error de hoy (folios duplicados). Una secuencia de PostgreSQL no se deshace con la transacción: un recibo que falla dejaría un hueco, como el 14330 que falta en el Excel, y habría que crear una por administradora. Con el bloqueo de fila, si el recibo falla, la transacción se deshace y el folio vuelve al contador. `select_for_update` deja la regla escrita en Python y se prueba igual que el resto. Guardar el último folio coincide con CA12 y con lo que trae el Excel.
+
+## 2026-12-16 — Total en letra: función propia, con acentos
+
+**Decisión**: el total en letra (R7) lo escribe `total_en_letra(monto)` en `app/cobranza/letra.py`, una función pura escrita para el proyecto, sin librería. Redondea a centavos "mitad hacia arriba", como `montos.py`, y acepta de 0 a 999,999,999.99 (los campos del formulario no pasan de 99,999,999.99). Usa mayúsculas con acentos y las formas cortas delante del sustantivo ("UN PESO", "VEINTIÚN PESOS", "CIENTO UN MIL", "MIL" y no "UN MIL", "UN MILLÓN DE PESOS"). `Montos.total_en_letra` la expone a la página y al recibo (1.11). En la ficha del comprobante se muestra bajo el total; si el script de vista previa cambia el total, oculta el texto y pide pulsar «Calcular», porque el texto solo lo escribe el servidor.
+
+**Alternativas**: la librería num2words, prevista en el cahier; escribir el total en letra también en JavaScript; mayúsculas sin acentos.
+
+**Por qué**: num2words escribe "VEINTIUNO" y "UNO" donde un recibo dice "VEINTIÚN PESOS" y "UN PESO", así que habría que corregir sus resultados y además sería una dependencia nueva; la regla completa cabe en unas 60 líneas probadas caso por caso. Repetirla en JavaScript daría dos versiones que mantener al día. Los acentos son la ortografía correcta y se eligieron así.
