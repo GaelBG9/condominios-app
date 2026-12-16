@@ -4,3 +4,4 @@ psycopg[binary]>=3.2
 pytest>=8.0
 pytest-django>=4.9
 ruff>=0.8
+fpdf2>=2.8
