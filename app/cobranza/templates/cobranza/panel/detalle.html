@@ -55,6 +55,26 @@
             <br><label>Enlace para el condómino:
               <input type="text" readonly value="{{ recibo.enlace_publico }}" onclick="this.select()" size="60">
             </label>
+            <br>
+            {% if recibo.condomino.telefono_whatsapp %}
+              {# New tab: the panel stays open; it reloads to show the send. #}
+              <form method="post" action="{% url 'validacion:recibo_whatsapp' recibo.pk %}" target="_blank"
+                    style="display: inline" onsubmit="setTimeout(function () { location.reload(); }, 1500)">
+                {% csrf_token %}
+                <button type="submit">{% if recibo.ultimo_envio %}Reenviar{% else %}Enviar{% endif %} por WhatsApp</button>
+                al {{ recibo.condomino.telefono_whatsapp }}
+              </form>
+            {% else %}
+              <button type="button" disabled>Enviar por WhatsApp</button>
+              <span role="alert">
+                {% if recibo.condomino %}
+                  Registra el teléfono de WhatsApp de <a href="{% url 'condominios:condomino_editar' recibo.condomino.pk %}">{{ recibo.condomino.nombre }}</a> para enviarlo.
+                {% else %}
+                  La unidad no tenía condómino registrado al emitir el recibo: regístralo con su teléfono para enviarlo.
+                {% endif %}
+              </span>
+            {% endif %}
+            <br>Envío: {{ recibo.get_estado_envio_display|lower }}{% if recibo.ultimo_envio %}, por {{ recibo.ultimo_envio.enviado_por.get_full_name|default:recibo.ultimo_envio.enviado_por.username }} el {{ recibo.ultimo_envio.fecha|date:"d/m/Y H:i" }}{% endif %}
           </li>
         {% endfor %}
       </ul>
