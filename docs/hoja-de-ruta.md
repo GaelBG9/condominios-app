@@ -45,7 +45,7 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
 - [x] 1.12 Enlace privado y difícil de adivinar para descargar el PDF de un recibo (R20).
   Criterio: CA21.
   Nota: desde 1.11 el PDF se guarda en `Recibo.pdf` (en `MEDIA_ROOT`, con nombre aleatorio) y el personal lo abre por `/panel/comprobantes/recibos/<id>/pdf/`, que exige sesión. El enlace del condómino necesita su propio código secreto en el recibo, no el id ni el nombre del archivo.
-- [ ] 1.13 Botón "Enviar por WhatsApp" que abre el chat del condómino con el mensaje escrito (enlace al PDF y enlace de subida) y marca el recibo como enviado (H4).
+- [x] 1.13 Botón "Enviar por WhatsApp" que abre el chat del condómino con el mensaje escrito (enlace al PDF y enlace de subida) y marca el recibo como enviado (H4).
   Criterio: CA19, CA20, CA22.
   Nota: desde 1.11 `Recibo.estado_envio` existe y empieza en "pendiente"; faltan la fecha y el usuario del envío (CA22).
   Nota: desde 1.12 el enlace al PDF es `request.build_absolute_uri(recibo.ruta_descarga())`, y la ficha del comprobante ya lo muestra para copiarlo.
@@ -70,6 +70,8 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
 - [ ] 2.9 Página general con varias administradoras. Desde 1.5, `/subir/` lista los condominios activos de todas las administradoras. Basta mientras haya una sola empresa; si llega otra, separar la página por administradora (por ejemplo, una dirección propia para cada una).
 - [ ] 2.10 Responder la pregunta abierta 7 del cahier (pedir un dato extra en la página general para reducir errores al elegir el departamento) y aplicarla si se decide que sí.
 - [ ] 2.11 Regla de "varios meses" y "anual": decidir si el sistema calcula el mantenimiento como cuota × número de meses (y el moratorio sobre ese total) y cómo se escribe el periodo en el recibo. Desde 1.8 el campo "número de meses" solo se muestra; el personal escribe a mano el mantenimiento total. Es una regla de negocio nueva: añadirla al cahier al decidirla. Desde 1.11 el recibo guarda los meses como lista (N meses seguidos desde el mes elegido; "anual" = 12 meses) y los escribe "Octubre a Diciembre de 2026": confirmar ese texto con el cliente.
+
+- [ ] 2.13 Confirmar con el cliente el texto del mensaje de WhatsApp (desde 1.13 lo escribe `app/comunicacion/whatsapp.py`: saludo con el nombre, condominio, depto., folio, mes, total, enlace al PDF, enlace de subida y nombre de la administradora). Decidir también si, cuando el condómino no tiene teléfono registrado, se ofrece el teléfono que dejó al subir el comprobante (hoy el botón queda desactivado).
 
 - [ ] 2.12 Regenerar el código del enlace privado de un recibo si se filtra. Desde 1.12 el enlace `/recibo/<código>/` no caduca nunca (decisión de 1.12); si un condómino lo comparte por error, hoy no hay forma de invalidarlo. Al regenerarlo habría que reenviar el recibo.
 

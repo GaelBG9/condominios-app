@@ -23,6 +23,7 @@ from django.views.generic import ListView
 from app.cobranza.emision import ComprobanteNoPendiente, emitir_recibos
 from app.cobranza.forms_panel import RechazarComprobanteForm, ValidarComprobanteForm
 from app.cobranza.models import Comprobante, Recibo
+from app.comunicacion import whatsapp
 
 
 def comprobantes_del_usuario(usuario):
@@ -64,10 +65,13 @@ def render_detalle(
     request, comprobante, form_validar=None, form_rechazo=None, status=200
 ):
     """The proof page: file, duplicates, validation form and rejection."""
-    recibos = list(comprobante.recibos.order_by("folio"))
+    recibos = list(comprobante.recibos.select_related("unidad").order_by("folio"))
     for recibo in recibos:
         # Full private link for the owner (R20), to copy or send (1.13).
         recibo.enlace_publico = request.build_absolute_uri(recibo.ruta_descarga())
+        # WhatsApp button (H4): the owner to send it to and the last send.
+        recibo.condomino = whatsapp.condomino_del_recibo(recibo)
+        recibo.ultimo_envio = recibo.envios.select_related("enviado_por").first()
     contexto = {
         "comprobante": comprobante,
         "duplicados": comprobante.duplicados().order_by("-fecha_subida"),
@@ -198,3 +202,41 @@ def recibo_pdf(request, pk):
     )
     respuesta["Cache-Control"] = "private, no-store"
     return respuesta
+
+
+@require_POST
+def enviar_whatsapp(request, pk):
+    """Record the send and open WhatsApp with the message written (H4).
+
+    A POST form, not a plain link, because it saves data: a browser preview
+    or a prefetch must never mark a receipt as sent. The form opens in a new
+    tab, so the panel stays open. Pressing it again resends (CA22).
+    """
+    recibo = get_object_or_404(
+        Recibo.objects.para_usuario(request.user).select_related(
+            "unidad__condominio", "administradora"
+        ),
+        pk=pk,
+    )
+    telefono = whatsapp.telefono_del_recibo(recibo)
+    if not telefono:
+        messages.error(
+            request,
+            f"El recibo {recibo.folio} no se envió: el condómino no tiene "
+            "teléfono de WhatsApp registrado.",
+        )
+        return redirect("validacion:detalle", recibo.comprobante_id)
+
+    enlace_subida = (
+        request.build_absolute_uri(whatsapp.ruta_subida(recibo.unidad))
+        if whatsapp.puede_subir(recibo.unidad)
+        else ""
+    )
+    texto = whatsapp.mensaje(
+        recibo,
+        enlace_pdf=request.build_absolute_uri(recibo.ruta_descarga()),
+        enlace_subida=enlace_subida,
+        firma=recibo.administradora.nombre,
+    )
+    whatsapp.registrar_envio(recibo, request.user, telefono)
+    return redirect(whatsapp.enlace_wa_me(telefono, texto))

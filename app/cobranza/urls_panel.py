@@ -14,4 +14,9 @@ urlpatterns = [
     path("<int:pk>/rechazar/", views_panel.rechazar, name="rechazar"),
     path("<int:pk>/validar/", views_panel.validar, name="validar"),
     path("recibos/<int:pk>/pdf/", views_panel.recibo_pdf, name="recibo_pdf"),
+    path(
+        "recibos/<int:pk>/whatsapp/",
+        views_panel.enviar_whatsapp,
+        name="recibo_whatsapp",
+    ),
 ]
