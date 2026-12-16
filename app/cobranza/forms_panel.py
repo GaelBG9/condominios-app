@@ -2,13 +2,16 @@
 
 The validation form is shown pre-filled so the staff checks a proof in a few
 seconds. It only has the options that are active in the condominio (R10,
-CA6, CA9). Since task 1.8 it computes the late fee and the totals (CA7,
-CA8), but it does not validate anything yet: folios (1.9) and the receipt
-(1.11) come next, and then the "Validar" button.
+CA6, CA9). It computes the late fee and the totals (CA7, CA8, task 1.8), and
+since task 1.11 its "Validar" button issues the receipts with
+`datos_validacion()`.
 """
+
+import datetime
 
 from django import forms
 
+from app.cobranza.emision import DatosValidacion
 from app.cobranza.montos import calcular_montos
 from app.condominios.models import Condominio, CuotaExtraordinaria
 
@@ -32,6 +35,12 @@ class ValidarComprobanteForm(forms.Form):
     )
     mes = forms.CharField(
         label="Mes que paga", widget=forms.TextInput(attrs={"type": "month"})
+    )
+    nota = forms.CharField(
+        label="Nota en el recibo (opcional)",
+        max_length=100,
+        required=False,
+        help_text="Se imprime después del mes, por ejemplo «COMPLEMENTO».",
     )
 
     def __init__(self, *args, comprobante, fecha, **kwargs):
@@ -130,6 +139,16 @@ class ValidarComprobanteForm(forms.Form):
             return f"{valor.normalize():f} % del mantenimiento"
         return f"${valor} fijo"
 
+    def clean_mes(self):
+        """Reads "2026-12" (the browser month field) as date(2026, 12, 1)."""
+        valor = self.cleaned_data["mes"].strip()
+        try:
+            return datetime.datetime.strptime(valor, "%Y-%m").date()
+        except ValueError:
+            raise forms.ValidationError(
+                "Escribe el mes como AAAA-MM, por ejemplo 2026-12."
+            ) from None
+
     def clean(self):
         datos = super().clean()
         if datos.get("moratorio") is not None and not datos.get("pago_tardio"):
@@ -137,7 +156,25 @@ class ValidarComprobanteForm(forms.Form):
                 "moratorio",
                 "Marca «Pago tardío» para cobrar un moratorio, o deja el campo vacío.",
             )
+        # The installment printed is the one of the month paid (decision of
+        # 1.3): a checked special fee must have one in that month.
+        mes = datos.get("mes")
+        if mes:
+            for cuota in self.extraordinarias_marcadas(datos):
+                if not cuota.parcialidad_texto(mes):
+                    self.add_error(
+                        None,
+                        f"La cuota «{cuota.descripcion}» no tiene parcialidad en "
+                        "el mes que paga: desmárcala o corrige el mes.",
+                    )
         return datos
+
+    def extraordinarias_marcadas(self, datos):
+        return [
+            cuota
+            for cuota in self.extraordinarias
+            if datos.get(f"{PREFIJO_EXTRAORDINARIA}{cuota.pk}")
+        ]
 
     def montos(self):
         """The amounts of this form, or None while they cannot be computed.
@@ -154,17 +191,32 @@ class ValidarComprobanteForm(forms.Form):
 
         if datos.get("mantenimiento") is None:
             return None
-        marcadas = [
-            cuota
-            for cuota in self.extraordinarias
-            if datos.get(f"{PREFIJO_EXTRAORDINARIA}{cuota.pk}")
-        ]
         return calcular_montos(
             self.condominio,
             datos["mantenimiento"],
-            marcadas,
+            self.extraordinarias_marcadas(datos),
             pago_tardio=bool(datos.get("pago_tardio")),
             moratorio=datos.get("moratorio"),
+        )
+
+    def datos_validacion(self):
+        """What the receipts are issued from; only for a valid form."""
+        datos = self.cleaned_data
+        mes = datos["mes"]
+        # "Anual" covers twelve months from the month paid. How the fee is
+        # multiplied for several months is still open (task 2.11): the staff
+        # types the total maintenance by hand.
+        num_meses = 12 if datos.get("anual") else datos.get("num_meses") or 1
+        return DatosValidacion(
+            condomino=datos["condomino"].strip(),
+            mes=mes,
+            montos=self.montos(),
+            num_meses=num_meses,
+            nota=datos.get("nota", "").strip(),
+            parcialidades={
+                cuota.pk: cuota.parcialidad_texto(mes)
+                for cuota in self.extraordinarias_marcadas(datos)
+            },
         )
 
 
