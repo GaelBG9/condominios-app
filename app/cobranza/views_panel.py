@@ -20,8 +20,9 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.views.generic import ListView
 
+from app.cobranza.emision import ComprobanteNoPendiente, emitir_recibos
 from app.cobranza.forms_panel import RechazarComprobanteForm, ValidarComprobanteForm
-from app.cobranza.models import Comprobante
+from app.cobranza.models import Comprobante, Recibo
 
 
 def comprobantes_del_usuario(usuario):
@@ -66,6 +67,7 @@ def render_detalle(
     contexto = {
         "comprobante": comprobante,
         "duplicados": comprobante.duplicados().order_by("-fecha_subida"),
+        "recibos": comprobante.recibos.order_by("folio"),
     }
     if comprobante.estado == Comprobante.Estado.PENDIENTE:
         form_validar = form_validar or form_validar_de(comprobante)
@@ -142,3 +144,53 @@ def rechazar(request, pk):
     # Someone else validated or rejected it a moment ago.
     messages.warning(request, "Otra persona ya revisó este comprobante.")
     return redirect("validacion:detalle", pk=comprobante.pk)
+
+
+@require_POST
+def validar(request, pk):
+    """Validates a pending proof and issues its receipts (H3, CA16).
+
+    Folios, receipts, PDFs and the new state of the proof are saved in one
+    transaction (`emitir_recibos`): all of them or none.
+    """
+    comprobante = get_object_or_404(comprobantes_del_usuario(request.user), pk=pk)
+    if comprobante.estado != Comprobante.Estado.PENDIENTE:
+        messages.warning(request, "Este comprobante ya no está pendiente.")
+        return redirect("validacion:detalle", pk=comprobante.pk)
+    form = form_validar_de(comprobante, request.POST)
+    if form.is_valid():
+        montos = form.montos()
+        if montos.total <= 0 and not montos.recibos_separados:
+            form.add_error(
+                None, "Todos los montos están en cero: no hay ningún recibo que emitir."
+            )
+    if not form.is_valid():
+        return render_detalle(request, comprobante, form_validar=form, status=400)
+
+    try:
+        recibos = emitir_recibos(comprobante, request.user, form.datos_validacion())
+    except ComprobanteNoPendiente:
+        messages.warning(request, "Otra persona ya revisó este comprobante.")
+        return redirect("validacion:detalle", pk=comprobante.pk)
+
+    folios = ", ".join(str(recibo.folio) for recibo in recibos)
+    texto = "Recibo emitido" if len(recibos) == 1 else "Recibos emitidos"
+    messages.success(request, f"{texto} para {comprobante.unidad}: folio {folios}.")
+    return redirect("validacion:detalle", pk=comprobante.pk)
+
+
+def recibo_pdf(request, pk):
+    """The PDF of a receipt, only for the staff of its Administradora.
+
+    The private link for the owner is another view (task 1.12).
+    """
+    recibo = get_object_or_404(Recibo.objects.para_usuario(request.user), pk=pk)
+    try:
+        abierto = recibo.pdf.open("rb")
+    except FileNotFoundError as error:
+        raise Http404("El PDF del recibo no se encuentra.") from error
+    respuesta = FileResponse(
+        abierto, content_type="application/pdf", filename=f"recibo-{recibo.folio}.pdf"
+    )
+    respuesta["Cache-Control"] = "private, no-store"
+    return respuesta

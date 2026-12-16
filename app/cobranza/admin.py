@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.utils.html import format_html_join
 from django.utils.safestring import mark_safe
 
-from .models import Comprobante, ContadorFolios
+from .models import Comprobante, ContadorFolios, Recibo
 
 
 @admin.register(Comprobante)
@@ -52,3 +52,21 @@ class ContadorFoliosAdmin(admin.ModelAdmin):
     """
 
     list_display = ("administradora", "ultimo_folio")
+
+
+@admin.register(Recibo)
+class ReciboAdmin(admin.ModelAdmin):
+    """Read only: a receipt is never edited nor deleted here (R4, R5)."""
+
+    list_display = ("folio", "administradora", "nombre_condominio", "depto", "tipo")
+    list_filter = ("administradora", "tipo", "estado_envio")
+    search_fields = ("=folio", "nombre_condominio", "depto")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

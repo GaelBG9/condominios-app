@@ -8,11 +8,14 @@ import uuid
 from pathlib import PurePath
 
 from django.conf import settings
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.utils import timezone
 
 from app.administradoras.models import Administradora, PerteneceAAdministradoraQuerySet
 from app.condominios.models import Unidad
+
+from .periodo import mes_texto, periodo_texto
 
 
 def ruta_comprobante(instancia, nombre_original):
@@ -201,3 +204,164 @@ class ContadorFolios(models.Model):
 
     def __str__(self):
         return f"Folios de {self.administradora}: último {self.ultimo_folio}"
+
+
+def ruta_recibo(instancia, nombre_original):
+    """Where a receipt PDF is stored: a random name, never published.
+
+    The private download link of task 1.12 will use its own token; this
+    name only has to be unique and not reveal anything.
+    """
+    fecha = timezone.localdate()
+    return f"recibos/{fecha:%Y/%m}/{uuid.uuid4().hex}.pdf"
+
+
+class ReciboQuerySet(PerteneceAAdministradoraQuerySet):
+    """A receipt keeps its own `administradora` (see the model)."""
+
+
+class Recibo(models.Model):
+    """A receipt issued when a proof is validated (H3).
+
+    Everything printed on it is **copied when it is issued** (owner,
+    condominio, address, unit, amounts, total in words), so later changes to
+    the fee, the owner or the condominio never change it (CA18). The PDF is
+    generated once and stored, for the same reason. A receipt is never
+    deleted (R5): every relation is PROTECT.
+
+    It stores its `administradora` itself, although the unit leads to it:
+    that lets the database refuse two receipts with the same folio in the
+    same company (R1), even if the counter were ever misused.
+    """
+
+    class Tipo(models.TextChoices):
+        MANTENIMIENTO = "mantenimiento", "Mantenimiento"
+        EXTRAORDINARIA = "extraordinaria", "Cuota extraordinaria (recibo separado)"
+
+    class EstadoEnvio(models.TextChoices):
+        PENDIENTE = "pendiente", "Pendiente"
+        ENVIADO = "enviado", "Enviado"
+        ENTREGADO = "entregado", "Entregado"
+        FALLIDO = "fallido", "Fallido"
+
+    administradora = models.ForeignKey(
+        Administradora, on_delete=models.PROTECT, related_name="recibos"
+    )
+    comprobante = models.ForeignKey(
+        Comprobante, on_delete=models.PROTECT, related_name="recibos"
+    )
+    unidad = models.ForeignKey(Unidad, on_delete=models.PROTECT, related_name="recibos")
+    tipo = models.CharField(max_length=20, choices=Tipo.choices)
+    cuota_extraordinaria = models.ForeignKey(
+        "condominios.CuotaExtraordinaria",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="recibos",
+        help_text="Solo en un recibo separado de cuota extraordinaria.",
+    )
+    folio = models.PositiveIntegerField()
+    fecha_emision = models.DateTimeField(default=timezone.now)
+    emitido_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+
+    # Copied when issued (CA18).
+    nombre_condomino = models.CharField(max_length=200)
+    nombre_condominio = models.CharField(max_length=200)
+    domicilio = models.CharField(max_length=300)
+    depto = models.CharField(max_length=50)
+
+    mantenimiento = models.DecimalField(max_digits=12, decimal_places=2)
+    extraordinaria = models.DecimalField(max_digits=12, decimal_places=2)
+    moratorio = models.DecimalField(max_digits=12, decimal_places=2)
+    total = models.DecimalField(max_digits=12, decimal_places=2)
+    total_en_letra = models.CharField(max_length=300)
+
+    meses = ArrayField(
+        models.DateField(),
+        help_text="Meses que cubre el pago, cada uno como su día 1.",
+    )
+    parcialidad = models.CharField(
+        max_length=20,
+        blank=True,
+        help_text='Parcialidad de la cuota extraordinaria separada, ej. "2/5".',
+    )
+    nota = models.CharField(
+        max_length=100,
+        blank=True,
+        help_text='Texto libre tras el mes, ej. "COMPLEMENTO".',
+    )
+
+    pdf = models.FileField(upload_to=ruta_recibo, max_length=200)
+    version = models.PositiveSmallIntegerField(default=1)
+    estado_envio = models.CharField(
+        max_length=20, choices=EstadoEnvio.choices, default=EstadoEnvio.PENDIENTE
+    )
+
+    objects = ReciboQuerySet.as_manager()
+
+    class Meta:
+        ordering = ("-folio",)
+        verbose_name = "recibo"
+        verbose_name_plural = "recibos"
+        constraints = (
+            models.UniqueConstraint(
+                fields=["administradora", "folio"],
+                name="recibo_folio_unico_por_administradora",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(folio__gte=1), name="recibo_folio_positivo"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(mantenimiento__gte=0)
+                & models.Q(extraordinaria__gte=0)
+                & models.Q(moratorio__gte=0)
+                & models.Q(total__gt=0),
+                name="recibo_montos_positivos",
+            ),
+            # R6: the total is always the sum of its parts.
+            models.CheckConstraint(
+                condition=models.Q(
+                    total=models.F("mantenimiento")
+                    + models.F("extraordinaria")
+                    + models.F("moratorio")
+                ),
+                name="recibo_total_es_la_suma",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(meses__len__gte=1),
+                name="recibo_al_menos_un_mes",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    tipo="mantenimiento", cuota_extraordinaria__isnull=True
+                )
+                | models.Q(tipo="extraordinaria", cuota_extraordinaria__isnull=False),
+                name="recibo_separado_con_su_cuota",
+            ),
+        )
+
+    def __str__(self):
+        return f"Recibo {self.folio} – {self.nombre_condominio} {self.depto}"
+
+    @property
+    def fecha_texto(self):
+        """FECHA of the receipt: the month it was issued, "Diciembre de 2026"."""
+        return mes_texto(timezone.localdate(self.fecha_emision))
+
+    @property
+    def mes_texto(self):
+        """MES of the receipt.
+
+        A maintenance receipt shows its months ("Diciembre de 2026"); a
+        separate special-fee receipt shows its installment ("CUOTA
+        EXTRAORDINARIA 2/5"), as the current receipts do. The note follows.
+        """
+        if self.tipo == Recibo.Tipo.EXTRAORDINARIA:
+            texto = f"CUOTA EXTRAORDINARIA {self.parcialidad}".strip()
+        else:
+            texto = periodo_texto(self.meses)
+        if self.nota:
+            texto = f"{texto} – {self.nota}"
+        return texto

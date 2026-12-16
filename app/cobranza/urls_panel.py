@@ -12,4 +12,6 @@ urlpatterns = [
     path("<int:pk>/archivo/", views_panel.archivo, name="archivo"),
     path("<int:pk>/calcular/", views_panel.calcular, name="calcular"),
     path("<int:pk>/rechazar/", views_panel.rechazar, name="rechazar"),
+    path("<int:pk>/validar/", views_panel.validar, name="validar"),
+    path("recibos/<int:pk>/pdf/", views_panel.recibo_pdf, name="recibo_pdf"),
 ]

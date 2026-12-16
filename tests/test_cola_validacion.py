@@ -343,7 +343,8 @@ def test_monthly_only_condominio_hides_every_other_option(client, ana, unidad):
     response = detalle(client, comprobante)
 
     campos = set(response.context["form_validar"].fields)
-    assert campos == {"condomino", "mantenimiento", "mes"}
+    # "nota" is free text for the receipt (1.11), not a payment option.
+    assert campos == {"condomino", "mantenimiento", "mes", "nota"}
     html = contenido(response)
     for texto in ("varios meses", "Pago anual", "Pago parcial", "parcialidad"):
         assert texto not in html
@@ -432,15 +433,17 @@ def test_special_fee_of_another_condominio_is_not_offered(client, ana, unidad, a
     assert "Del otro" not in contenido(detalle(client, comprobante))
 
 
-def test_validate_button_is_not_active_yet(client, ana, unidad):
-    # Validating creates receipts (tasks 1.8 to 1.11): until then the
-    # proof stays pending.
+def test_validate_button_sends_the_form_to_validar(client, ana, unidad):
+    # Since 1.11 the button is active: it issues the receipts
+    # (tests/test_recibos.py).
     comprobante = subir(client, unidad)
     client.force_login(ana)
 
     html = contenido(detalle(client, comprobante))
 
-    assert '<button type="button" disabled>Validar</button>' in html
+    url = reverse("validacion:validar", args=[comprobante.pk])
+    assert f'formaction="{url}"' in html
+    assert "disabled>Validar" not in html
 
 
 def test_detail_shows_previous_copies_with_state_and_reason(client, ana, unidad):

@@ -44,6 +44,20 @@
     </section>
   {% endif %}
 
+  {% if recibos %}
+    <section>
+      <h2>Recibos emitidos</h2>
+      <ul>
+        {% for recibo in recibos %}
+          <li>
+            <a href="{% url 'validacion:recibo_pdf' recibo.pk %}" target="_blank" rel="noopener">Folio {{ recibo.folio }}</a>:
+            {{ recibo.get_tipo_display|lower }}, {{ recibo.mes_texto }}, total ${{ recibo.total|unlocalize }}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
   <h2>Comprobante</h2>
   {% url 'validacion:archivo' comprobante.pk as url_archivo %}
   {% if comprobante.es_imagen_visible %}
@@ -94,8 +108,8 @@
       </ul>
 
       <button type="submit">Calcular</button>
-      <button type="button" disabled>Validar</button>
-      <small>El botón «Validar» llega con el folio y el recibo (tareas 1.9 a 1.11).</small>
+      <button type="submit" formaction="{% url 'validacion:validar' comprobante.pk %}">Validar y emitir recibo</button>
+      <small>«Validar» toma el folio siguiente y genera el recibo en PDF; no se puede deshacer.</small>
     </form>
     {% endwith %}
     <script src="{% static 'cobranza/montos.js' %}"></script>

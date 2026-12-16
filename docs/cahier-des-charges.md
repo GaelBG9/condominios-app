@@ -111,7 +111,7 @@ Como personal de administración, quiero dar de alta un condominio con sus unida
 Un *modelo de datos* describe qué información guarda el sistema y cómo se relaciona. Cada bloque es una tabla de la base de datos.
 
 **Administradora** (la empresa cliente; al inicio solo Du Foré)
-- nombre, logo, firma y datos que aparecen en el recibo
+- nombre, logo, firma, nombre y puesto de quien firma: lo que aparece en el recibo además del pago. El logo y la firma son imágenes del cliente: se guardan en el servidor, nunca en el repositorio.
 - todo lo demás (condominios, usuarios, folios) pertenece a una Administradora
 
 **Condominio** (pertenece a una Administradora)
@@ -143,7 +143,7 @@ Un *modelo de datos* describe qué información guarda el sistema y cómo se rel
 - huella del archivo (*hash*: identificador calculado a partir del contenido) para detectar duplicados
 
 **Recibo** (generado a partir de un Comprobante)
-- folio, fecha, unidad
+- folio, fecha, unidad, administradora (copiada, para que la base de datos impida un folio repetido en la misma empresa)
 - datos del condómino y del condominio **copiados al emitir** (el recibo no cambia si después cambia el dueño)
 - montos: mantenimiento, cuota extraordinaria, moratorio, total
 - periodo cubierto como lista de meses (dato estructurado), del que se genera el texto "MES" del recibo
@@ -270,7 +270,7 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
   - `cobranza`: comprobantes, recibos, folios, PDF
   - `comunicacion`: WhatsApp (botón en el MVP, API después)
   - Módulos futuros posibles: reservas, mantenimiento, asambleas, contabilidad, portal del condómino.
-- **Librerías previstas**: WeasyPrint (HTML → PDF), una cola de tareas ligera (Django-Q2 o Huey) cuando llegue el envío automático.
+- **Librerías previstas**: fpdf2 para el PDF del recibo (decidido en la tarea 1.11 en lugar de WeasyPrint, que en Windows necesita instalar GTK/Pango aparte), con la fuente libre D-DIN Condensed, parecida a la DIN Condensed del recibo actual; una cola de tareas ligera (Django-Q2 o Huey) cuando llegue el envío automático.
 
 ## 10. Decisiones y su porqué
 
