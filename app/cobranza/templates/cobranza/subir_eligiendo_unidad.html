@@ -1,9 +1,10 @@
 {% extends "base_publico.html" %}
 {% block titulo %}Subir comprobante{% endblock %}
+{% block marca %}{% include "_marca.html" with administradora=condominio.administradora publica=True %}{% endblock %}
 {% block contenido %}
   <h1>Subir comprobante de pago</h1>
   {# R18: only the condominio name, never names, amounts or debts. #}
-  <p><strong>{{ condominio.nombre }}</strong></p>
+  <p class="destino">{{ condominio.nombre }}</p>
   <p><a href="{% url 'comprobantes:elegir_condominio' %}">¿No es tu condominio? Elige otro</a></p>
 
   {% include "cobranza/_formulario_subir.html" %}

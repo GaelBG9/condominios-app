@@ -117,6 +117,15 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 
+# The common style sheet lives in app/static (task 1.14b). The headings font
+# is the one of the PDF receipt, in app/cobranza/static/fuentes/: the web
+# pages and the PDF share the same file.
+STATICFILES_DIRS = [BASE_DIR / "app" / "static"]
+
+# `collectstatic` gathers every static file here for production, where the
+# web server (Caddy) serves them. The folder is in .gitignore.
+STATIC_ROOT = env.path("DJANGO_STATIC_ROOT", default=BASE_DIR / "staticfiles")
+
 
 # Uploaded files (payment proofs). They hold bank data, so they are private:
 # no MEDIA_URL is published, and only protected staff views will show them.

@@ -1,12 +1,13 @@
 {% extends "base_publico.html" %}
 {% block titulo %}Comprobante recibido{% endblock %}
+{% block marca %}{% if unidad %}{% include "_marca.html" with administradora=unidad.condominio.administradora publica=True %}{% else %}{% include "_marca.html" with administradora=condominio.administradora publica=True %}{% endif %}{% endblock %}
 {% block contenido %}
   <h1>¡Comprobante recibido!</h1>
   {% if unidad %}
-    <p><strong>{{ unidad.condominio.nombre }} – Depto {{ unidad.identificador }}</strong></p>
+    <p class="destino">{{ unidad.condominio.nombre }} – Depto {{ unidad.identificador }}</p>
   {% else %}
-    <p><strong>{{ condominio.nombre }}</strong></p>
+    <p class="destino">{{ condominio.nombre }}</p>
   {% endif %}
   <p>La administración lo revisará y te enviará tu recibo por WhatsApp.</p>
-  <a class="boton" href="{{ url_otro }}">Subir otro comprobante</a>
+  <a class="boton boton-principal" href="{{ url_otro }}">Subir otro comprobante</a>
 {% endblock %}

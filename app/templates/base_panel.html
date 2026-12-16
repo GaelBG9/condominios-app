@@ -1,29 +1,39 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}Panel{% endblock %} · Administración</title>
+  <link rel="stylesheet" href="{% static 'css/sitio.css' %}">
 </head>
-<body>
-  {% if user.is_authenticated %}
-  <header>
-    <nav>
-      <a href="{% url 'panel_inicio' %}">Inicio</a>
-      <a href="{% url 'validacion:cola' %}">Comprobantes</a>
-      <a href="{% url 'condominios:lista' %}">Condominios</a>
-    </nav>
-    <span>{{ user.get_full_name|default:user.username }}</span>
-    <form method="post" action="{% url 'logout' %}" style="display: inline">
-      {% csrf_token %}
-      <button type="submit">Cerrar sesión</button>
-    </form>
+<body class="panel">
+  <header class="cabecera">
+    <div class="cabecera-interior">
+      {% if user.is_authenticated %}
+        <a class="marca" href="{% url 'panel_inicio' %}">{% include "_marca.html" with administradora=user.administradora %}</a>
+        {% with ruta=request.resolver_match %}
+          <nav class="nav-panel" aria-label="Secciones del panel">
+            <a href="{% url 'panel_inicio' %}"{% if ruta.url_name == "panel_inicio" %} aria-current="page"{% endif %}>Inicio</a>
+            <a href="{% url 'validacion:cola' %}"{% if ruta.namespace == "validacion" %} aria-current="page"{% endif %}>Comprobantes</a>
+            <a href="{% url 'condominios:lista' %}"{% if ruta.namespace == "condominios" %} aria-current="page"{% endif %}>Condominios</a>
+          </nav>
+        {% endwith %}
+        <div class="usuario">
+          <span>{{ user.get_full_name|default:user.username }}</span>
+          <form class="en-linea" method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button class="boton-cabecera" type="submit">Cerrar sesión</button>
+          </form>
+        </div>
+      {% else %}
+        <span class="marca-nombre">Panel de administración</span>
+      {% endif %}
+    </div>
   </header>
-  {% endif %}
-  <main>
+  <main class="contenedor">
     {% if messages %}
-      <ul role="status">
-        {% for mensaje in messages %}<li>{{ mensaje }}</li>{% endfor %}
+      <ul class="mensajes" role="status">
+        {% for mensaje in messages %}<li class="{{ mensaje.tags }}">{{ mensaje }}</li>{% endfor %}
       </ul>
     {% endif %}
     {% block contenido %}{% endblock %}

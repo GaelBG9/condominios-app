@@ -4,10 +4,12 @@
 
 {% block contenido %}
   <h1>{{ titulo }}</h1>
-  <form method="post" novalidate>
+  <form class="tarjeta" method="post" novalidate>
     {% csrf_token %}
     {{ form.as_p }}
-    <button type="submit">Guardar</button>
-    <a href="{{ url_cancelar }}">Cancelar</a>
+    <div class="acciones">
+      <button class="boton-principal" type="submit">Guardar</button>
+      <a href="{{ url_cancelar }}">Cancelar</a>
+    </div>
   </form>
 {% endblock %}

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -6,30 +6,19 @@
   {# Private links: search engines must not list them. #}
   <meta name="robots" content="noindex, nofollow">
   <title>{% block titulo %}Comprobantes de pago{% endblock %}</title>
-  <style>
-    /* Large text and buttons: many owners are older and use a phone. */
-    body { font-family: system-ui, sans-serif; font-size: 1.15rem; line-height: 1.5;
-           max-width: 32rem; margin: 0 auto; padding: 1rem; }
-    h1 { font-size: 1.5rem; }
-    label { display: block; font-weight: bold; margin-top: 1rem; }
-    input[type="text"], input[type="file"], select { width: 100%; font-size: 1.1rem;
-           padding: .5rem 0; }
-    .opciones { list-style: none; padding: 0; }
-    .opciones .boton { display: block; margin-top: .75rem; text-align: center; }
-    .ayuda { color: #555; font-size: .95rem; margin: .25rem 0 0; }
-    .error { color: #a00; font-weight: bold; }
-    .aviso { list-style: none; padding: .75rem 1rem; background: #fff4ce;
-           border-left: .3rem solid #c88800; }
-    button, .boton { display: inline-block; margin-top: 1.5rem; padding: .8rem 1.5rem;
-           font-size: 1.15rem; border: 0; border-radius: .4rem; background: #1a5fb4;
-           color: #fff; text-decoration: none; }
-  </style>
+  <link rel="stylesheet" href="{% static 'css/sitio.css' %}">
 </head>
-<body>
-  <main>
+<body class="publico">
+  <header class="cabecera">
+    <div class="cabecera-interior">
+      {# Pages that know the condominio show the logo of its administradora. #}
+      {% block marca %}{% include "_marca.html" with administradora=None publica=True %}{% endblock %}
+    </div>
+  </header>
+  <main class="contenedor">
     {% if messages %}
-      <ul class="aviso" role="status">
-        {% for mensaje in messages %}<li>{{ mensaje }}</li>{% endfor %}
+      <ul class="mensajes" role="status">
+        {% for mensaje in messages %}<li class="{{ mensaje.tags }}">{{ mensaje }}</li>{% endfor %}
       </ul>
     {% endif %}
     {% block contenido %}{% endblock %}

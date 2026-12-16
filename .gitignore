@@ -11,6 +11,7 @@ __pycache__/
 *.db
 *.sqlite3
 media/
+staticfiles/
 
 # Real customer data: never commit
 recibos-dufore/

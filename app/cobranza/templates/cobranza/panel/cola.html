@@ -6,28 +6,30 @@
   <h1>Comprobantes pendientes</h1>
 
   {% if comprobantes %}
-    <p>{{ comprobantes|length }} por revisar, el más antiguo primero.</p>
-    <table>
-      <thead>
-        <tr>
-          <th>Recibido</th>
-          <th>Condominio – Depto</th>
-          <th>Entrada</th>
-          <th>Aviso</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for comprobante in comprobantes %}
+    <p class="ayuda">{{ comprobantes|length }} por revisar, el más antiguo primero.</p>
+    <div class="tabla-contenedor">
+      <table>
+        <thead>
           <tr>
-            <td><a href="{% url 'validacion:detalle' comprobante.pk %}">{{ comprobante.fecha_subida|date:"d/m/Y H:i" }}</a></td>
-            <td>{{ comprobante.unidad.condominio.nombre }} – {{ comprobante.unidad.identificador }}</td>
-            <td>{{ comprobante.get_entrada_display }}</td>
-            <td>{% if comprobante.es_duplicado %}<strong>⚠ Duplicado</strong>{% endif %}</td>
+            <th>Recibido</th>
+            <th>Condominio – Depto</th>
+            <th>Entrada</th>
+            <th>Aviso</th>
           </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {% for comprobante in comprobantes %}
+            <tr{% if comprobante.es_duplicado %} class="fila-aviso"{% endif %}>
+              <td><a href="{% url 'validacion:detalle' comprobante.pk %}">{{ comprobante.fecha_subida|date:"d/m/Y H:i" }}</a></td>
+              <td>{{ comprobante.unidad.condominio.nombre }} – {{ comprobante.unidad.identificador }}</td>
+              <td>{{ comprobante.get_entrada_display }}</td>
+              <td>{% if comprobante.es_duplicado %}<span class="etiqueta etiqueta-aviso">⚠ Duplicado</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   {% else %}
-    <p>No hay comprobantes pendientes.</p>
+    <p class="tarjeta">No hay comprobantes pendientes.</p>
   {% endif %}
 {% endblock %}
