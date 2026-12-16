@@ -11,6 +11,7 @@ from django.urls import include, path
 from django.views.generic import TemplateView
 
 from app.administradoras import views as administradoras_views
+from app.cobranza import views as cobranza_views
 
 urlpatterns = [
     # Public pages.
@@ -21,6 +22,12 @@ urlpatterns = [
     ),
     # Owners upload their payment proof: general page or direct link.
     path("subir/", include("app.cobranza.urls")),
+    # Owners open their receipt PDF by its private link (R20).
+    path(
+        "recibo/<str:codigo>/",
+        cobranza_views.descargar_recibo,
+        name="recibo_descarga",
+    ),
     # Staff login and logout (Django's built-in views, already public).
     path(
         "login/",

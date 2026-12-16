@@ -52,6 +52,9 @@
           <li>
             <a href="{% url 'validacion:recibo_pdf' recibo.pk %}" target="_blank" rel="noopener">Folio {{ recibo.folio }}</a>:
             {{ recibo.get_tipo_display|lower }}, {{ recibo.mes_texto }}, total ${{ recibo.total|unlocalize }}
+            <br><label>Enlace para el condómino:
+              <input type="text" readonly value="{{ recibo.enlace_publico }}" onclick="this.select()" size="60">
+            </label>
           </li>
         {% endfor %}
       </ul>

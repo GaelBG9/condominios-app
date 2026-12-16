@@ -64,10 +64,14 @@ def render_detalle(
     request, comprobante, form_validar=None, form_rechazo=None, status=200
 ):
     """The proof page: file, duplicates, validation form and rejection."""
+    recibos = list(comprobante.recibos.order_by("folio"))
+    for recibo in recibos:
+        # Full private link for the owner (R20), to copy or send (1.13).
+        recibo.enlace_publico = request.build_absolute_uri(recibo.ruta_descarga())
     contexto = {
         "comprobante": comprobante,
         "duplicados": comprobante.duplicados().order_by("-fecha_subida"),
-        "recibos": comprobante.recibos.order_by("folio"),
+        "recibos": recibos,
     }
     if comprobante.estado == Comprobante.Estado.PENDIENTE:
         form_validar = form_validar or form_validar_de(comprobante)
@@ -182,7 +186,7 @@ def validar(request, pk):
 def recibo_pdf(request, pk):
     """The PDF of a receipt, only for the staff of its Administradora.
 
-    The private link for the owner is another view (task 1.12).
+    The owner opens it by its private link instead (`views.descargar_recibo`).
     """
     recibo = get_object_or_404(Recibo.objects.para_usuario(request.user), pk=pk)
     try:
