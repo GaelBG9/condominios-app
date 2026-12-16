@@ -95,6 +95,7 @@ Como personal de administración, quiero que al validar se genere el recibo en P
 **H4 — Enviar el recibo por WhatsApp (por botón)**
 Como personal de administración, quiero un botón "Enviar por WhatsApp" que abra el chat del condómino con el mensaje ya escrito (enlace al PDF y enlace de subida), para enviar cada recibo con dos clics en lugar de descargarlo y adjuntarlo.
 - **Decidido**: en el MVP, la persona de administración decide y presiona "enviar". El envío automático por la API de WhatsApp se evaluará después (H10).
+- **Decidido**: sin la API, la app no puede saber si se presionó "enviar" dentro de WhatsApp. "Enviado" significa que se abrió el chat con el mensaje escrito. El teléfono es el del condómino registrado en la unidad al emitir el recibo, leído al momento de enviar (un número corregido se usa en los reenvíos). Sin teléfono registrado, el botón queda desactivado.
 
 **H5 — Configurar condominios**
 Como personal de administración, quiero dar de alta un condominio con sus unidades, condóminos, cuotas y opciones de pago, y dar de baja uno que deja la empresa, para mantener el sistema al día sin ayuda técnica.
@@ -149,6 +150,9 @@ Un *modelo de datos* describe qué información guarda el sistema y cómo se rel
 - periodo cubierto como lista de meses (dato estructurado), del que se genera el texto "MES" del recibo
 - texto libre opcional (para "COMPLEMENTO", "CUOTAS ATRASADAS", etc.)
 - PDF, versión, estado de envío (pendiente / enviado / entregado / fallido)
+
+**Envío** (pertenece a un Recibo)
+- fecha, usuario y teléfono de cada vez que se presiona "Enviar por WhatsApp", reenvíos incluidos
 
 **Folio** — un contador por Administradora.
 
