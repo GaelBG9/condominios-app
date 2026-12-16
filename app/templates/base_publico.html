@@ -16,12 +16,18 @@
     </div>
   </header>
   <main class="contenedor">
+    <div class="hoja">
     {% if messages %}
       <ul class="mensajes" role="status">
         {% for mensaje in messages %}<li class="{{ mensaje.tags }}">{{ mensaje }}</li>{% endfor %}
       </ul>
     {% endif %}
     {% block contenido %}{% endblock %}
+    </div>
   </main>
+  {# Reassures the owner: who sees the file and where it goes (R18, R20). #}
+  <footer class="pie">
+    <p>🔒 Conexión privada. Tu comprobante solo lo ve la administración de tu condominio.</p>
+  </footer>
 </body>
 </html>

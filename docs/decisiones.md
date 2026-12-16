@@ -189,3 +189,23 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 **Alternativas**: un enlace que cubre la fila solo con CSS (`::after` en posición absoluta), que no funciona bien en filas de tabla en todos los navegadores; una librería CSS; un menú de usuario hecho con JavaScript.
 
 **Por qué**: sin dependencias nuevas, y todo sigue funcionando sin JavaScript (el enlace de la primera celda). Una sola rejilla evita márgenes distintos en cada pantalla. "Unidad" es la palabra del modelo y del cahier, y abarca oficinas, PH o locales; en las páginas públicas y en el recibo "Depto" es lo que los condóminos conocen.
+
+## 2026-12-16 — Rediseño del panel, segunda vuelta: caché de estilos, condómino al crear la unidad y botones rojos
+
+**Decisión**:
+- **Caché**: las plantillas enlazan el CSS y el JS con `{% static_v %}` (`app/administradoras/templatetags/estaticos.py`), que añade `?v=<fecha del archivo>`. Tras la primera vuelta, el navegador del autor seguía usando el `sitio.css` viejo con el HTML nuevo.
+- **Unidad nueva**: el formulario pide también el nombre y el WhatsApp del condómino (opcionales). La unidad y su Condómino se guardan juntos, en una transacción, con el condómino vigente desde hoy.
+- **Ficha de la unidad**: muestra el condómino actual en una tarjeta con "Editar condómino" y "Cambio de dueño". Los anteriores quedan como historial. Ya no hay un botón "Nuevo condómino".
+- **Botones rojos** (dar de baja, desactivar, regenerar, rechazar): todos del mismo tamaño y siempre al final de su línea, a la derecha.
+- **Formularios del panel**: las etiquetas van sin ":", y las páginas de alta o edición forman una columna centrada.
+- **Páginas públicas**: misma cabecera alta que el panel, el contenido en una tarjeta blanca y un pie de página que dice quién ve el comprobante. El inicio explica los tres pasos.
+- **Inicio del panel** (tarea 1B.3, hecha en esta misma rama): contadores, los comprobantes por validar más antiguos con el nombre del condómino, y los condominios con sus pendientes.
+
+**Alternativas**:
+- Para la caché: `ManifestStaticFilesStorage`, que exige `collectstatic` incluso en desarrollo.
+- Para el condómino: dejar el botón "Nuevo condómino" en la ficha de la unidad.
+
+**Por qué**:
+- Con la fecha del archivo en la URL, cada cambio llega al navegador sin pedir Ctrl+F5 y sin un paso más al desarrollar.
+- Registrar la unidad y su condómino de una vez es como trabaja la administración. El cambio de dueño se conserva porque la venta de una unidad debe dejar el historial que usan los recibos ya emitidos (CA18).
+- Un solo lugar y un solo tamaño para las acciones destructivas evita pulsarlas por error.

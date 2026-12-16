@@ -116,7 +116,7 @@
               <form class="en-linea" method="post" action="{% url 'condominios:extraordinaria_desactivar' cuota.pk %}"
                     onsubmit="return confirm('¿Desactivar esta cuota? Dejará de ofrecerse al validar.');">
                 {% csrf_token %}
-                <button class="boton-peligro boton-chico" type="submit">Desactivar</button>
+                <button class="boton-peligro" type="submit">Desactivar</button>
               </form>
             {% elif condominio.activo %}
               <form class="en-linea" method="post" action="{% url 'condominios:extraordinaria_reactivar' cuota.pk %}">

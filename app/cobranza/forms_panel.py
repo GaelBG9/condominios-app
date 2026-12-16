@@ -11,6 +11,7 @@ import datetime
 
 from django import forms
 
+from app.administradoras.formularios import SinDosPuntos
 from app.cobranza.emision import DatosValidacion
 from app.cobranza.montos import calcular_montos
 from app.condominios.models import Condominio, CuotaExtraordinaria
@@ -18,7 +19,7 @@ from app.condominios.models import Condominio, CuotaExtraordinaria
 PREFIJO_EXTRAORDINARIA = "extraordinaria_"
 
 
-class ValidarComprobanteForm(forms.Form):
+class ValidarComprobanteForm(SinDosPuntos, forms.Form):
     """Pre-filled validation form of one proof.
 
     `fecha` is the date the proof was uploaded: it gives the month being
@@ -220,7 +221,7 @@ class ValidarComprobanteForm(forms.Form):
         )
 
 
-class RechazarComprobanteForm(forms.Form):
+class RechazarComprobanteForm(SinDosPuntos, forms.Form):
     motivo = forms.CharField(
         label="Motivo del rechazo",
         max_length=500,

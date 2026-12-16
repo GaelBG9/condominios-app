@@ -3,15 +3,19 @@
 {% block titulo %}{{ titulo }}{% endblock %}
 
 {% block contenido %}
-  <div class="encabezado-pagina">
-    <h1>{{ titulo }}</h1>
-  </div>
-  <form class="tarjeta formulario" method="post" novalidate>
-    {% csrf_token %}
-    {{ form.as_p }}
-    <div class="acciones">
-      <button class="boton-principal" type="submit">Guardar</button>
-      <a class="boton" href="{{ url_cancelar }}">Cancelar</a>
+  {# One centered column: back button, title and the card with the form. #}
+  <div class="pagina-formulario">
+    <nav class="volver" aria-label="Volver"><a class="boton boton-volver" href="{{ url_cancelar }}">← Volver</a></nav>
+    <div class="encabezado-pagina">
+      <h1>{{ titulo }}</h1>
     </div>
-  </form>
+    <form class="tarjeta formulario" method="post" novalidate>
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="acciones">
+        <button class="boton-principal" type="submit">Guardar</button>
+        <a class="boton" href="{{ url_cancelar }}">Cancelar</a>
+      </div>
+    </form>
+  </div>
 {% endblock %}

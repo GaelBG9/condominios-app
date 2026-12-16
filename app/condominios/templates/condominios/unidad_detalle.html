@@ -12,34 +12,52 @@
   </div>
   {% if not unidad.activa %}<p class="alerta" role="alert">Unidad dada de baja.</p>{% endif %}
 
-  <div class="encabezado-bloque">
-    <h2>Condóminos</h2>
-    <div class="acciones">
-      <a class="boton" href="{% url 'condominios:condomino_crear' unidad.pk %}">Nuevo condómino</a>
+  <h2>Condómino</h2>
+  {% if condomino_actual %}
+    <div class="tarjeta">
+      <dl class="datos">
+        <dt>Nombre</dt>
+        <dd>{{ condomino_actual.nombre }}</dd>
+        <dt>WhatsApp</dt>
+        <dd>{{ condomino_actual.telefono_whatsapp|default:"Sin teléfono: regístralo para enviarle sus recibos." }}</dd>
+        <dt>Desde</dt>
+        <dd>{{ condomino_actual.fecha_inicio|date:"d/m/Y" }}</dd>
+      </dl>
+      <div class="acciones">
+        <a class="boton" href="{% url 'condominios:condomino_editar' condomino_actual.pk %}">Editar condómino</a>
+        {# A sale: the new owner starts a new period, the old one stays in the history (CA18). #}
+        <a class="boton" href="{% url 'condominios:condomino_crear' unidad.pk %}">Cambio de dueño</a>
+      </div>
     </div>
-  </div>
-  {% if condominos %}
-    <p class="ayuda">Pulsa una fila para editar al condómino.</p>
+  {% else %}
+    <div class="tarjeta vacio">
+      <p>Esta unidad no tiene condómino registrado hoy.</p>
+      <div class="acciones">
+        <a class="boton boton-principal" href="{% url 'condominios:condomino_crear' unidad.pk %}">Registrar condómino</a>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if condominos_anteriores %}
+    <h3>Condóminos anteriores</h3>
     <div class="tabla-contenedor">
     <table>
       <thead>
         <tr><th>Nombre</th><th>WhatsApp</th><th>Desde</th><th>Hasta</th><th><span class="solo-lector">Editar</span></th></tr>
       </thead>
       <tbody>
-        {% for condomino in condominos %}
+        {% for condomino in condominos_anteriores %}
           <tr class="fila-enlace">
             <td><a class="enlace-fila" href="{% url 'condominios:condomino_editar' condomino.pk %}">{{ condomino.nombre }}</a></td>
             <td>{{ condomino.telefono_whatsapp|default:"—" }}</td>
             <td>{{ condomino.fecha_inicio|date:"d/m/Y" }}</td>
-            <td>{{ condomino.fecha_fin|date:"d/m/Y"|default:"actual" }}</td>
+            <td>{{ condomino.fecha_fin|date:"d/m/Y"|default:"—" }}</td>
             <td class="celda-abrir" aria-hidden="true">›</td>
           </tr>
         {% endfor %}
       </tbody>
     </table>
     </div>
-  {% else %}
-    <p class="tarjeta vacio">Sin condóminos registrados.</p>
   {% endif %}
 
   <div class="encabezado-bloque">

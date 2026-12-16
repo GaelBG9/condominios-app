@@ -17,16 +17,18 @@ from typing import ClassVar
 
 from django import forms
 
+from app.administradoras.formularios import SinDosPuntos
 from app.condominios.models import (
     Condominio,
     Condomino,
     CuotaExtraordinaria,
     CuotaUnidad,
     Unidad,
+    validar_telefono_whatsapp,
 )
 
 
-class CondominioForm(forms.ModelForm):
+class CondominioForm(SinDosPuntos, forms.ModelForm):
     class Meta:
         model = Condominio
         fields = (
@@ -76,7 +78,7 @@ class CondominioForm(forms.ModelForm):
         return datos
 
 
-class UnidadForm(forms.ModelForm):
+class UnidadForm(SinDosPuntos, forms.ModelForm):
     class Meta:
         model = Unidad
         fields = ("identificador", "activa")
@@ -98,12 +100,56 @@ class UnidadForm(forms.ModelForm):
         return identificador
 
 
+def limpiar_telefono(telefono):
+    """Drop spaces, dashes, dots, parentheses and a leading "+"."""
+    return re.sub(r"[\s\-.()]", "", telefono).removeprefix("+")
+
+
+class UnidadNuevaForm(UnidadForm):
+    """A new unit and, in the same step, its current owner (round 2 of 1B.2).
+
+    The staff fills the owner's name and WhatsApp while creating the unit,
+    instead of opening the unit afterwards to add a Condomino. Both fields
+    are optional: a unit can exist before its owner is known.
+    """
+
+    condomino_nombre = forms.CharField(
+        label="Nombre del condómino",
+        max_length=200,
+        required=False,
+        help_text="Como aparece en el recibo. Puede quedar vacío y llenarse después.",
+    )
+    condomino_telefono = forms.CharField(
+        label="Teléfono WhatsApp del condómino",
+        max_length=30,
+        required=False,
+        help_text="Con lada del país, por ejemplo 52 y los 10 dígitos.",
+    )
+
+    class Meta(UnidadForm.Meta):
+        fields = ("identificador",)
+
+    def clean_condomino_telefono(self):
+        telefono = limpiar_telefono(self.cleaned_data["condomino_telefono"])
+        if telefono:
+            validar_telefono_whatsapp(telefono)
+        return telefono
+
+    def clean(self):
+        datos = super().clean()
+        if datos.get("condomino_telefono") and not datos.get("condomino_nombre"):
+            self.add_error(
+                "condomino_nombre", "Escribe el nombre de la persona de ese teléfono."
+            )
+        return datos
+
+
 def _campo_fecha():
     # type="date" shows the browser's date picker, which sends YYYY-MM-DD.
     return forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
 
-class CondominoForm(forms.ModelForm):
+class CondominoForm(SinDosPuntos, forms.ModelForm):
     # Wider than the 15 digits stored, so "+52 55 1234-5678" can be typed and
     # cleaned below; the model then checks that only 10 to 15 digits remain.
     telefono_whatsapp = forms.CharField(
@@ -132,9 +178,7 @@ class CondominoForm(forms.ModelForm):
         }
 
     def clean_telefono_whatsapp(self):
-        """Drop spaces, dashes, dots, parentheses and a leading "+"."""
-        telefono = re.sub(r"[\s\-.()]", "", self.cleaned_data["telefono_whatsapp"])
-        return telefono.removeprefix("+")
+        return limpiar_telefono(self.cleaned_data["telefono_whatsapp"])
 
     def clean(self):
         datos = super().clean()
@@ -145,7 +189,7 @@ class CondominoForm(forms.ModelForm):
         return datos
 
 
-class CuotaUnidadForm(forms.ModelForm):
+class CuotaUnidadForm(SinDosPuntos, forms.ModelForm):
     monto = forms.DecimalField(
         label="Monto mensual de mantenimiento",
         max_digits=10,
@@ -170,7 +214,7 @@ class CuotaUnidadForm(forms.ModelForm):
         return fecha
 
 
-class CuotaExtraordinariaForm(forms.ModelForm):
+class CuotaExtraordinariaForm(SinDosPuntos, forms.ModelForm):
     monto_parcialidad = forms.DecimalField(
         label="Monto de cada parcialidad",
         max_digits=10,

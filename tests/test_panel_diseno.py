@@ -245,14 +245,17 @@ def test_units_of_a_condominio_are_clickable_rows(ana_conectada, unidad):
 
 
 @pytest.mark.django_db
-def test_the_owners_of_a_unit_open_by_their_row(ana_conectada, unidad):
+def test_the_unit_shows_its_current_owner_with_an_edit_button(ana_conectada, unidad):
     condomino = unidad.condominos.get()
     editar = reverse("condominios:condomino_editar", args=[condomino.pk])
 
     contenido = pagina(ana_conectada, unidad.get_absolute_url())
 
-    assert f'<a class="enlace-fila" href="{editar}">Persona Inventada</a>' in contenido
-    assert ">Editar</a>" not in contenido
+    assert "Persona Inventada" in contenido
+    assert f'<a class="boton" href="{editar}">Editar condómino</a>' in contenido
+    # No "Nuevo condómino": the owner is written when creating the unit.
+    assert "Nuevo condómino" not in contenido
+    assert "Condóminos anteriores" not in contenido
 
 
 @pytest.mark.django_db
@@ -287,3 +290,10 @@ def test_public_pages_keep_saying_depto(client, unidad):
 
     assert "Torre Prueba – Depto 101" in contenido
     assert "panel.js" not in contenido
+
+
+def test_red_buttons_are_never_small():
+    # Round 2 of 1B.2: every red button has the same size.
+    for plantilla in PLANTILLAS_PANEL:
+        texto = plantilla.read_text(encoding="utf-8")
+        assert "boton-peligro boton-chico" not in texto, plantilla

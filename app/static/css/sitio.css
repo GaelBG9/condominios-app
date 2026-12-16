@@ -564,9 +564,10 @@ tr.fila-aviso:hover {
 /* "Condominio – Depto" the owner is uploading for. */
 .publico .destino {
   padding: 0.75rem 1rem;
-  border: 1px solid var(--color-borde);
+  border-left: 4px solid var(--color-principal);
   border-radius: var(--radio);
-  background: var(--color-superficie);
+  background: var(--color-principal-claro);
+  color: var(--color-principal);
   font-weight: 600;
 }
 
@@ -578,6 +579,104 @@ tr.fila-aviso:hover {
 
 .opciones .boton {
   margin-top: 0.75rem;
+}
+
+/* Public pages, layout (round 2 of task 1B.2): the same tall header as the
+   panel, the content on one white sheet and a reassuring footer. The
+   header, the sheet and the footer share one width, so they line up. */
+.publico {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.publico .cabecera-interior {
+  max-width: 34rem;
+  min-height: var(--alto-cabecera);
+  padding: var(--espacio-2) var(--espacio-4);
+}
+
+.publico .marca-logo {
+  max-height: 3.25rem;
+  max-width: 14rem;
+}
+
+.publico .contenedor {
+  width: 100%;
+  max-width: 34rem;
+  padding: var(--espacio-5) var(--espacio-4) var(--espacio-4);
+}
+
+.publico .hoja {
+  padding: var(--espacio-5);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+  box-shadow: 0 1px 3px rgb(31 58 86 / 8%);
+}
+
+.publico .hoja > :first-child {
+  margin-top: 0;
+}
+
+.publico .hoja > :last-child {
+  margin-bottom: 0;
+}
+
+.publico h2 {
+  margin: var(--espacio-6) 0 var(--espacio-3);
+  font-size: 1.25rem;
+}
+
+.publico .entrada {
+  color: var(--color-texto-suave);
+}
+
+/* "How it works": numbered steps with a round number on the left. */
+.pasos {
+  display: grid;
+  gap: var(--espacio-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pasos li {
+  display: flex;
+  gap: var(--espacio-3);
+  align-items: flex-start;
+}
+
+.pasos p {
+  margin: var(--espacio-1) 0 0;
+  color: var(--color-texto-suave);
+  font-size: 0.95em;
+}
+
+.paso-numero {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--color-principal);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.pie {
+  margin-top: auto;
+  padding: var(--espacio-4);
+  color: var(--color-texto-suave);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.pie p {
+  max-width: 34rem;
+  margin: 0 auto;
 }
 
 /* 8. Staff panel: compact, made for working fast ---------------------------- */
@@ -1213,4 +1312,54 @@ tr.fila-enlace:hover .enlace-fila {
    inside its box instead of pushing the heading buttons off screen. */
 .panel .rejilla-inicio > * {
   min-width: 0;
+}
+
+/* Panel, round 2 of task 1B.2 ---------------------------------------------- */
+
+/* A data card (<dl class="datos tarjeta">) keeps the card's space below it;
+   ".panel .datos" alone would set it to 0 and glue it to the next block. */
+.panel .datos.tarjeta {
+  margin-bottom: var(--espacio-5);
+}
+
+/* Values line up in one column: the labels list loses the indent of
+   ordinary lists, and each value is centered on its label's line. */
+.datos .etiquetas {
+  padding: 0;
+}
+
+.panel .datos {
+  align-items: center;
+}
+
+/* Fields fill their card: the validation form and the edit forms share
+   the same width for every input. */
+.panel input[type="text"],
+.panel input[type="tel"],
+.panel input[type="number"],
+.panel input[type="date"],
+.panel input[type="month"],
+.panel input[type="email"],
+.panel select,
+.panel textarea {
+  max-width: none;
+}
+
+/* Edit and create pages: the title, the back button and the card form one
+   centered column instead of sitting on the left of a wide screen. */
+.panel .pagina-formulario {
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.panel .pagina-formulario .formulario {
+  max-width: none;
+}
+
+/* Red buttons (remove, reject, deactivate): always the same size and
+   always at the right end of their line, away from the other actions. */
+.panel .acciones > .boton-peligro,
+.panel .acciones > form:has(> .boton-peligro),
+.panel form.acciones > .boton-peligro {
+  margin-left: auto;
 }
