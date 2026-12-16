@@ -37,7 +37,7 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
   Nota: desde 1.7 el formulario de validación (`ValidarComprobanteForm`) se muestra prellenado pero no se envía: el botón "Validar" está desactivado. Se activa cuando validar ya pueda guardar los montos, consumir el folio y generar el recibo (1.8 a 1.11), para que nunca haya comprobantes validados sin recibo.
 - [x] 1.9 Contador de folios por administradora, seguro ante validaciones simultáneas (R1–R3).
   Criterio: CA12, CA13, CA24.
-- [ ] 1.10 Total en letra con el formato "<MONTO> PESOS <centavos>/100 M.N." (R7).
+- [x] 1.10 Total en letra con el formato "<MONTO> PESOS <centavos>/100 M.N." (R7).
   Criterio: CA14, CA15.
 - [ ] 1.11 Generar el recibo en PDF idéntico al actual al validar, con datos del condómino copiados al emitir; un recibo separado por cuota extraordinaria en ese modo (H3).
   Criterio: CA16, CA17, CA18.

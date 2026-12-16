@@ -94,7 +94,16 @@
     mostrar("extraordinaria_sumada", sumada);
     mostrar("moratorio", moratorio);
     mostrar("moratorio_propuesto", propuesto);
-    mostrar("total", mantenimiento + sumada + moratorio);
+    var total = mantenimiento + sumada + moratorio;
+    mostrar("total", total);
+
+    // The total in words (R7) is written only by the server
+    // (app/cobranza/letra.py): if the total changed since the page was
+    // computed, hide the old text and ask for "Calcular".
+    var letra = form.querySelector('[data-desglose="total_letra"]');
+    var vigente = aCentavos(letra.dataset.total) === total;
+    letra.hidden = !vigente;
+    form.querySelector('[data-desglose="total_letra_pendiente"]').hidden = vigente;
   }
 
   form.addEventListener("input", recalcular);

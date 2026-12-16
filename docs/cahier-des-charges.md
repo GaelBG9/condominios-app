@@ -169,7 +169,7 @@ Fuente única de verdad: la cuota vigente vive solo en CuotaUnidad; las opciones
 
 ### 7.2 Montos y recibo
 - R6. El total es la suma de mantenimiento + cuota extraordinaria (si va sumada) + moratorio.
-- R7. El total en letra lo genera el sistema con el formato "<MONTO EN LETRA> PESOS <centavos>/100 M.N.".
+- R7. El total en letra lo genera el sistema con el formato "<MONTO EN LETRA> PESOS <centavos>/100 M.N.", en mayúsculas y con acentos (VEINTIDÓS, MILLÓN). Se usan las formas cortas delante del sustantivo: "UN PESO", "VEINTIÚN PESOS", "CIENTO UN MIL", y "UN MILLÓN DE PESOS" en millones exactos.
 - R8. El recibo reproduce el formato actual: logo, fecha, folio, importe, condómino, condominio, depto., mantenimiento, mes, cuota extraordinaria, penalidad moratoria, total en letra, firma y marca "PAGADO". **Decidido.**
 - R9. Las cuotas las cambia el personal de administración cuando lo decide la asamblea del condominio. **Decidido.**
 
@@ -270,7 +270,7 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
   - `cobranza`: comprobantes, recibos, folios, PDF
   - `comunicacion`: WhatsApp (botón en el MVP, API después)
   - Módulos futuros posibles: reservas, mantenimiento, asambleas, contabilidad, portal del condómino.
-- **Librerías previstas**: WeasyPrint (HTML → PDF), num2words (total en letra), una cola de tareas ligera (Django-Q2 o Huey) cuando llegue el envío automático.
+- **Librerías previstas**: WeasyPrint (HTML → PDF), una cola de tareas ligera (Django-Q2 o Huey) cuando llegue el envío automático.
 
 ## 10. Decisiones y su porqué
 
