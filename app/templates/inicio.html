@@ -1,6 +1,25 @@
 {% extends "base_publico.html" %}
 {% block contenido %}
-  <h1>Comprobantes de pago</h1>
-  <p>Aquí puedes subir el comprobante de pago de tu departamento.</p>
+  <h1>Sube tu comprobante de pago</h1>
+  <p class="entrada">Pagaste tu mantenimiento por transferencia o depósito: envíanos aquí la foto o el PDF y recibe tu recibo por WhatsApp.</p>
   <a class="boton boton-principal" href="{% url 'comprobantes:elegir_condominio' %}">Subir mi comprobante</a>
+
+  <h2>Cómo funciona</h2>
+  <ol class="pasos">
+    <li>
+      <span class="paso-numero" aria-hidden="true">1</span>
+      <div><strong>Elige tu condominio y tu departamento.</strong>
+      <p>Si la administración te mandó tu enlace personal, ábrelo y te ahorras este paso.</p></div>
+    </li>
+    <li>
+      <span class="paso-numero" aria-hidden="true">2</span>
+      <div><strong>Sube la foto o el PDF del comprobante.</strong>
+      <p>Sirven una captura de pantalla de tu banco, una foto del ticket o el PDF.</p></div>
+    </li>
+    <li>
+      <span class="paso-numero" aria-hidden="true">3</span>
+      <div><strong>Recibe tu recibo por WhatsApp.</strong>
+      <p>La administración revisa el pago y te envía el recibo oficial.</p></div>
+    </li>
+  </ol>
 {% endblock %}

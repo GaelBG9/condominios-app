@@ -1,10 +1,12 @@
-{% load static %}<!DOCTYPE html>
+{% load static estaticos %}<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}Panel{% endblock %} · Administración</title>
-  <link rel="stylesheet" href="{% static 'css/sitio.css' %}">
+  <link rel="stylesheet" href="{% static_v 'css/sitio.css' %}">
+  {# Clickable rows, user menu and copy buttons (task 1B.2). #}
+  <script src="{% static_v 'js/panel.js' %}" defer></script>
 </head>
 <body class="panel">
   <header class="cabecera">
@@ -18,13 +20,20 @@
             <a href="{% url 'condominios:lista' %}"{% if ruta.namespace == "condominios" %} aria-current="page"{% endif %}>Condominios</a>
           </nav>
         {% endwith %}
-        <div class="usuario">
-          <span>{{ user.get_full_name|default:user.username }}</span>
-          <form class="en-linea" method="post" action="{% url 'logout' %}">
-            {% csrf_token %}
-            <button class="boton-cabecera" type="submit">Cerrar sesión</button>
-          </form>
-        </div>
+        {# A discreet menu: <details> opens and closes without JavaScript and with the keyboard. #}
+        <details class="menu-usuario">
+          <summary aria-label="Menú de {{ user.get_full_name|default:user.username }}">
+            <span class="menu-usuario-inicial" aria-hidden="true">{{ user.get_full_name|default:user.username|first|upper }}</span>
+            <span class="menu-usuario-nombre">{{ user.get_full_name|default:user.username }}</span>
+          </summary>
+          <div class="menu-usuario-panel">
+            <p class="menu-usuario-quien">Sesión de <strong>{{ user.get_full_name|default:user.username }}</strong></p>
+            <form method="post" action="{% url 'logout' %}">
+              {% csrf_token %}
+              <button class="boton-ancho" type="submit">Cerrar sesión</button>
+            </form>
+          </div>
+        </details>
       {% else %}
         <span class="marca-nombre">Panel de administración</span>
       {% endif %}

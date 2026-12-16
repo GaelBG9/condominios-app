@@ -181,3 +181,31 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 **Alternativas**: marcar las opciones a mano en el panel, condominio por condominio; una migración de datos; poner $400 fijos en Diagonal San Antonio.
 
 **Por qué**: con un comando, el criterio "coincide con la tabla 7.3" lo comprueba un test y se repite igual en producción (tarea 2.5) sin rellenar 13 formularios. Una migración correría también en las bases de los tests y de otras administradoras, y la tabla es la configuración de un solo cliente. Cobrar un moratorio que no está confirmado sería peor que dejarlo en 0 con el monto editable. Las cuotas extraordinarias necesitan datos que aún faltan (el monto de Tecamachalco) y el panel ya permite darlas de alta.
+
+## 2026-12-16 — Rediseño de la base del panel: rejilla de espacios, filas clicables y "unidad"
+
+**Decisión**: el panel usa una rejilla de espacios (variables `--espacio-1` a `--espacio-6` en `sitio.css`) y todas sus reglas empiezan por `.panel`, así que las páginas públicas no cambian. La cabecera es más alta; el usuario y "Cerrar sesión" van en un menú `<details>` (se abre con teclado y sin JavaScript). En el panel no hay enlaces de texto sueltos: cada enlace es un botón (`boton`), una pestaña (`pestana`, por ejemplo "Activos / Dados de baja"), el enlace de una fila (`enlace-fila`) o la imagen del comprobante; un test lo comprueba en las plantillas. En las tablas, la primera celda lleva un enlace real (teclado, lectores de pantalla, abrir en otra pestaña) y un JavaScript propio pequeño (`app/static/js/panel.js`) hace clicable el resto de la fila. Las opciones de pago del condominio se muestran como etiquetas (solo las aceptadas, más "Mensual", que siempre se acepta). En el panel se dice "unidad"; las páginas públicas, el mensaje de WhatsApp y el PDF siguen diciendo "Depto" (R18 y R8).
+
+**Alternativas**: un enlace que cubre la fila solo con CSS (`::after` en posición absoluta), que no funciona bien en filas de tabla en todos los navegadores; una librería CSS; un menú de usuario hecho con JavaScript.
+
+**Por qué**: sin dependencias nuevas, y todo sigue funcionando sin JavaScript (el enlace de la primera celda). Una sola rejilla evita márgenes distintos en cada pantalla. "Unidad" es la palabra del modelo y del cahier, y abarca oficinas, PH o locales; en las páginas públicas y en el recibo "Depto" es lo que los condóminos conocen.
+
+## 2026-12-16 — Rediseño del panel, segunda vuelta: caché de estilos, condómino al crear la unidad y botones rojos
+
+**Decisión**:
+- **Caché**: las plantillas enlazan el CSS y el JS con `{% static_v %}` (`app/administradoras/templatetags/estaticos.py`), que añade `?v=<fecha del archivo>`. Tras la primera vuelta, el navegador del autor seguía usando el `sitio.css` viejo con el HTML nuevo.
+- **Unidad nueva**: el formulario pide también el nombre y el WhatsApp del condómino (opcionales). La unidad y su Condómino se guardan juntos, en una transacción, con el condómino vigente desde hoy.
+- **Ficha de la unidad**: muestra el condómino actual en una tarjeta con "Editar condómino" y "Cambio de dueño". Los anteriores quedan como historial. Ya no hay un botón "Nuevo condómino".
+- **Botones rojos** (dar de baja, desactivar, regenerar, rechazar): todos del mismo tamaño y siempre al final de su línea, a la derecha.
+- **Formularios del panel**: las etiquetas van sin ":", y las páginas de alta o edición forman una columna centrada.
+- **Páginas públicas**: misma cabecera alta que el panel, el contenido en una tarjeta blanca y un pie de página que dice quién ve el comprobante. El inicio explica los tres pasos.
+- **Inicio del panel** (tarea 1B.3, hecha en esta misma rama): contadores, los comprobantes por validar más antiguos con el nombre del condómino, y los condominios con sus pendientes.
+
+**Alternativas**:
+- Para la caché: `ManifestStaticFilesStorage`, que exige `collectstatic` incluso en desarrollo.
+- Para el condómino: dejar el botón "Nuevo condómino" en la ficha de la unidad.
+
+**Por qué**:
+- Con la fecha del archivo en la URL, cada cambio llega al navegador sin pedir Ctrl+F5 y sin un paso más al desarrollar.
+- Registrar la unidad y su condómino de una vez es como trabaja la administración. El cambio de dueño se conserva porque la venta de una unidad debe dejar el historial que usan los recibos ya emitidos (CA18).
+- Un solo lugar y un solo tamaño para las acciones destructivas evita pulsarlas por error.

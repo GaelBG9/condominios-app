@@ -1,4 +1,4 @@
-{% load static %}<!DOCTYPE html>
+{% load static estaticos %}<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -6,7 +6,7 @@
   {# Private links: search engines must not list them. #}
   <meta name="robots" content="noindex, nofollow">
   <title>{% block titulo %}Comprobantes de pago{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'css/sitio.css' %}">
+  <link rel="stylesheet" href="{% static_v 'css/sitio.css' %}">
 </head>
 <body class="publico">
   <header class="cabecera">
@@ -16,12 +16,18 @@
     </div>
   </header>
   <main class="contenedor">
+    <div class="hoja">
     {% if messages %}
       <ul class="mensajes" role="status">
         {% for mensaje in messages %}<li class="{{ mensaje.tags }}">{{ mensaje }}</li>{% endfor %}
       </ul>
     {% endif %}
     {% block contenido %}{% endblock %}
+    </div>
   </main>
+  {# Reassures the owner: who sees the file and where it goes (R18, R20). #}
+  <footer class="pie">
+    <p>🔒 Conexión privada. Tu comprobante solo lo ve la administración de tu condominio.</p>
+  </footer>
 </body>
 </html>

@@ -3,46 +3,78 @@
 {% block titulo %}{{ unidad }}{% endblock %}
 
 {% block contenido %}
-  <p class="volver"><a href="{{ unidad.condominio.get_absolute_url }}">← {{ unidad.condominio.nombre }}</a></p>
-  <h1>Unidad {{ unidad.identificador }}</h1>
+  <nav class="volver" aria-label="Volver"><a class="boton boton-volver" href="{{ unidad.condominio.get_absolute_url }}">← {{ unidad.condominio.nombre }}</a></nav>
+  <div class="encabezado-pagina">
+    <h1>Unidad {{ unidad.identificador }}</h1>
+    <div class="acciones">
+      <a class="boton" href="{% url 'condominios:unidad_editar' unidad.pk %}">Editar unidad</a>
+    </div>
+  </div>
   {% if not unidad.activa %}<p class="alerta" role="alert">Unidad dada de baja.</p>{% endif %}
 
-  <p><a class="boton" href="{% url 'condominios:unidad_editar' unidad.pk %}">Editar unidad</a></p>
+  <h2>Condómino</h2>
+  {% if condomino_actual %}
+    <div class="tarjeta">
+      <dl class="datos">
+        <dt>Nombre</dt>
+        <dd>{{ condomino_actual.nombre }}</dd>
+        <dt>WhatsApp</dt>
+        <dd>{{ condomino_actual.telefono_whatsapp|default:"Sin teléfono: regístralo para enviarle sus recibos." }}</dd>
+        <dt>Desde</dt>
+        <dd>{{ condomino_actual.fecha_inicio|date:"d/m/Y" }}</dd>
+      </dl>
+      <div class="acciones">
+        <a class="boton" href="{% url 'condominios:condomino_editar' condomino_actual.pk %}">Editar condómino</a>
+        {# A sale: the new owner starts a new period, the old one stays in the history (CA18). #}
+        <a class="boton" href="{% url 'condominios:condomino_crear' unidad.pk %}">Cambio de dueño</a>
+      </div>
+    </div>
+  {% else %}
+    <div class="tarjeta vacio">
+      <p>Esta unidad no tiene condómino registrado hoy.</p>
+      <div class="acciones">
+        <a class="boton boton-principal" href="{% url 'condominios:condomino_crear' unidad.pk %}">Registrar condómino</a>
+      </div>
+    </div>
+  {% endif %}
 
-  <h2>Condóminos</h2>
-  <p><a class="boton" href="{% url 'condominios:condomino_crear' unidad.pk %}">Nuevo condómino</a></p>
-  {% if condominos %}
+  {% if condominos_anteriores %}
+    <h3>Condóminos anteriores</h3>
     <div class="tabla-contenedor">
     <table>
       <thead>
-        <tr><th>Nombre</th><th>WhatsApp</th><th>Desde</th><th>Hasta</th><th></th></tr>
+        <tr><th>Nombre</th><th>WhatsApp</th><th>Desde</th><th>Hasta</th><th><span class="solo-lector">Editar</span></th></tr>
       </thead>
       <tbody>
-        {% for condomino in condominos %}
-          <tr>
-            <td>{{ condomino.nombre }}</td>
+        {% for condomino in condominos_anteriores %}
+          <tr class="fila-enlace">
+            <td><a class="enlace-fila" href="{% url 'condominios:condomino_editar' condomino.pk %}">{{ condomino.nombre }}</a></td>
             <td>{{ condomino.telefono_whatsapp|default:"—" }}</td>
             <td>{{ condomino.fecha_inicio|date:"d/m/Y" }}</td>
-            <td>{{ condomino.fecha_fin|date:"d/m/Y"|default:"actual" }}</td>
-            <td><a href="{% url 'condominios:condomino_editar' condomino.pk %}">Editar</a></td>
+            <td>{{ condomino.fecha_fin|date:"d/m/Y"|default:"—" }}</td>
+            <td class="celda-abrir" aria-hidden="true">›</td>
           </tr>
         {% endfor %}
       </tbody>
     </table>
     </div>
-  {% else %}
-    <p>Sin condóminos registrados.</p>
   {% endif %}
 
-  <h2>Cuota de mantenimiento</h2>
-  {% if cuota_vigente %}
-    <p>Vigente hoy: <strong>${{ cuota_vigente.monto }}</strong>
-       desde el {{ cuota_vigente.vigente_desde|date:"d/m/Y" }}.</p>
-  {% else %}
-    <p>Sin cuota vigente hoy.</p>
-  {% endif %}
-  <p><a class="boton" href="{% url 'condominios:cuota_crear' unidad.pk %}">Nueva cuota</a></p>
-  <p class="ayuda">Las cuotas no se editan: un cambio se registra como una cuota nueva con su fecha.</p>
+  <div class="encabezado-bloque">
+    <h2>Cuota de mantenimiento</h2>
+    <div class="acciones">
+      <a class="boton" href="{% url 'condominios:cuota_crear' unidad.pk %}">Nueva cuota</a>
+    </div>
+  </div>
+  <div class="tarjeta">
+    {% if cuota_vigente %}
+      <p>Vigente hoy: <strong>${{ cuota_vigente.monto }}</strong>
+         desde el {{ cuota_vigente.vigente_desde|date:"d/m/Y" }}.</p>
+    {% else %}
+      <p>Sin cuota vigente hoy.</p>
+    {% endif %}
+    <p class="ayuda">Las cuotas no se editan: un cambio se registra como una cuota nueva con su fecha.</p>
+  </div>
   {% if cuotas %}
     <div class="tabla-contenedor">
     <table>
@@ -57,15 +89,22 @@
   {% endif %}
 
   <h2>Enlace de subida de comprobantes</h2>
-  <p>Envíalo al condómino: con él sube su comprobante sin elegir nada.</p>
-  {% url 'comprobantes:subir' unidad.codigo_enlace as ruta_subida %}
-  <p><a href="{{ ruta_subida }}"><code>{{ request.scheme }}://{{ request.get_host }}{{ ruta_subida }}</code></a></p>
-  {% if not unidad.activa or not unidad.condominio.activo %}
-    <p class="alerta"><strong>No funciona mientras la unidad o el condominio estén dados de baja.</strong></p>
-  {% endif %}
-  <form method="post" action="{% url 'condominios:unidad_regenerar_codigo' unidad.pk %}"
-        onsubmit="return confirm('¿Regenerar el código? El enlace anterior dejará de funcionar.');">
-    {% csrf_token %}
-    <button class="boton-peligro" type="submit">Regenerar código</button>
-  </form>
+  <div class="tarjeta">
+    <p>Envíalo al condómino: con él sube su comprobante sin elegir nada.</p>
+    {% url 'comprobantes:subir' unidad.codigo_enlace as ruta_subida %}
+    <label class="solo-lector" for="enlace-subida">Enlace de subida</label>
+    <div class="copiable">
+      <input class="enlace-copiable" id="enlace-subida" type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}{{ ruta_subida }}" onclick="this.select()">
+      <button class="boton-chico" type="button" data-copiar="enlace-subida">Copiar</button>
+      <a class="boton boton-chico" href="{{ ruta_subida }}" target="_blank" rel="noopener">Abrir</a>
+    </div>
+    {% if not unidad.activa or not unidad.condominio.activo %}
+      <p class="alerta"><strong>No funciona mientras la unidad o el condominio estén dados de baja.</strong></p>
+    {% endif %}
+    <form class="acciones" method="post" action="{% url 'condominios:unidad_regenerar_codigo' unidad.pk %}"
+          onsubmit="return confirm('¿Regenerar el código? El enlace anterior dejará de funcionar.');">
+      {% csrf_token %}
+      <button class="boton-peligro" type="submit">Regenerar código</button>
+    </form>
+  </div>
 {% endblock %}

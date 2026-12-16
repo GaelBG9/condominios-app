@@ -1,13 +1,15 @@
 {% extends "base_panel.html" %}
-{% load l10n static %}
+{% load l10n static estaticos %}
 
 {% block titulo %}Comprobante {{ comprobante.pk }}{% endblock %}
 
 {% block contenido %}
-  <p class="volver"><a href="{% url 'validacion:cola' %}">← Comprobantes pendientes</a></p>
-  <h1>{{ comprobante.unidad.condominio.nombre }} – Depto {{ comprobante.unidad.identificador }}</h1>
+  <nav class="volver" aria-label="Volver"><a class="boton boton-volver" href="{% url 'validacion:cola' %}">← Comprobantes pendientes</a></nav>
+  <div class="encabezado-pagina">
+    <h1>{{ comprobante.unidad.condominio.nombre }} – Unidad {{ comprobante.unidad.identificador }}</h1>
+  </div>
 
-  <dl class="datos">
+  <dl class="datos tarjeta">
     <dt>Estado</dt>
     <dd>{{ comprobante.get_estado_display }}</dd>
     {% if comprobante.estado == "rechazado" %}
@@ -36,8 +38,9 @@
       <ul>
         {% for anterior in duplicados %}
           <li>
-            <a href="{% url 'validacion:detalle' anterior.pk %}">{{ anterior.unidad.condominio.nombre }} – {{ anterior.unidad.identificador }}, {{ anterior.fecha_subida|date:"d/m/Y H:i" }}</a>:
+            {{ anterior.unidad.condominio.nombre }} – {{ anterior.unidad.identificador }}, {{ anterior.fecha_subida|date:"d/m/Y H:i" }}:
             {{ anterior.get_estado_display|lower }}{% if anterior.estado == "rechazado" %} ({{ anterior.motivo_rechazo }}){% endif %}
+            <a class="boton boton-chico" href="{% url 'validacion:detalle' anterior.pk %}">Ver comprobante</a>
           </li>
         {% endfor %}
       </ul>
@@ -49,43 +52,49 @@
       <h2>Comprobante</h2>
       {% url 'validacion:archivo' comprobante.pk as url_archivo %}
       {% if comprobante.es_imagen_visible %}
-        <p><a href="{{ url_archivo }}" target="_blank" rel="noopener">
+        <p><a class="enlace-imagen" href="{{ url_archivo }}" target="_blank" rel="noopener">
           <img src="{{ url_archivo }}" class="imagen-comprobante" alt="Comprobante de pago">
         </a></p>
       {% else %}
         <p><a class="boton" href="{{ url_archivo }}" target="_blank" rel="noopener">Abrir el comprobante</a></p>
       {% endif %}
     </section>
-    <div>
+    <div class="pila">
     {% if recibos %}
       <section class="tarjeta">
         <h2>Recibos emitidos</h2>
         <ul class="lista-simple">
           {% for recibo in recibos %}
             <li>
-              <a href="{% url 'validacion:recibo_pdf' recibo.pk %}" target="_blank" rel="noopener">Folio {{ recibo.folio }}</a>:
-              {{ recibo.get_tipo_display|lower }}, {{ recibo.mes_texto }}, total ${{ recibo.total|unlocalize }}
-              <br><label>Enlace para el condómino:
-                <input class="enlace-copiable" type="text" readonly value="{{ recibo.enlace_publico }}" onclick="this.select()">
-              </label>
-              <br>
+              <p><strong>Folio {{ recibo.folio }}</strong>:
+              {{ recibo.get_tipo_display|lower }}, {{ recibo.mes_texto }}, total ${{ recibo.total|unlocalize }}</p>
+              <label for="enlace-recibo-{{ recibo.pk }}">Enlace para el condómino</label>
+              <div class="copiable">
+                <input class="enlace-copiable" id="enlace-recibo-{{ recibo.pk }}" type="text" readonly value="{{ recibo.enlace_publico }}" onclick="this.select()">
+                <button class="boton-chico" type="button" data-copiar="enlace-recibo-{{ recibo.pk }}">Copiar</button>
+              </div>
+              <div class="acciones">
+                <a class="boton" href="{% url 'validacion:recibo_pdf' recibo.pk %}" target="_blank" rel="noopener">Ver PDF</a>
               {% if recibo.condomino.telefono_whatsapp %}
                 {# New tab: the panel stays open; it reloads to show the send. #}
                 <form class="en-linea" method="post" action="{% url 'validacion:recibo_whatsapp' recibo.pk %}" target="_blank"
                       onsubmit="setTimeout(function () { location.reload(); }, 1500)">
                   {% csrf_token %}
                   <button class="boton-principal" type="submit">{% if recibo.ultimo_envio %}Reenviar{% else %}Enviar{% endif %} por WhatsApp</button>
-                  al {{ recibo.condomino.telefono_whatsapp }}
                 </form>
+                <span>al {{ recibo.condomino.telefono_whatsapp }}</span>
+              </div>
               {% else %}
                 <button type="button" disabled>Enviar por WhatsApp</button>
-                <p class="alerta" role="alert">
+              </div>
+                <div class="alerta" role="alert">
                   {% if recibo.condomino %}
-                    Registra el teléfono de WhatsApp de <a href="{% url 'condominios:condomino_editar' recibo.condomino.pk %}">{{ recibo.condomino.nombre }}</a> para enviarlo.
+                    <p>Registra el teléfono de WhatsApp de {{ recibo.condomino.nombre }} para enviarlo.</p>
+                    <a class="boton boton-chico" href="{% url 'condominios:condomino_editar' recibo.condomino.pk %}">Editar condómino</a>
                   {% else %}
-                    La unidad no tenía condómino registrado al emitir el recibo: regístralo con su teléfono para enviarlo.
+                    <p>La unidad no tenía condómino registrado al emitir el recibo: regístralo con su teléfono para enviarlo.</p>
                   {% endif %}
-                </p>
+                </div>
               {% endif %}
               <p class="ayuda">Envío: {{ recibo.get_estado_envio_display|lower }}{% if recibo.ultimo_envio %}, por {{ recibo.ultimo_envio.enviado_por.get_full_name|default:recibo.ultimo_envio.enviado_por.username }} el {{ recibo.ultimo_envio.fecha|date:"d/m/Y H:i" }}{% endif %}</p>
             </li>
@@ -140,7 +149,7 @@
           <small>«Validar» toma el folio siguiente y genera el recibo en PDF; no se puede deshacer.</small>
         </form>
         {% endwith %}
-        <script src="{% static 'cobranza/montos.js' %}"></script>
+        <script src="{% static_v 'cobranza/montos.js' %}"></script>
       </section>
 
       <section class="tarjeta">
@@ -148,7 +157,9 @@
         <form method="post" action="{% url 'validacion:rechazar' comprobante.pk %}" novalidate>
           {% csrf_token %}
           {{ form_rechazo.as_p }}
-          <button class="boton-peligro" type="submit">Rechazar</button>
+          <div class="acciones">
+            <button class="boton-peligro" type="submit">Rechazar</button>
+          </div>
         </form>
       </section>
     {% endif %}

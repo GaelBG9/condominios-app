@@ -11,6 +11,7 @@ No login check here: LoginRequiredMiddleware already requires a session.
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -24,6 +25,7 @@ from app.condominios.forms import (
     CuotaExtraordinariaForm,
     CuotaUnidadForm,
     UnidadForm,
+    UnidadNuevaForm,
 )
 from app.condominios.models import (
     Condominio,
@@ -185,9 +187,27 @@ class CondominioReactivar(DatosDelUsuarioMixin, View):
 
 
 class UnidadCrear(DatosDelUsuarioMixin, FormularioMixin, CreateView):
-    """Adds a unit to an active condominio (a deactivated one gets 404)."""
+    """Adds a unit to an active condominio (a deactivated one gets 404).
 
-    form_class = UnidadForm
+    The same form takes the current owner (name and WhatsApp): the unit and
+    its Condomino are saved together, from today on, or not at all.
+    """
+
+    form_class = UnidadNuevaForm
+
+    def form_valid(self, form):
+        with transaction.atomic():
+            respuesta = super().form_valid(form)
+            nombre = form.cleaned_data["condomino_nombre"].strip()
+            if nombre:
+                Condomino.objects.create(
+                    unidad=self.object,
+                    nombre=nombre,
+                    telefono_whatsapp=form.cleaned_data["condomino_telefono"],
+                    fecha_inicio=timezone.localdate(),
+                )
+        return respuesta
+
     template_name = PLANTILLA_FORMULARIO
     success_message = "Unidad «%(identificador)s» creada."
 
@@ -235,9 +255,15 @@ class UnidadDetalle(DatosDelUsuarioMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         contexto = super().get_context_data(**kwargs)
-        contexto["condominos"] = self.object.condominos.all()
+        hoy = timezone.localdate()
+        actual = self.object.condomino_vigente(hoy)
+        contexto["condomino_actual"] = actual
+        # The owner is edited from the unit; the earlier ones stay as history.
+        contexto["condominos_anteriores"] = self.object.condominos.exclude(
+            pk=getattr(actual, "pk", None)
+        )
         contexto["cuotas"] = self.object.cuotas.all()
-        contexto["cuota_vigente"] = self.object.cuota_vigente(timezone.localdate())
+        contexto["cuota_vigente"] = self.object.cuota_vigente(hoy)
         return contexto
 
 

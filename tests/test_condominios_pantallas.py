@@ -711,3 +711,89 @@ def test_ca25_create_a_condominio_with_its_units_from_the_screens(
     assert unidad.condominos.get().nombre == "Persona De Prueba"
     assert unidad.cuota_vigente(date(2026, 3, 1)).monto == Decimal("2200.00")
     assert list(_lista(cliente_a)) == [condominio]
+
+
+# --- Owner written when creating the unit (round 2 of task 1B.2) -------------
+
+
+def test_create_unit_with_its_owner_in_one_step(cliente_a, condominio_a):
+    cliente_a.post(
+        reverse("condominios:unidad_crear", args=[condominio_a.pk]),
+        {
+            "identificador": "201",
+            "condomino_nombre": "Persona Nueva",
+            "condomino_telefono": "+52 55 1234-5678",
+        },
+    )
+
+    unidad = Unidad.objects.get(identificador="201")
+    condomino = unidad.condominos.get()
+    assert condomino.nombre == "Persona Nueva"
+    assert condomino.telefono_whatsapp == "525512345678"
+    assert condomino.fecha_inicio == timezone.localdate()
+    assert condomino.fecha_fin is None
+
+
+def test_create_unit_without_owner_leaves_it_empty(cliente_a, condominio_a):
+    cliente_a.post(
+        reverse("condominios:unidad_crear", args=[condominio_a.pk]),
+        {"identificador": "202", "condomino_nombre": "  "},
+    )
+
+    unidad = Unidad.objects.get(identificador="202")
+    assert not unidad.condominos.exists()
+    contenido = cliente_a.get(unidad.get_absolute_url()).content.decode()
+    assert "Registrar condómino" in contenido
+
+
+def test_phone_without_owner_name_is_refused(cliente_a, condominio_a):
+    response = cliente_a.post(
+        reverse("condominios:unidad_crear", args=[condominio_a.pk]),
+        {"identificador": "203", "condomino_telefono": "5512345678"},
+    )
+
+    assert response.status_code == 200
+    assert "Escribe el nombre de la persona" in response.content.decode()
+    assert not Unidad.objects.exists()
+
+
+def test_invalid_owner_phone_creates_neither_unit_nor_owner(cliente_a, condominio_a):
+    response = cliente_a.post(
+        reverse("condominios:unidad_crear", args=[condominio_a.pk]),
+        {
+            "identificador": "204",
+            "condomino_nombre": "Persona Nueva",
+            "condomino_telefono": "12-34",
+        },
+    )
+
+    assert response.status_code == 200
+    assert not Unidad.objects.exists()
+    assert not Condomino.objects.exists()
+
+
+def test_unit_page_shows_earlier_owners_as_history(cliente_a, unidad_a):
+    Condomino.objects.create(
+        unidad=unidad_a,
+        nombre="Dueña Anterior",
+        fecha_inicio=date(2020, 1, 1),
+        fecha_fin=date(2024, 12, 31),
+    )
+    Condomino.objects.create(
+        unidad=unidad_a, nombre="Dueño Actual", fecha_inicio=date(2025, 1, 1)
+    )
+
+    contenido = cliente_a.get(unidad_a.get_absolute_url()).content.decode()
+
+    assert "Condóminos anteriores" in contenido
+    assert contenido.index("Dueño Actual") < contenido.index("Dueña Anterior")
+    assert "Cambio de dueño" in contenido
+
+
+def test_panel_form_labels_have_no_colon(cliente_a, condominio_a):
+    contenido = cliente_a.get(
+        reverse("condominios:unidad_crear", args=[condominio_a.pk])
+    ).content.decode()
+
+    assert ">Identificador</label>" in contenido
+    assert ">Identificador:</label>" not in contenido

@@ -26,3 +26,12 @@ def test_unknown_page_responds_404(client):
 def test_the_four_project_apps_are_installed():
     for label in ("administradoras", "condominios", "cobranza", "comunicacion"):
         assert apps.is_installed(f"app.{label}")
+
+
+def test_home_page_explains_the_three_steps_and_privacy(client):
+    # Round 2 of 1B.2: the home must not look empty or untrustworthy.
+    contenido = client.get(reverse("inicio")).content.decode()
+
+    assert "Cómo funciona" in contenido
+    assert contenido.count('class="paso-numero"') == 3
+    assert "solo lo ve la administración" in contenido
