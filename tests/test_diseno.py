@@ -57,15 +57,16 @@ def test_both_bases_load_the_common_style_sheet(base):
     )
 
 
-def test_the_style_sheet_and_the_headings_font_are_published():
+def test_the_style_sheet_and_the_font_are_published():
     assert finders.find("css/sitio.css")
-    assert finders.find("fuentes/D-DINCondensed-Bold.ttf")
+    assert finders.find("fuentes/InterVariable.woff2")
+    assert finders.find("fuentes/Inter-LICENSE.txt")
 
 
 def test_the_style_sheet_points_to_the_published_font():
     hoja = Path(finders.find("css/sitio.css")).read_text(encoding="utf-8")
 
-    assert 'url("../fuentes/D-DINCondensed-Bold.ttf")' in hoja
+    assert 'url("../fuentes/InterVariable.woff2")' in hoja
 
 
 def test_the_style_sheet_never_shows_hidden_parts():

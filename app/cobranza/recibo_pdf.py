@@ -8,7 +8,7 @@ Two parts, so the layout can be tested without reading any PDF:
   (A5 landscape, 210 x 148 mm).
 - `generar_pdf(recibo)` draws that layout with fpdf2 and returns the bytes.
 
-The font is D-DIN Condensed (SIL Open Font License, files in `static/fuentes/`),
+The font is D-DIN Condensed (SIL Open Font License, files in `fuentes/`),
 a free font very close to the DIN Condensed of the Word template, which is
 commercial and cannot be published in this repository.
 """
@@ -19,7 +19,7 @@ from pathlib import Path
 
 from fpdf import FPDF
 
-FUENTES = Path(__file__).resolve().parent / "static" / "fuentes"
+FUENTES = Path(__file__).resolve().parent / "fuentes"
 FUENTE = "DDINCondensed"
 
 ANCHO_PAGINA = 210
