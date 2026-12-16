@@ -4,12 +4,14 @@ A Comprobante belongs to a Unidad and reaches its Administradora through it
 (Unidad -> Condominio -> Administradora), like the models of `condominios`.
 """
 
+import secrets
 import uuid
 from pathlib import PurePath
 
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
+from django.urls import reverse
 from django.utils import timezone
 
 from app.administradoras.models import Administradora, PerteneceAAdministradoraQuerySet
@@ -209,11 +211,21 @@ class ContadorFolios(models.Model):
 def ruta_recibo(instancia, nombre_original):
     """Where a receipt PDF is stored: a random name, never published.
 
-    The private download link of task 1.12 will use its own token; this
-    name only has to be unique and not reveal anything.
+    The owner's private link uses `codigo_descarga`, never this name; it
+    only has to be unique and not reveal anything.
     """
     fecha = timezone.localdate()
     return f"recibos/{fecha:%Y/%m}/{uuid.uuid4().hex}.pdf"
+
+
+def generar_codigo_descarga():
+    """The secret of a receipt's private link (R20): 43 random characters.
+
+    `secrets.token_urlsafe(32)` uses 32 random bytes (256 bits): guessing a
+    valid code is impossible in practice, and changing one character gives
+    a code that belongs to no receipt (CA21).
+    """
+    return secrets.token_urlsafe(32)
 
 
 class ReciboQuerySet(PerteneceAAdministradoraQuerySet):
@@ -298,6 +310,13 @@ class Recibo(models.Model):
     estado_envio = models.CharField(
         max_length=20, choices=EstadoEnvio.choices, default=EstadoEnvio.PENDIENTE
     )
+    codigo_descarga = models.CharField(
+        max_length=64,
+        unique=True,
+        default=generar_codigo_descarga,
+        editable=False,
+        help_text="Secreto del enlace privado del PDF para el condómino (R20).",
+    )
 
     objects = ReciboQuerySet.as_manager()
 
@@ -344,6 +363,14 @@ class Recibo(models.Model):
 
     def __str__(self):
         return f"Recibo {self.folio} – {self.nombre_condominio} {self.depto}"
+
+    def ruta_descarga(self):
+        """Path of the owner's private link to the PDF: /recibo/<codigo>/.
+
+        Not the id nor the file name: ids follow each other, so they could
+        be guessed. Build the full URL with `request.build_absolute_uri`.
+        """
+        return reverse("recibo_descarga", args=[self.codigo_descarga])
 
     @property
     def fecha_texto(self):
