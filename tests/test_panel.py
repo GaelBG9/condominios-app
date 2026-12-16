@@ -64,6 +64,7 @@ def test_only_the_expected_pages_are_public():
         "comprobantes:elegir_condominio",
         "comprobantes:subir_eligiendo",
         "comprobantes:recibido_eligiendo",
+        "recibo_descarga",
     }
 
 

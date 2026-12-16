@@ -42,12 +42,13 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
 - [x] 1.11 Generar el recibo en PDF idéntico al actual al validar, con datos del condómino copiados al emitir; un recibo separado por cuota extraordinaria en ese modo (H3).
   Criterio: CA16, CA17, CA18.
   Nota: desde 1.9 el folio se toma con `app.cobranza.folios.reservar_folio(administradora)`, que exige estar dentro de `transaction.atomic()`. Reservar el folio, crear el recibo y marcar el comprobante como validado deben ir en esa misma transacción, para que un fallo no deje folios perdidos ni recibos sin folio.
-- [ ] 1.12 Enlace privado y difícil de adivinar para descargar el PDF de un recibo (R20).
+- [x] 1.12 Enlace privado y difícil de adivinar para descargar el PDF de un recibo (R20).
   Criterio: CA21.
   Nota: desde 1.11 el PDF se guarda en `Recibo.pdf` (en `MEDIA_ROOT`, con nombre aleatorio) y el personal lo abre por `/panel/comprobantes/recibos/<id>/pdf/`, que exige sesión. El enlace del condómino necesita su propio código secreto en el recibo, no el id ni el nombre del archivo.
 - [ ] 1.13 Botón "Enviar por WhatsApp" que abre el chat del condómino con el mensaje escrito (enlace al PDF y enlace de subida) y marca el recibo como enviado (H4).
   Criterio: CA19, CA20, CA22.
   Nota: desde 1.11 `Recibo.estado_envio` existe y empieza en "pendiente"; faltan la fecha y el usuario del envío (CA22).
+  Nota: desde 1.12 el enlace al PDF es `request.build_absolute_uri(recibo.ruta_descarga())`, y la ficha del comprobante ya lo muestra para copiarlo.
 - [ ] 1.14 Importación inicial: comando que carga condominios, unidades, condóminos y cuotas desde el Excel actual, y fija el folio inicial (R2).
   Criterio: probado con un Excel de prueba con datos inventados (nunca con el real en los tests); el folio inicial queda en 14726 salvo confirmación distinta (pregunta 9 del cahier).
 - [ ] 1.14b Diseño gráfico del panel y de las páginas públicas: colores, tipografía, logo de la administradora y una hoja de estilos común (hoy los estilos públicos están dentro de `base_publico.html`). Prioridad al celular en las páginas públicas (público mayor) y a la rapidez en la cola de validación. El recibo PDF queda fuera: debe ser idéntico al actual (R8). Usar CSS propio o una librería ligera se decide en la tarea (una librería es una dependencia nueva: preguntar antes).
@@ -69,6 +70,8 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
 - [ ] 2.9 Página general con varias administradoras. Desde 1.5, `/subir/` lista los condominios activos de todas las administradoras. Basta mientras haya una sola empresa; si llega otra, separar la página por administradora (por ejemplo, una dirección propia para cada una).
 - [ ] 2.10 Responder la pregunta abierta 7 del cahier (pedir un dato extra en la página general para reducir errores al elegir el departamento) y aplicarla si se decide que sí.
 - [ ] 2.11 Regla de "varios meses" y "anual": decidir si el sistema calcula el mantenimiento como cuota × número de meses (y el moratorio sobre ese total) y cómo se escribe el periodo en el recibo. Desde 1.8 el campo "número de meses" solo se muestra; el personal escribe a mano el mantenimiento total. Es una regla de negocio nueva: añadirla al cahier al decidirla. Desde 1.11 el recibo guarda los meses como lista (N meses seguidos desde el mes elegido; "anual" = 12 meses) y los escribe "Octubre a Diciembre de 2026": confirmar ese texto con el cliente.
+
+- [ ] 2.12 Regenerar el código del enlace privado de un recibo si se filtra. Desde 1.12 el enlace `/recibo/<código>/` no caduca nunca (decisión de 1.12); si un condómino lo comparte por error, hoy no hay forma de invalidarlo. Al regenerarlo habría que reenviar el recibo.
 
 ## Fase 3 — v3 (se detallará más adelante)
 

@@ -6,11 +6,15 @@ These pages need no login (`login_not_required`). They show at most
 Entry A: the direct link of a unit (/subir/<codigo>/).
 Entry B: the general page, where the owner chooses the condominio and then
 the unit (/subir/, then /subir/condominio/<id>/).
+
+The owner's private link to a receipt PDF (/recibo/<codigo>/, R20) is
+public too: the secret code in the URL is the only key.
 """
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.db.models import Exists, OuterRef
+from django.http import FileResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.decorators import method_decorator
@@ -18,7 +22,7 @@ from django.views import View
 
 from app.cobranza.archivos import huella_de
 from app.cobranza.forms import SubirComprobanteEligiendoUnidadForm, SubirComprobanteForm
-from app.cobranza.models import Comprobante
+from app.cobranza.models import Comprobante, Recibo
 from app.condominios.models import Condominio, Unidad
 
 # Session key that remembers the unit of the last upload by entry B, so the
@@ -202,3 +206,40 @@ def recibido_eligiendo(request, pk):
             "url_otro": reverse("comprobantes:subir_eligiendo", args=[condominio.pk]),
         },
     )
+
+
+def recibo_no_encontrado(request):
+    return render(request, "cobranza/recibo_no_encontrado.html", status=404)
+
+
+@login_not_required
+def descargar_recibo(request, codigo):
+    """The PDF of a receipt, for whoever has its private link (R20, CA21).
+
+    The receipt is found only by its exact secret code: a code with one
+    character changed matches no receipt and gets the same neutral 404 page
+    as a missing file, so nothing tells whether a receipt exists. The link
+    never expires and keeps working if the condominio is deactivated: the
+    receipt is the owner's proof of payment (decision of task 1.12).
+    """
+    recibo = Recibo.objects.filter(codigo_descarga=codigo).only("pdf", "folio").first()
+    if recibo is None:
+        return recibo_no_encontrado(request)
+    try:
+        abierto = recibo.pdf.open("rb")
+    except FileNotFoundError:
+        return recibo_no_encontrado(request)
+
+    respuesta = FileResponse(
+        abierto, content_type="application/pdf", filename=f"recibo-{recibo.folio}.pdf"
+    )
+    # Open it in the browser instead of forcing a download (phones).
+    respuesta["Content-Disposition"] = respuesta["Content-Disposition"].replace(
+        "attachment", "inline"
+    )
+    # Personal data: no shared cache may keep a copy, search engines must
+    # not list it, and the link must not leak to other sites as a referrer.
+    respuesta["Cache-Control"] = "private, no-store"
+    respuesta["X-Robots-Tag"] = "noindex, nofollow"
+    respuesta["Referrer-Policy"] = "no-referrer"
+    return respuesta
