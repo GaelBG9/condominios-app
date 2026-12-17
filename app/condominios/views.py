@@ -142,6 +142,27 @@ class CondominioEditar(DatosDelUsuarioMixin, FormularioMixin, UpdateView):
         return self.object.get_absolute_url()
 
 
+def resumen_de_cuotas(unidades, fecha):
+    """The maintenance fees in force on `fecha`, grouped by amount.
+
+    The fee is per unit (R14), but most condominios charge the same to all
+    of them: the condominio page shows "$1500.00 · 12 unidades" instead of
+    one line per unit. Units without a fee come last (monto None). Units
+    that were deactivated are left out.
+    """
+    grupos = {}
+    for unidad in unidades:
+        if not unidad.activa:
+            continue
+        cuota = unidad.cuota_vigente(fecha)
+        monto = cuota.monto if cuota else None
+        grupos.setdefault(monto, []).append(unidad.identificador)
+    return [
+        {"monto": monto, "unidades": grupos[monto]}
+        for monto in sorted(grupos, key=lambda m: (m is None, m or 0))
+    ]
+
+
 class CondominioDetalle(DatosDelUsuarioMixin, DetailView):
     template_name = "condominios/condominio_detalle.html"
     context_object_name = "condominio"
@@ -151,9 +172,11 @@ class CondominioDetalle(DatosDelUsuarioMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         contexto = super().get_context_data(**kwargs)
-        contexto["unidades"] = self.object.unidades.order_by("identificador")
+        unidades = list(self.object.unidades.order_by("identificador"))
+        contexto["unidades"] = unidades
         hoy = timezone.localdate()
         contexto["hoy"] = hoy
+        contexto["cuotas_de_mantenimiento"] = resumen_de_cuotas(unidades, hoy)
         contexto["cuotas_extraordinarias"] = [
             {
                 "cuota": cuota,
@@ -373,7 +396,7 @@ class CuotaVariasUnidades(DatosDelUsuarioMixin, FormularioMixin, FormView):
 
     @property
     def titulo(self):
-        return f"Misma cuota para varias unidades de {self.condominio}"
+        return f"Nueva cuota de mantenimiento de {self.condominio}"
 
     def form_valid(self, form):
         monto = form.cleaned_data["monto"]

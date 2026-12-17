@@ -234,7 +234,33 @@ def test_the_condominio_page_links_to_the_form(cliente_a, condominio, unidades):
     html = cliente_a.get(condominio.get_absolute_url()).content.decode()
 
     assert _url(condominio) in html
-    assert "Misma cuota para varias unidades" in html
+    assert "Nueva cuota de mantenimiento" in html
+
+
+def test_both_fee_buttons_are_in_the_fees_section(cliente_a, condominio, unidades):
+    html = cliente_a.get(condominio.get_absolute_url()).content.decode()
+
+    unidades_html, cuotas_html = html.split("Cuotas y cuotas extraordinarias")
+    assert _url(condominio) not in unidades_html
+    assert _url(condominio) in cuotas_html
+    assert "Nueva cuota extraordinaria" in cuotas_html
+
+
+def test_the_condominio_page_groups_the_fees_by_amount(cliente_a, condominio, unidades):
+    hoy = timezone.localdate()
+    for unidad in unidades[:2]:
+        CuotaUnidad.objects.create(
+            unidad=unidad, monto=Decimal(1500), vigente_desde=hoy
+        )
+    Unidad.objects.create(condominio=condominio, identificador="999", activa=False)
+
+    html = cliente_a.get(condominio.get_absolute_url()).content.decode()
+
+    assert "$1500.00" in html
+    assert "2 unidades: 101, 102" in html
+    assert "Sin cuota" in html
+    assert "1 unidad: 103" in html
+    assert "999" not in html.split("Cuota de mantenimiento")[1]
 
 
 def test_no_link_without_units(cliente_a, condominio):
