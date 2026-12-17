@@ -290,14 +290,14 @@ def test_detail_shows_the_image_through_the_protected_view(client, ana, unidad):
     assert f'<img src="{reverse("validacion:archivo", args=[comprobante.pk])}"' in html
 
 
-def test_detail_links_to_a_pdf_instead_of_an_image(client, ana, unidad):
+def test_detail_embeds_a_pdf_instead_of_an_image(client, ana, unidad):
     comprobante = subir(client, unidad, PDF, nombre="pago.pdf")
     client.force_login(ana)
 
     html = contenido(detalle(client, comprobante))
 
-    assert "<img" not in html
-    assert "Abrir el comprobante" in html
+    assert "imagen-comprobante" not in html
+    assert 'type="application/pdf"' in html
 
 
 def test_form_is_prefilled_with_owner_fee_and_month(client, ana, unidad):

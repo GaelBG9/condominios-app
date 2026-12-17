@@ -7,6 +7,7 @@
   <nav class="volver" aria-label="Volver"><a class="boton boton-volver" href="{% url 'validacion:cola' %}">← Comprobantes pendientes</a></nav>
   <div class="encabezado-pagina">
     <h1>{{ comprobante.unidad.condominio.nombre }} – Unidad {{ comprobante.unidad.identificador }}</h1>
+    <p class="condomino-comprobante">Condómino: <strong>{{ nombre_condomino|default:"sin condómino registrado" }}</strong></p>
   </div>
 
   <dl class="datos tarjeta">
@@ -49,13 +50,27 @@
     <section class="fija tarjeta">
       <h2>Comprobante</h2>
       {% url 'validacion:archivo' comprobante.pk as url_archivo %}
-      {% if comprobante.es_imagen_visible %}
-        <p><a class="enlace-imagen" href="{{ url_archivo }}" target="_blank" rel="noopener">
-          <img src="{{ url_archivo }}" class="imagen-comprobante" alt="Comprobante de pago">
-        </a></p>
+      {% with forma=comprobante.forma_de_ver %}
+      {% if forma == "imagen" %}
+        {# A click opens the image at full size in a new tab. #}
+        <a class="enlace-imagen" href="{{ url_archivo }}" target="_blank" rel="noopener" title="Ver a tamaño completo">
+          <img src="{{ url_archivo }}" class="imagen-comprobante" alt="Comprobante de pago de {{ nombre_condomino|default:'la unidad' }}">
+        </a>
+      {% elif forma == "pdf" %}
+        {# The text inside <object> only shows if the browser cannot display the PDF (some phones). #}
+        <object class="pdf-comprobante" data="{{ url_archivo }}" type="application/pdf" aria-label="Comprobante de pago en PDF">
+          <div class="aviso-archivo">
+            <p>Este navegador no muestra el PDF dentro de la página.</p>
+            <a class="boton" href="{{ url_archivo }}" target="_blank" rel="noopener">Ver el PDF en una pestaña nueva</a>
+          </div>
+        </object>
       {% else %}
-        <p><a class="boton" href="{{ url_archivo }}" target="_blank" rel="noopener">Abrir el comprobante</a></p>
+        <div class="aviso-archivo">
+          <p>Es una foto HEIC (de iPhone): la mayoría de los navegadores no la pueden mostrar dentro de la página.</p>
+          <a class="boton" href="{{ url_archivo }}" download>Descargar la foto</a>
+        </div>
       {% endif %}
+      {% endwith %}
     </section>
     <div class="pila">
     {% if recibos %}

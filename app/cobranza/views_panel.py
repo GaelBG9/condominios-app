@@ -17,6 +17,7 @@ from django.db.models import Exists, OuterRef
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
 from django.views.generic import ListView
 
@@ -68,6 +69,20 @@ def form_validar_de(comprobante, data=None):
     )
 
 
+def nombre_condomino_de(comprobante, recibos):
+    """The owner name shown at the top of the proof page (task 1B.5).
+
+    Once validated, the name printed on the receipt (the staff may have
+    corrected it); before, the owner of the unit on the upload date, the
+    same one that pre-fills the form. Empty if the unit had none.
+    """
+    if recibos:
+        return recibos[0].nombre_condomino
+    fecha = timezone.localdate(comprobante.fecha_subida)
+    condomino = comprobante.unidad.condomino_vigente(fecha)
+    return condomino.nombre if condomino else ""
+
+
 def render_detalle(
     request, comprobante, form_validar=None, form_rechazo=None, status=200
 ):
@@ -81,6 +96,7 @@ def render_detalle(
         recibo.ultimo_envio = recibo.envios.select_related("enviado_por").first()
     contexto = {
         "comprobante": comprobante,
+        "nombre_condomino": nombre_condomino_de(comprobante, recibos),
         "duplicados": comprobante.duplicados().order_by("-fecha_subida"),
         "recibos": recibos,
     }
@@ -104,8 +120,17 @@ def detalle(request, pk):
     return render_detalle(request, comprobante)
 
 
+# The detail page shows the file inside an <object> (PDF). Django answers
+# "X-Frame-Options: DENY" by default, which forbids that even on the same
+# site. SAMEORIGIN allows only pages of this same site to embed it: another
+# site still cannot frame it (clickjacking stays blocked).
+@xframe_options_sameorigin
 def archivo(request, pk):
-    """The proof file itself, only for the staff of its Administradora."""
+    """The proof file itself, only for the staff of its Administradora.
+
+    Sent "inline" so the browser shows it instead of downloading it; the
+    detail page embeds it (task 1B.5).
+    """
     comprobante = get_object_or_404(comprobantes_del_usuario(request.user), pk=pk)
     extension = PurePath(comprobante.archivo.name).suffix.lower()
     try:
