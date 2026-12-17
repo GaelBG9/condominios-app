@@ -120,6 +120,7 @@
         <h2>Validar</h2>
         {% if form_validar.sin_condomino %}<p class="alerta" role="alert">La unidad no tiene condómino registrado en esa fecha.</p>{% endif %}
         {% if form_validar.sin_cuota %}<p class="alerta" role="alert">La unidad no tiene cuota de mantenimiento en esa fecha.</p>{% endif %}
+        {% if form_validar.aviso_prellenado %}<p class="ayuda" data-prellenado>{{ form_validar.aviso_prellenado }} Puedes cambiar cualquier opción.</p>{% endif %}
         {% with condominio=comprobante.unidad.condominio %}
         <form method="post" action="{% url 'validacion:calcular' comprobante.pk %}" id="form-validar" novalidate
               data-moratorio-tipo="{{ condominio.moratorio_tipo }}"
