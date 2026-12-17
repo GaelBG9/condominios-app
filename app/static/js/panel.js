@@ -6,6 +6,9 @@
  *    first cell (a real <a>, so the keyboard and screen readers use it).
  * 2. User menu: closes when clicking elsewhere or pressing Escape.
  * 3. Copy buttons: a button with data-copiar="id" copies that field.
+ * 4. Check all / none: a button with data-marcar="todas" or "ninguna"
+ *    checks or unchecks every checkbox of its <fieldset> (task 1B.6).
+ *    Elements with data-solo-js stay hidden until this file runs.
  */
 (function () {
   "use strict";
@@ -80,5 +83,25 @@
       document.execCommand("copy");
       avisar();
     }
+  });
+
+  // 4. Check all / none ----------------------------------------------------
+  document.querySelectorAll("[data-solo-js]").forEach(function (elemento) {
+    elemento.hidden = false;
+  });
+
+  document.addEventListener("click", function (evento) {
+    var boton = evento.target.closest("button[data-marcar]");
+    if (!boton) {
+      return;
+    }
+    var grupo = boton.closest("fieldset");
+    if (!grupo) {
+      return;
+    }
+    var marcar = boton.dataset.marcar === "todas";
+    grupo.querySelectorAll('input[type="checkbox"]').forEach(function (casilla) {
+      casilla.checked = marcar;
+    });
   });
 })();

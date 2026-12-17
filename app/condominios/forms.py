@@ -189,13 +189,33 @@ class CondominoForm(SinDosPuntos, forms.ModelForm):
         return datos
 
 
-class CuotaUnidadForm(SinDosPuntos, forms.ModelForm):
-    monto = forms.DecimalField(
+def _campo_monto_cuota():
+    # Shared by the one-unit and the several-units fee forms, so both accept
+    # exactly the same amounts (more than zero, two decimals).
+    return forms.DecimalField(
         label="Monto mensual de mantenimiento",
         max_digits=10,
         decimal_places=2,
         min_value=Decimal("0.01"),
     )
+
+
+def unidades_con_cuota_ese_dia(unidades, fecha):
+    """Units of `unidades` that already have a fee starting on `fecha`.
+
+    Two fees of one unit cannot start the same day (database constraint):
+    both fee forms use this check to explain it next to the field.
+    """
+    return [
+        cuota.unidad
+        for cuota in CuotaUnidad.objects.filter(
+            unidad__in=unidades, vigente_desde=fecha
+        ).select_related("unidad")
+    ]
+
+
+class CuotaUnidadForm(SinDosPuntos, forms.ModelForm):
+    monto = _campo_monto_cuota()
 
     class Meta:
         model = CuotaUnidad
@@ -205,13 +225,70 @@ class CuotaUnidadForm(SinDosPuntos, forms.ModelForm):
 
     def clean_vigente_desde(self):
         fecha = self.cleaned_data["vigente_desde"]
-        if CuotaUnidad.objects.filter(
-            unidad_id=self.instance.unidad_id, vigente_desde=fecha
-        ).exists():
+        if unidades_con_cuota_ese_dia([self.instance.unidad_id], fecha):
             raise forms.ValidationError(
                 "Esta unidad ya tiene una cuota que empieza ese día."
             )
         return fecha
+
+
+class UnidadesCheckbox(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, obj):
+        return obj.identificador
+
+
+class CuotaVariasUnidadesForm(SinDosPuntos, forms.Form):
+    """The same fee for several units of a condominio at once (task 1B.6).
+
+    R14 does not change: this only saves one CuotaUnidad per checked unit.
+    The list offers the active units of the condominio given by the view,
+    all checked at first; a unit of another condominio sent by hand is not a
+    valid choice and is refused.
+    """
+
+    monto = _campo_monto_cuota()
+    vigente_desde = forms.DateField(label="Vigente desde", widget=_campo_fecha())
+    unidades = UnidadesCheckbox(
+        label="Unidades",
+        queryset=Unidad.objects.none(),
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Desmarca las unidades que no cambian de cuota.",
+        error_messages={
+            "required": "Marca al menos una unidad.",
+            "invalid_choice": "Una de las unidades no es de este condominio.",
+        },
+    )
+
+    def __init__(self, *args, condominio, **kwargs):
+        super().__init__(*args, **kwargs)
+        activas = condominio.unidades.filter(activa=True).order_by("identificador")
+        self.fields["unidades"].queryset = activas
+        if not self.is_bound:
+            self.initial.setdefault("unidades", list(activas))
+
+    def clean(self):
+        datos = super().clean()
+        fecha = datos.get("vigente_desde")
+        unidades = datos.get("unidades")
+        if not fecha or not unidades:
+            return datos
+        repetidas = unidades_con_cuota_ese_dia(unidades, fecha)
+        if repetidas:
+            nombres = ", ".join(sorted(u.identificador for u in repetidas))
+            self.add_error(
+                "unidades",
+                f"Ya tienen una cuota que empieza ese día: {nombres}. "
+                "Se desmarcaron y no se tocan; vuelve a guardar para las demás.",
+            )
+            # Show the form again with those units unchecked: the person only
+            # has to check the list and save again.
+            self.data = self.data.copy()
+            nombre = self.add_prefix("unidades")
+            self.data.setlist(
+                nombre,
+                [str(u.pk) for u in unidades if u not in repetidas],
+            )
+        return datos
 
 
 class CuotaExtraordinariaForm(SinDosPuntos, forms.ModelForm):

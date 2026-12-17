@@ -1367,3 +1367,29 @@ tr.fila-enlace:hover .enlace-fila {
 .panel form.acciones > .boton-peligro {
   margin-left: auto;
 }
+
+/* --- Same fee for several units (task 1B.6) ------------------------------
+   The units are a checklist in columns, so a condominio with many units
+   still fits on one screen. */
+.panel .unidades-cuota {
+  margin: 0 0 var(--espacio-4);
+  padding: 0;
+  border: 0;
+}
+
+.panel .unidades-cuota legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.panel .unidades-cuota .acciones {
+  margin: var(--espacio-2) 0;
+}
+
+.panel .unidades-cuota #id_unidades {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: var(--espacio-2) var(--espacio-4);
+  margin-top: var(--espacio-2);
+}
+/* --- End of: same fee for several units ---------------------------------- */

@@ -57,6 +57,9 @@
     {% if condominio.activo %}
       <div class="acciones">
         <a class="boton" href="{% url 'condominios:unidad_crear' condominio.pk %}">Nueva unidad</a>
+        {% if unidades %}
+          <a class="boton" href="{% url 'condominios:cuota_varias_unidades' condominio.pk %}">Misma cuota para varias unidades</a>
+        {% endif %}
       </div>
     {% endif %}
   </div>

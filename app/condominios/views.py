@@ -17,13 +17,20 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.views import View
-from django.views.generic import CreateView, DetailView, ListView, UpdateView
+from django.views.generic import (
+    CreateView,
+    DetailView,
+    FormView,
+    ListView,
+    UpdateView,
+)
 
 from app.condominios.forms import (
     CondominioForm,
     CondominoForm,
     CuotaExtraordinariaForm,
     CuotaUnidadForm,
+    CuotaVariasUnidadesForm,
     UnidadForm,
     UnidadNuevaForm,
 )
@@ -31,6 +38,7 @@ from app.condominios.models import (
     Condominio,
     Condomino,
     CuotaExtraordinaria,
+    CuotaUnidad,
     Unidad,
 )
 
@@ -340,6 +348,52 @@ class CuotaCrear(DeUnaUnidadMixin, CreateView):
     @property
     def titulo(self):
         return f"Nueva cuota de {self.unidad}"
+
+
+class CuotaVariasUnidades(DatosDelUsuarioMixin, FormularioMixin, FormView):
+    """The same fee for several units of an active condominio (task 1B.6).
+
+    Saves one CuotaUnidad per checked unit (R14 does not change), all in one
+    transaction: either every fee is saved or none.
+    """
+
+    form_class = CuotaVariasUnidadesForm
+    template_name = "condominios/cuota_varias_unidades.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        self.condominio = get_object_or_404(
+            self.condominios().activos(), pk=kwargs["condominio_pk"]
+        )
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["condominio"] = self.condominio
+        return kwargs
+
+    @property
+    def titulo(self):
+        return f"Misma cuota para varias unidades de {self.condominio}"
+
+    def form_valid(self, form):
+        monto = form.cleaned_data["monto"]
+        fecha = form.cleaned_data["vigente_desde"]
+        unidades = form.cleaned_data["unidades"]
+        with transaction.atomic():
+            CuotaUnidad.objects.bulk_create(
+                CuotaUnidad(unidad=unidad, monto=monto, vigente_desde=fecha)
+                for unidad in unidades
+            )
+        cuantas = len(unidades)
+        texto = "1 unidad" if cuantas == 1 else f"{cuantas} unidades"
+        messages.success(
+            self.request,
+            f"Cuota de ${monto} desde el {fecha:%d/%m/%Y} registrada en {texto}.",
+        )
+        return redirect(self.condominio)
+
+    def get_url_cancelar(self):
+        return self.condominio.get_absolute_url()
 
 
 # --- Cuotas extraordinarias (hang from a condominio) -------------------------
