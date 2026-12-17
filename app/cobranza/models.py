@@ -145,13 +145,20 @@ class Comprobante(models.Model):
             self.fecha_revision = ahora
         return bool(cambiados)
 
-    def es_imagen_visible(self):
-        """True for JPG and PNG, which every browser shows inside the page.
+    def forma_de_ver(self):
+        """How the detail page shows the file: "imagen", "pdf" or "descarga".
 
-        HEIC is only shown by some browsers, so it is offered as a link, like
-        a PDF.
+        JPG and PNG go in an <img> and PDF in an <object>, which every
+        browser shows inside the page. HEIC (iPhone photos) is only shown by
+        Safari: converting it needs a new library, so it is offered as a
+        download (task 1B.5).
         """
-        return PurePath(self.archivo.name).suffix.lower() in {".jpg", ".jpeg", ".png"}
+        extension = PurePath(self.archivo.name).suffix.lower()
+        if extension in {".jpg", ".jpeg", ".png"}:
+            return "imagen"
+        if extension == ".pdf":
+            return "pdf"
+        return "descarga"
 
     def duplicados(self):
         """Other proofs with exactly the same file, in the same administradora.
