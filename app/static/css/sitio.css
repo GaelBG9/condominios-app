@@ -1154,12 +1154,65 @@ tr.fila-enlace:hover .enlace-fila {
   }
 }
 
+/* --- Task 1B.5: the proof file inside the detail page ----------------------- */
+
+/* The owner name, on its own line under the heading. */
+.panel .condomino-comprobante {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 1.125rem;
+  color: var(--color-texto-suave);
+}
+
+.panel .condomino-comprobante strong {
+  color: var(--color-texto);
+}
+
+/* A large photo fits the column and the screen; a click opens it whole. */
+.panel .enlace-imagen {
+  display: block;
+  cursor: zoom-in;
+}
+
 .imagen-comprobante {
   display: block;
+  max-width: 100%;
+  height: auto;
   max-height: 80vh;
   margin: 0 auto;
   border: 1px solid var(--color-borde);
 }
+
+/* The PDF viewer of the browser, as tall as the screen allows. */
+.panel .pdf-comprobante {
+  display: block;
+  width: 100%;
+  height: 80vh;
+  min-height: 24rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+/* HEIC, or a PDF the browser cannot show: a notice with a link. */
+.panel .aviso-archivo {
+  padding: var(--espacio-4);
+  border-radius: var(--radio);
+  background: var(--fondo-aviso);
+  color: var(--texto-aviso);
+}
+
+.panel .aviso-archivo p {
+  margin: 0 0 var(--espacio-3);
+}
+
+@media (max-width: 40rem) {
+  /* On a phone the form comes right after: the PDF must not fill it all. */
+  .panel .pdf-comprobante {
+    height: 60vh;
+  }
+}
+
+/* --- End of task 1B.5 --------------------------------------------------------- */
 
 .enlace-copiable {
   font-family: ui-monospace, Consolas, monospace;
