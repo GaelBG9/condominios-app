@@ -590,15 +590,19 @@ tr.fila-aviso:hover {
   min-height: 100vh;
 }
 
+/* Task 1B.10: the public header carries only the administradora's logo,
+   centered and a bit bigger, in a slightly taller bar. Without a logo the
+   bar stays empty, at the same height (the panel header does not change). */
 .publico .cabecera-interior {
+  justify-content: center;
   max-width: 34rem;
-  min-height: var(--alto-cabecera);
-  padding: var(--espacio-2) var(--espacio-4);
+  min-height: 5.5rem;
+  padding: var(--espacio-3) var(--espacio-4);
 }
 
 .publico .marca-logo {
-  max-height: 3.25rem;
-  max-width: 14rem;
+  max-height: 4rem;
+  max-width: 16rem;
 }
 
 .publico .contenedor {

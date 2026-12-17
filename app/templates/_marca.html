@@ -2,6 +2,7 @@
   Brand in the header (white label, task 1.14b): the logo of `administradora`
   if it has one, else its name, else the neutral product name. No client's
   brand is ever written in the templates.
-  With `publica=True` (owners' pages) the name of the administradora never
-  appears, not even as the logo's alternative text (R18).
-{% endcomment %}{% if administradora.logo %}<img class="marca-logo" src="{% url 'logo_administradora' administradora.pk %}" alt="{% if publica %}Logo de la administración{% else %}{{ administradora.nombre }}{% endif %}">{% elif administradora and not publica %}<span class="marca-nombre">{{ administradora.nombre }}</span>{% else %}<span class="marca-nombre">Comprobantes de pago</span>{% endif %}
+  With `publica=True` (owners' pages) only the logo is shown, with a neutral
+  alternative text: never the name of the administradora (R18) nor the
+  product name. Without a logo the public header stays empty (task 1B.10).
+{% endcomment %}{% if administradora.logo %}<img class="marca-logo" src="{% url 'logo_administradora' administradora.pk %}" alt="{% if publica %}Logo de la administración{% else %}{{ administradora.nombre }}{% endif %}">{% elif publica %}{% elif administradora %}<span class="marca-nombre">{{ administradora.nombre }}</span>{% else %}<span class="marca-nombre">Comprobantes de pago</span>{% endif %}

@@ -11,8 +11,9 @@
 <body class="publico">
   <header class="cabecera">
     <div class="cabecera-interior">
-      {# Pages that know the condominio show the logo of its administradora. #}
-      {% block marca %}{% include "_marca.html" with administradora=None publica=True %}{% endblock %}
+      {# Only the logo, centered (task 1B.10). Pages that know the unit or the #}
+      {# condominio show its administradora; the others, the one of the domain. #}
+      {% block marca %}{% include "_marca.html" with administradora=administradora_del_sitio publica=True %}{% endblock %}
     </div>
   </header>
   <main class="contenedor">
