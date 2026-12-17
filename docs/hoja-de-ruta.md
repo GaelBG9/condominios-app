@@ -64,7 +64,7 @@ Generada a partir de `docs/cahier-des-charges.md` (secciones 5, 8 y 11). Cada ta
 
 Revisión del autor del 16 de diciembre de 2026. Una tarea por conversación, cada una con sus tests y su PR. Donde cambia una regla de negocio, la tarea actualiza el cahier en el mismo commit.
 
-- [ ] 1B.1 Página pública de subida: quitar el campo de teléfono y añadir "¿Qué mes estás pagando?" (mes actual elegido por defecto). La validación viene prellenada con ese mes y el personal puede corregirlo.
+- [x] 1B.1 Página pública de subida: quitar el campo de teléfono y añadir "¿Qué mes estás pagando?" (mes actual elegido por defecto). La validación viene prellenada con ese mes y el personal puede corregirlo.
   Criterio: las dos entradas (enlace directo y página general) piden el mes y ya no piden teléfono; el formulario de validación propone el mes elegido; la página sigue sin mostrar nombres ni montos (R18). Actualizar H1 en el cahier y decidir qué pasa con los teléfonos ya guardados en comprobantes (y con la idea de la tarea 2.13 de ofrecerlos).
 - [x] 1B.2 Rediseño de la base del panel (los colores se conservan): cabecera más alta; usuario y "cerrar sesión" en un menú discreto; botones de verdad en lugar de enlaces de texto ("volver", "ver dados de baja" como pestaña o filtro); en las tablas se abre una fila pulsando la fila entera, no un enlace en una fecha o un número; espacios y márgenes consistentes (hoy la primera letra de algunos formularios queda cortada); mejor uso del ancho de pantalla; opciones de pago del condominio como etiquetas en lugar de una lista "sí / no"; "departamento" pasa a decirse "unidad" en todo el panel.
   Criterio: ninguna acción del panel es un enlace de texto suelto; todas las pantallas siguen la misma rejilla de espacios; probado en pantalla de escritorio y de 360 px; los tests siguen pasando.
@@ -83,6 +83,9 @@ Revisión del autor del 16 de diciembre de 2026. Una tarea por conversación, ca
 - [ ] 1B.9 Enviar el PDF, no solo el enlace. El enlace `wa.me` no puede adjuntar archivos; el envío automático del PDF solo es posible con la API de WhatsApp Business (H10, tarea 2.4). Mientras tanto, probar un botón "Compartir PDF" que abre el menú de compartir del sistema con el PDF adjunto (el contacto se elige a mano en WhatsApp).
   Criterio: probado en la PC de la oficina con el navegador y WhatsApp que usa el personal; si no funciona ahí, documentar por qué en `docs/decisiones.md` y dejar el botón actual.
 
+- [ ] 1B.10 Una administradora por dominio. Las páginas públicas muestran solo el logo de la administradora, centrado en la barra superior, sin el texto "Comprobantes de pago" (sin logo, la barra queda vacía). La administradora se deduce del dominio de la dirección (campo nuevo `dominio` en Administradora); si hay una sola administradora, se usa esa aunque no tenga dominio. La página general (entrada B) lista solo los condominios de esa administradora. Cambia la entrada B del cahier: actualizarlo.
+  Criterio: con dos administradoras de prueba en dominios distintos, cada dominio muestra su logo y solo sus condominios; un enlace directo de una unidad sigue funcionando y muestra el logo de su administradora.
+
 ## Fase 2 — v2 (se detallará al terminar el MVP)
 
 - [ ] 2.1 H6 — Lista de unidades que no han pagado el mes.
@@ -98,7 +101,7 @@ Revisión del autor del 16 de diciembre de 2026. Una tarea por conversación, ca
 - [ ] 2.10 Responder la pregunta abierta 7 del cahier (pedir un dato extra en la página general para reducir errores al elegir el departamento) y aplicarla si se decide que sí.
 - [ ] 2.11 Regla de "varios meses" y "anual": decidir si el sistema calcula el mantenimiento como cuota × número de meses (y el moratorio sobre ese total) y cómo se escribe el periodo en el recibo. Desde 1.8 el campo "número de meses" solo se muestra; el personal escribe a mano el mantenimiento total. Es una regla de negocio nueva: añadirla al cahier al decidirla. Desde 1.11 el recibo guarda los meses como lista (N meses seguidos desde el mes elegido; "anual" = 12 meses) y los escribe "Octubre a Diciembre de 2026": confirmar ese texto con el cliente.
 
-- [ ] 2.13 Confirmar con el cliente el texto del mensaje de WhatsApp (desde 1.13 lo escribe `app/comunicacion/whatsapp.py`: saludo con el nombre, condominio, depto., folio, mes, total, enlace al PDF, enlace de subida y nombre de la administradora). Decidir también si, cuando el condómino no tiene teléfono registrado, se ofrece el teléfono que dejó al subir el comprobante (hoy el botón queda desactivado).
+- [ ] 2.13 Confirmar con el cliente el texto del mensaje de WhatsApp (desde 1.13 lo escribe `app/comunicacion/whatsapp.py`: saludo con el nombre, condominio, depto., folio, mes, total, enlace al PDF, enlace de subida y nombre de la administradora). Desde 1B.1 la página de subida ya no pide teléfono: sin teléfono registrado, el botón sigue desactivado.
 
 - [ ] 2.14 Color de acento propio de cada administradora (marca blanca). Desde 1.14b el logo ya es un dato de cada administradora y los colores son variables CSS en `app/static/css/sitio.css`; el naranja de la acción principal (`--color-accion`) podría venir de un campo de la Administradora. Comprobar el contraste (WCAG AA) del color elegido con el texto blanco.
 

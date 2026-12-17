@@ -82,9 +82,11 @@ Resultado esperado: cero captura en Excel, cero envíos uno por uno, cero folios
 Como condómino, quiero subir la foto o PDF de mi comprobante desde el celular, sin crear cuenta, para que la administración registre mi pago.
 - Entrada A (**decidido**): enlace directo propio de mi departamento, que ya identifica condominio y unidad. Se manda la primera vez por WhatsApp y se repite en cada mensaje de recibo.
 - Entrada B (**decidido**): página general del sitio, donde elijo mi condominio y mi departamento de una lista.
+- En las dos entradas solo se pide el archivo y "¿Qué mes estás pagando?", con el mes en curso elegido por defecto (lista de 6 meses antes a 2 meses después). **No se pide teléfono**: el recibo se envía al teléfono que registró la administración (R17). **Decidido** (tarea 1B.1).
 
 **H2 — Validar un comprobante**
-Como personal de administración, quiero ver cada comprobante pendiente junto a un formulario prellenado (condómino, cuota de la unidad, mes en curso) para validarlo o rechazarlo en pocos segundos.
+Como personal de administración, quiero ver cada comprobante pendiente junto a un formulario prellenado (condómino, cuota de la unidad, mes que indicó el condómino) para validarlo o rechazarlo en pocos segundos.
+- El mes propuesto es el que eligió quien subió el comprobante; el personal puede corregirlo. Los comprobantes subidos antes de esa pregunta proponen el mes de la fecha de subida.
 - El formulario solo muestra las opciones activas en ese condominio (sección 7.3).
 - Casilla "pago tardío" que agrega el moratorio según la regla del condominio, con monto editable.
 - Un comprobante puede generar varios recibos (por ejemplo, mantenimiento + cuota extraordinaria en recibo separado).
@@ -139,7 +141,7 @@ Un *modelo de datos* describe qué información guarda el sistema y cómo se rel
 - activa sí/no
 
 **Comprobante**
-- archivo (foto o PDF), unidad, teléfono capturado, forma de entrada (enlace directo / selección manual), fecha de subida
+- archivo (foto o PDF), unidad, mes que dice pagar (vacío en los subidos antes de la tarea 1B.1), forma de entrada (enlace directo / selección manual), fecha de subida
 - estado: pendiente / validado / rechazado (+ motivo)
 - huella del archivo (*hash*: identificador calculado a partir del contenido) para detectar duplicados
 

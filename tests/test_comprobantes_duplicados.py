@@ -9,6 +9,7 @@ All names and files are invented test data.
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from django.utils import timezone
 
 from app.administradoras.models import Administradora, Usuario
 from app.cobranza.models import Comprobante
@@ -20,6 +21,8 @@ pytestmark = pytest.mark.django_db
 JPG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00" + b"0" * 100
 OTRO_JPG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00" + b"1" * 100
 PDF = b"%PDF-1.7\n" + b"0" * 100
+# The month being paid, always chosen on the public page (task 1B.1).
+MES = f"{timezone.localdate():%Y-%m}"
 
 
 @pytest.fixture(autouse=True)
@@ -60,7 +63,7 @@ def ajena():
 def subir_por_enlace(client, unidad, contenido=JPG, nombre="comprobante.jpg"):
     return client.post(
         reverse("comprobantes:subir", args=[unidad.codigo_enlace]),
-        {"archivo": SimpleUploadedFile(nombre, contenido)},
+        {"archivo": SimpleUploadedFile(nombre, contenido), "mes_declarado": MES},
         follow=True,
     )
 
@@ -71,6 +74,7 @@ def subir_eligiendo(client, unidad, contenido=JPG):
         {
             "unidad": unidad.pk,
             "archivo": SimpleUploadedFile("comprobante.jpg", contenido),
+            "mes_declarado": MES,
         },
         follow=True,
     )

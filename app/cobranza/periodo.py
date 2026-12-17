@@ -38,6 +38,17 @@ def meses_seguidos(primer_mes, cantidad):
     return meses
 
 
+def meses_alrededor(fecha, antes, despues):
+    """The month of `fecha` with `antes` months before and `despues` after.
+
+    Oldest first, as 1st days. Crosses years: around January 2027 with one
+    month on each side gives December 2026, January 2027, February 2027.
+    """
+    indice = fecha.year * 12 + (fecha.month - 1) - antes
+    primero = datetime.date(indice // 12, indice % 12 + 1, 1)
+    return meses_seguidos(primero, antes + 1 + despues)
+
+
 def mes_texto(fecha):
     """The month as "Diciembre de 2026"."""
     return f"{MESES[fecha.month - 1]} de {fecha.year}"

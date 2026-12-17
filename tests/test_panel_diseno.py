@@ -18,6 +18,7 @@ from django.conf import settings
 from django.contrib.staticfiles import finders
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from django.utils import timezone
 
 from app.administradoras.models import Administradora, Usuario
 from app.cobranza.models import Comprobante
@@ -122,7 +123,10 @@ def unidad(condominio):
 def comprobante(client, unidad):
     client.post(
         reverse("comprobantes:subir", args=[unidad.codigo_enlace]),
-        {"archivo": SimpleUploadedFile("comprobante.jpg", JPG)},
+        {
+            "archivo": SimpleUploadedFile("comprobante.jpg", JPG),
+            "mes_declarado": f"{timezone.localdate():%Y-%m}",
+        },
     )
     return Comprobante.objects.get(unidad=unidad)
 

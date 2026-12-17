@@ -1,16 +1,28 @@
 """Public form to upload a payment proof (H1)."""
 
-import re
+import datetime
 
 from django import forms
+from django.utils import timezone
 
 from app.cobranza.archivos import validar_archivo_comprobante
 from app.cobranza.models import Comprobante
+from app.cobranza.periodo import mes_texto, meses_alrededor
 from app.condominios.models import Unidad
+
+# Months offered in "¿Qué mes estás pagando?" around the current one: late
+# payments are more common than payments in advance. The staff can correct
+# the month when validating, so this list only has to cover usual cases.
+MESES_ANTES = 6
+MESES_DESPUES = 2
 
 
 class SubirComprobanteForm(forms.ModelForm):
-    """Only the file and an optional phone: the unit comes from the link."""
+    """The file and the month being paid: the unit comes from the link.
+
+    No phone is asked: the receipt goes to the phone the administración
+    registered for the owner (R17, task 1B.1).
+    """
 
     archivo = forms.FileField(
         label="Foto o PDF del comprobante",
@@ -19,32 +31,33 @@ class SubirComprobanteForm(forms.ModelForm):
             attrs={"accept": "image/jpeg,image/png,image/heic,.heic,application/pdf"}
         ),
     )
-    telefono = forms.CharField(
-        label="Tu teléfono de WhatsApp (opcional)",
-        required=False,
-        max_length=25,
-        help_text="Solo si quieres que la administración te contacte.",
-        widget=forms.TextInput(attrs={"inputmode": "tel", "autocomplete": "tel"}),
+    mes_declarado = forms.TypedChoiceField(
+        label="¿Qué mes estás pagando?",
+        coerce=lambda valor: datetime.datetime.strptime(valor, "%Y-%m").date(),
+        error_messages={
+            "required": "Elige el mes que estás pagando.",
+            "invalid_choice": "Elige un mes de la lista.",
+        },
     )
 
     class Meta:
         model = Comprobante
-        fields = ("archivo", "telefono")
+        fields = ("archivo", "mes_declarado")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Computed on each request, so the list moves with the calendar.
+        hoy = timezone.localdate()
+        self.fields["mes_declarado"].choices = [
+            (f"{mes:%Y-%m}", mes_texto(mes))
+            for mes in meses_alrededor(hoy, MESES_ANTES, MESES_DESPUES)
+        ]
+        self.fields["mes_declarado"].initial = f"{hoy:%Y-%m}"
 
     def clean_archivo(self):
         archivo = self.cleaned_data["archivo"]
         validar_archivo_comprobante(archivo)
         return archivo
-
-    def clean_telefono(self):
-        # People write phones with spaces, dashes or a leading "+".
-        telefono = re.sub(r"[\s\-.()]", "", self.cleaned_data["telefono"])
-        telefono = telefono.removeprefix("+")
-        if telefono and not re.fullmatch(r"[0-9]{10,15}", telefono):
-            raise forms.ValidationError(
-                "Escribe tu teléfono con 10 dígitos, por ejemplo 55 1234 5678."
-            )
-        return telefono
 
 
 class CampoUnidad(forms.ModelChoiceField):
@@ -73,7 +86,7 @@ class SubirComprobanteEligiendoUnidadForm(SubirComprobanteForm):
     )
 
     class Meta(SubirComprobanteForm.Meta):
-        fields = ("unidad", "archivo", "telefono")
+        fields = ("unidad", "archivo", "mes_declarado")
 
     def __init__(self, *args, condominio, **kwargs):
         super().__init__(*args, **kwargs)

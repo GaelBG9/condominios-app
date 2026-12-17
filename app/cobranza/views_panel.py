@@ -56,9 +56,16 @@ class ColaValidacion(ListView):
 
 
 def form_validar_de(comprobante, data=None):
-    """The validation form, pre-filled with the upload date (decision of 1.7)."""
+    """The validation form of a proof.
+
+    The owner, the fee and the special fees come from the upload date
+    (decision of 1.7). The month starts at the one the owner declared (task
+    1B.1); proofs uploaded before that question use the upload month.
+    """
     fecha = timezone.localdate(comprobante.fecha_subida)
-    return ValidarComprobanteForm(data, comprobante=comprobante, fecha=fecha)
+    return ValidarComprobanteForm(
+        data, comprobante=comprobante, fecha=fecha, mes=comprobante.mes_declarado
+    )
 
 
 def render_detalle(

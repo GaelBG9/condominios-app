@@ -22,10 +22,8 @@
     {% endif %}
     <dt>Recibido</dt>
     <dd>{{ comprobante.fecha_subida|date:"d/m/Y H:i" }} ({{ comprobante.get_entrada_display|lower }})</dd>
-    {% if comprobante.telefono %}
-      <dt>Teléfono que dejó</dt>
-      <dd>{{ comprobante.telefono }}</dd>
-    {% endif %}
+    <dt>Mes que dice pagar</dt>
+    <dd>{{ comprobante.mes_declarado_texto|default:"No lo indicó (comprobante anterior a esta pregunta)" }}</dd>
   </dl>
 
   {% if not comprobante.unidad.condominio.activo %}

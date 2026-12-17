@@ -83,11 +83,14 @@ def crear_unidad(condominio, identificador="404", cuota="1500.00", nombre=None):
     return unidad
 
 
-def subir(client, unidad, contenido=JPG, nombre="comprobante.jpg"):
+def subir(client, unidad, contenido=JPG, nombre="comprobante.jpg", mes=HOY):
     """Upload through the public direct link, like an owner would (CA5)."""
     client.post(
         reverse("comprobantes:subir", args=[unidad.codigo_enlace]),
-        {"archivo": SimpleUploadedFile(nombre, contenido)},
+        {
+            "archivo": SimpleUploadedFile(nombre, contenido),
+            "mes_declarado": f"{mes:%Y-%m}",
+        },
     )
     return Comprobante.objects.filter(unidad=unidad).latest("pk")
 
@@ -306,6 +309,71 @@ def test_form_is_prefilled_with_owner_fee_and_month(client, ana, unidad):
     assert form["condomino"].value() == "Persona Inventada"
     assert form["mantenimiento"].value() == Decimal("1500.00")
     assert form["mes"].value() == f"{HOY:%Y-%m}"
+
+
+def mes_anterior(mes):
+    return (mes - datetime.timedelta(days=1)).replace(day=1)
+
+
+def test_form_starts_at_the_month_the_owner_declared(client, ana, unidad):
+    # Task 1B.1: the owner said they pay last month, not this one.
+    pasado = mes_anterior(PRIMER_DIA_DEL_MES)
+    comprobante = subir(client, unidad, mes=pasado)
+    client.force_login(ana)
+
+    response = detalle(client, comprobante)
+
+    assert response.context["form_validar"]["mes"].value() == f"{pasado:%Y-%m}"
+    assert f"Mes que dice pagar</dt>\n    <dd>{comprobante.mes_declarado_texto}" in (
+        contenido(response)
+    )
+
+
+def test_old_proof_without_declared_month_uses_the_upload_month(client, ana, unidad):
+    # Proofs uploaded before task 1B.1 have no declared month.
+    comprobante = subir(client, unidad)
+    Comprobante.objects.filter(pk=comprobante.pk).update(mes_declarado=None)
+    client.force_login(ana)
+
+    response = detalle(client, comprobante)
+
+    assert response.context["form_validar"]["mes"].value() == f"{HOY:%Y-%m}"
+    assert "No lo indicó" in contenido(response)
+
+
+def test_declared_month_must_be_a_first_day(unidad):
+    with pytest.raises(IntegrityError):
+        Comprobante.objects.create(
+            unidad=unidad,
+            archivo="comprobantes/x.jpg",
+            huella="0" * 64,
+            entrada=Comprobante.Entrada.ENLACE_DIRECTO,
+            mes_declarado=HOY.replace(day=15),
+        )
+
+
+def test_special_fees_follow_the_declared_month(client, ana, alfa):
+    # A fee whose first installment is this month: a proof for last month
+    # must not offer it, so the staff is not asked to untick it.
+    amsterdam = crear_condominio(alfa, "Amsterdam Prueba")
+    unidad = crear_unidad(amsterdam)
+    cuota = CuotaExtraordinaria.objects.create(
+        condominio=amsterdam,
+        descripcion="Impermeabilización inventada",
+        monto_parcialidad=Decimal(500),
+        num_parcialidades=3,
+        modo=CuotaExtraordinaria.Modo.RECIBO_SEPARADO,
+        primer_mes=PRIMER_DIA_DEL_MES,
+    )
+    de_este_mes = subir(client, unidad, contenido=JPG)
+    del_mes_pasado = subir(
+        client, unidad, contenido=OTRO_JPG, mes=mes_anterior(PRIMER_DIA_DEL_MES)
+    )
+    client.force_login(ana)
+
+    campo = f"extraordinaria_{cuota.pk}"
+    assert campo in detalle(client, de_este_mes).context["form_validar"].fields
+    assert campo not in detalle(client, del_mes_pasado).context["form_validar"].fields
 
 
 def test_form_uses_the_fee_and_owner_in_force_on_the_upload_date(client, ana, unidad):
