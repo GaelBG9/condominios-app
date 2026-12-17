@@ -12,7 +12,7 @@ from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, OuterRef, Subquery
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -172,9 +172,16 @@ class CondominioDetalle(DatosDelUsuarioMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         contexto = super().get_context_data(**kwargs)
-        unidades = list(self.object.unidades.order_by("identificador"))
-        contexto["unidades"] = unidades
         hoy = timezone.localdate()
+        # The current owner of each unit in the same query (task 1B.4): the
+        # staff finds units by the people they know. Panel only (R18).
+        condomino = Condomino.objects.filter(unidad=OuterRef("pk")).vigentes_en(hoy)
+        unidades = list(
+            self.object.unidades.annotate(
+                nombre_condomino=Subquery(condomino.values("nombre")[:1])
+            ).order_by("identificador")
+        )
+        contexto["unidades"] = unidades
         contexto["hoy"] = hoy
         contexto["cuotas_de_mantenimiento"] = resumen_de_cuotas(unidades, hoy)
         contexto["cuotas_extraordinarias"] = [

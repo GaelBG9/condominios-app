@@ -170,12 +170,7 @@ class Unidad(models.Model):
 
         If two periods overlap by mistake, the one that started last wins.
         """
-        return (
-            self.condominos.filter(fecha_inicio__lte=fecha)
-            .filter(Q(fecha_fin__isnull=True) | Q(fecha_fin__gte=fecha))
-            .order_by("-fecha_inicio")
-            .first()
-        )
+        return self.condominos.vigentes_en(fecha).first()
 
 
 class CuotaUnidadQuerySet(PerteneceAAdministradoraQuerySet):
@@ -221,6 +216,19 @@ validar_telefono_whatsapp = RegexValidator(
 
 class CondominoQuerySet(PerteneceAAdministradoraQuerySet):
     ruta_administradora = "unidad__condominio__administradora"
+
+    def vigentes_en(self, fecha):
+        """Owners whose period includes `fecha`, latest start first.
+
+        `fecha` may be a date or a database expression (for example the
+        upload date of each proof in a subquery), so lists can show the
+        owner of every row in a single query (task 1B.4).
+        """
+        return (
+            self.filter(fecha_inicio__lte=fecha)
+            .filter(Q(fecha_fin__isnull=True) | Q(fecha_fin__gte=fecha))
+            .order_by("-fecha_inicio", "-pk")
+        )
 
 
 class Condomino(models.Model):
