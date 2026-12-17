@@ -13,7 +13,6 @@ import mimetypes
 from pathlib import PurePath
 
 from django.contrib import messages
-from django.db.models import Exists, OuterRef
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -21,6 +20,7 @@ from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
 from django.views.generic import ListView
 
+from app.cobranza import cola
 from app.cobranza.emision import ComprobanteNoPendiente, emitir_recibos
 from app.cobranza.forms_panel import RechazarComprobanteForm, ValidarComprobanteForm
 from app.cobranza.models import Comprobante, Recibo
@@ -34,26 +34,44 @@ def comprobantes_del_usuario(usuario):
 
 
 class ColaValidacion(ListView):
-    """Pending proofs of active condominios, oldest first (CA5, CA26)."""
+    """The proofs of active condominios, filtered and paginated (task 1B.4).
+
+    By default, the pending ones, oldest first (CA5, CA26): what the staff
+    has to do. Filters by condominio, state and month paid come as GET
+    parameters (see `app/cobranza/cola.py`), so a filtered page can be
+    bookmarked and works without JavaScript.
+    """
 
     template_name = "cobranza/panel/cola.html"
     context_object_name = "comprobantes"
+    paginate_by = cola.POR_PAGINA
 
     def get_queryset(self):
-        # A proof is a duplicate if another one of the same Administradora
-        # has the same fingerprint (R22). Exists() asks it in the same query.
-        mismo_archivo = Comprobante.objects.filter(
-            huella=OuterRef("huella"),
-            unidad__condominio__administradora_id=OuterRef(
-                "unidad__condominio__administradora_id"
-            ),
-        ).exclude(pk=OuterRef("pk"))
-        return (
-            comprobantes_del_usuario(self.request.user)
-            .en_cola()
-            .annotate(es_duplicado=Exists(mismo_archivo))
-            .order_by("fecha_subida")
+        self.filtros = cola.FiltrosCola(self.request.GET, usuario=self.request.user)
+        comprobantes = cola.filtrar(
+            Comprobante.objects.para_usuario(self.request.user), self.filtros
         )
+        return cola.con_datos_de_fila(comprobantes)
+
+    def paginate_queryset(self, queryset, page_size):
+        # get_page() never fails: a page that is not a number shows the
+        # first one, and a page past the end (for example after validating
+        # the last proofs of the last page) shows the last one, instead of
+        # the 404 of ListView.
+        paginator = self.get_paginator(queryset, page_size)
+        pagina = paginator.get_page(self.request.GET.get(self.page_kwarg))
+        return paginator, pagina, pagina.object_list, pagina.has_other_pages()
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        colores = cola.colores_de_condominios(self.request.user)
+        for comprobante in contexto["comprobantes"]:
+            cola.preparar_fila(comprobante, colores)
+        contexto["filtros"] = self.filtros
+        contexto["ver_pendientes"] = (
+            self.filtros.estado_elegido == Comprobante.Estado.PENDIENTE
+        )
+        return contexto
 
 
 def form_validar_de(comprobante, data=None):

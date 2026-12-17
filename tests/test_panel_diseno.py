@@ -180,10 +180,7 @@ def test_queue_rows_open_with_a_real_link_in_the_first_cell(ana_conectada, compr
     detalle = reverse("validacion:detalle", args=[comprobante.pk])
 
     assert '<tr class="fila-enlace">' in contenido
-    assert (
-        f'<td><a class="enlace-fila" href="{detalle}">Torre Prueba – 101</a></td>'
-        in (contenido)
-    )
+    assert f'<a class="enlace-fila" href="{detalle}">Torre Prueba</a></td>' in contenido
 
 
 @pytest.mark.django_db

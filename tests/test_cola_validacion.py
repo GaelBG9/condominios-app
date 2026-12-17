@@ -139,7 +139,8 @@ def test_uploaded_proof_appears_as_pending_in_the_queue(client, ana, unidad):
 
     assert list(response.context["comprobantes"]) == [comprobante]
     assert comprobante.estado == Comprobante.Estado.PENDIENTE
-    assert "Rosedal Prueba – 404" in contenido(response)
+    assert "Rosedal Prueba</a></td>" in contenido(response)
+    assert "<td>404</td>" in contenido(response)
 
 
 def test_queue_is_oldest_first(client, ana, unidad):

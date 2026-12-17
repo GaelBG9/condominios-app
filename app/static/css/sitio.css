@@ -1446,3 +1446,75 @@ tr.fila-enlace:hover .enlace-fila {
   margin-top: var(--espacio-2);
 }
 /* --- End of: same fee for several units ---------------------------------- */
+
+/* --- Validation queue: filters, states and colors (task 1B.4) -------------
+   The filters sit side by side on a wide screen and one under the other on
+   a phone. Each state has its color, always with its written name. */
+.panel .filtros-cola {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--espacio-3) var(--espacio-4);
+}
+
+.panel .filtros-cola p {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+
+.panel .filtros-cola .acciones {
+  margin: 0;
+}
+
+.panel .estado-pendiente {
+  background: var(--fondo-aviso);
+  color: var(--texto-aviso);
+}
+
+.panel .estado-validado {
+  background: var(--fondo-exito);
+  color: var(--texto-exito);
+}
+
+.panel .estado-rechazado {
+  background: var(--fondo-error);
+  color: var(--texto-error);
+}
+
+/* The owner's name is what the staff looks for first. */
+.panel .tabla-cola .celda-condomino {
+  font-weight: 600;
+}
+
+/* One color per condominio: a small square before its name. Only an extra
+   cue (the name is always written); every color has at least 4.5 to 1
+   contrast on white and none is the yellow, green or red of the states. */
+.panel .color-condominio {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: var(--espacio-2);
+  border-radius: 0.2rem;
+  vertical-align: middle;
+}
+
+.panel .color-condominio-0 { background: #1d4ed8; }
+.panel .color-condominio-1 { background: #7e22ce; }
+.panel .color-condominio-2 { background: #0f766e; }
+.panel .color-condominio-3 { background: #a21caf; }
+.panel .color-condominio-4 { background: #92400e; }
+.panel .color-condominio-5 { background: #4338ca; }
+.panel .color-condominio-6 { background: #0e7490; }
+.panel .color-condominio-7 { background: #334155; }
+.panel .color-condominio-8 { background: #be185d; }
+.panel .color-condominio-9 { background: #3f6212; }
+
+.panel .paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-2);
+  margin: var(--espacio-4) 0 0;
+}
+/* --- End of: validation queue -------------------------------------------- */

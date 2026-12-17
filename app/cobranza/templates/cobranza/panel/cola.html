@@ -1,38 +1,78 @@
 {% extends "base_panel.html" %}
 
-{% block titulo %}Comprobantes pendientes{% endblock %}
+{% block titulo %}Comprobantes{% endblock %}
 
 {% block contenido %}
   <div class="encabezado-pagina">
-    <h1>Comprobantes pendientes</h1>
+    <h1>{% if ver_pendientes %}Comprobantes pendientes{% else %}Comprobantes{% endif %}</h1>
   </div>
 
+  {# Filters (task 1B.4): a plain GET form, so it works without JavaScript and a filtered page can be bookmarked. #}
+  <form method="get" class="tarjeta filtros-cola" aria-label="Filtrar comprobantes">
+    <p>{{ filtros.condominio.label_tag }} {{ filtros.condominio }}</p>
+    <p>{{ filtros.estado.label_tag }} {{ filtros.estado }}</p>
+    <p>{{ filtros.mes.label_tag }} {{ filtros.mes }}</p>
+    <div class="acciones">
+      <button type="submit" class="boton">Filtrar</button>
+      {% if filtros.filtra_algo %}
+        <a class="boton" href="{% url 'validacion:cola' %}">Quitar filtros</a>
+      {% endif %}
+    </div>
+  </form>
+
   {% if comprobantes %}
-    <p class="ayuda">{{ comprobantes|length }} por revisar, el más antiguo primero.</p>
+    <p class="ayuda">
+      {{ paginator.count }} comprobante{{ paginator.count|pluralize }}{% if ver_pendientes %} por revisar, el más antiguo primero{% else %}, el más reciente primero{% endif %}.
+      {% if is_paginated %}Página {{ page_obj.number }} de {{ paginator.num_pages }}.{% endif %}
+    </p>
     <div class="tabla-contenedor">
-      <table>
+      <table class="tabla-cola">
         <thead>
           <tr>
-            <th>Condominio – Unidad</th>
+            <th>Condominio</th>
+            <th>Unidad</th>
+            <th>Condómino</th>
+            <th>Mes pagado</th>
+            <th>Estado</th>
             <th>Recibido</th>
-            <th>Entrada</th>
-            <th>Aviso</th>
             <th><span class="solo-lector">Abrir</span></th>
           </tr>
         </thead>
         <tbody>
           {% for comprobante in comprobantes %}
-            <tr class="fila-enlace{% if comprobante.es_duplicado %} fila-aviso{% endif %}">
-              <td><a class="enlace-fila" href="{% url 'validacion:detalle' comprobante.pk %}">{{ comprobante.unidad.condominio.nombre }} – {{ comprobante.unidad.identificador }}</a></td>
+            <tr class="fila-enlace{% if comprobante.es_duplicado and comprobante.estado == "pendiente" %} fila-aviso{% endif %}">
+              <td><span class="color-condominio color-condominio-{{ comprobante.color_condominio }}" aria-hidden="true"></span><a class="enlace-fila" href="{% url 'validacion:detalle' comprobante.pk %}">{{ comprobante.unidad.condominio.nombre }}</a></td>
+              <td>{{ comprobante.unidad.identificador }}</td>
+              <td class="celda-condomino">{{ comprobante.nombre_condomino|default:"—" }}</td>
+              <td>{{ comprobante.mes_pagado|default:"No indicado" }}</td>
+              <td>
+                <span class="etiqueta estado-{{ comprobante.estado }}">{{ comprobante.get_estado_display }}</span>
+                {% if comprobante.es_duplicado and comprobante.estado == "pendiente" %}<span class="etiqueta etiqueta-aviso">⚠ Duplicado</span>{% endif %}
+              </td>
               <td>{{ comprobante.fecha_subida|date:"d/m/Y H:i" }}</td>
-              <td>{{ comprobante.get_entrada_display }}</td>
-              <td>{% if comprobante.es_duplicado %}<span class="etiqueta etiqueta-aviso">⚠ Duplicado</span>{% endif %}</td>
               <td class="celda-abrir" aria-hidden="true">›</td>
             </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
+
+    {% if is_paginated %}
+      {# {% querystring %} keeps the filters of the address and only changes the page. #}
+      <nav class="paginacion" aria-label="Páginas">
+        {% if page_obj.has_previous %}
+          <a class="boton boton-chico" href="{% querystring page=1 %}">« Primera</a>
+          <a class="boton boton-chico" href="{% querystring page=page_obj.previous_page_number %}">‹ Anterior</a>
+        {% endif %}
+        <span>Página {{ page_obj.number }} de {{ paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a class="boton boton-chico" href="{% querystring page=page_obj.next_page_number %}">Siguiente ›</a>
+          <a class="boton boton-chico" href="{% querystring page=paginator.num_pages %}">Última »</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% elif filtros.filtra_algo %}
+    <p class="tarjeta vacio">No hay comprobantes con estos filtros.</p>
   {% else %}
     <p class="tarjeta vacio">No hay comprobantes pendientes.</p>
   {% endif %}
