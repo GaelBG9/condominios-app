@@ -17,13 +17,20 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.views import View
-from django.views.generic import CreateView, DetailView, ListView, UpdateView
+from django.views.generic import (
+    CreateView,
+    DetailView,
+    FormView,
+    ListView,
+    UpdateView,
+)
 
 from app.condominios.forms import (
     CondominioForm,
     CondominoForm,
     CuotaExtraordinariaForm,
     CuotaUnidadForm,
+    CuotaVariasUnidadesForm,
     UnidadForm,
     UnidadNuevaForm,
 )
@@ -31,6 +38,7 @@ from app.condominios.models import (
     Condominio,
     Condomino,
     CuotaExtraordinaria,
+    CuotaUnidad,
     Unidad,
 )
 
@@ -134,6 +142,27 @@ class CondominioEditar(DatosDelUsuarioMixin, FormularioMixin, UpdateView):
         return self.object.get_absolute_url()
 
 
+def resumen_de_cuotas(unidades, fecha):
+    """The maintenance fees in force on `fecha`, grouped by amount.
+
+    The fee is per unit (R14), but most condominios charge the same to all
+    of them: the condominio page shows "$1500.00 · 12 unidades" instead of
+    one line per unit. Units without a fee come last (monto None). Units
+    that were deactivated are left out.
+    """
+    grupos = {}
+    for unidad in unidades:
+        if not unidad.activa:
+            continue
+        cuota = unidad.cuota_vigente(fecha)
+        monto = cuota.monto if cuota else None
+        grupos.setdefault(monto, []).append(unidad.identificador)
+    return [
+        {"monto": monto, "unidades": grupos[monto]}
+        for monto in sorted(grupos, key=lambda m: (m is None, m or 0))
+    ]
+
+
 class CondominioDetalle(DatosDelUsuarioMixin, DetailView):
     template_name = "condominios/condominio_detalle.html"
     context_object_name = "condominio"
@@ -143,9 +172,11 @@ class CondominioDetalle(DatosDelUsuarioMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         contexto = super().get_context_data(**kwargs)
-        contexto["unidades"] = self.object.unidades.order_by("identificador")
+        unidades = list(self.object.unidades.order_by("identificador"))
+        contexto["unidades"] = unidades
         hoy = timezone.localdate()
         contexto["hoy"] = hoy
+        contexto["cuotas_de_mantenimiento"] = resumen_de_cuotas(unidades, hoy)
         contexto["cuotas_extraordinarias"] = [
             {
                 "cuota": cuota,
@@ -340,6 +371,52 @@ class CuotaCrear(DeUnaUnidadMixin, CreateView):
     @property
     def titulo(self):
         return f"Nueva cuota de {self.unidad}"
+
+
+class CuotaVariasUnidades(DatosDelUsuarioMixin, FormularioMixin, FormView):
+    """The same fee for several units of an active condominio (task 1B.6).
+
+    Saves one CuotaUnidad per checked unit (R14 does not change), all in one
+    transaction: either every fee is saved or none.
+    """
+
+    form_class = CuotaVariasUnidadesForm
+    template_name = "condominios/cuota_varias_unidades.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        self.condominio = get_object_or_404(
+            self.condominios().activos(), pk=kwargs["condominio_pk"]
+        )
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["condominio"] = self.condominio
+        return kwargs
+
+    @property
+    def titulo(self):
+        return f"Nueva cuota de mantenimiento de {self.condominio}"
+
+    def form_valid(self, form):
+        monto = form.cleaned_data["monto"]
+        fecha = form.cleaned_data["vigente_desde"]
+        unidades = form.cleaned_data["unidades"]
+        with transaction.atomic():
+            CuotaUnidad.objects.bulk_create(
+                CuotaUnidad(unidad=unidad, monto=monto, vigente_desde=fecha)
+                for unidad in unidades
+            )
+        cuantas = len(unidades)
+        texto = "1 unidad" if cuantas == 1 else f"{cuantas} unidades"
+        messages.success(
+            self.request,
+            f"Cuota de ${monto} desde el {fecha:%d/%m/%Y} registrada en {texto}.",
+        )
+        return redirect(self.condominio)
+
+    def get_url_cancelar(self):
+        return self.condominio.get_absolute_url()
 
 
 # --- Cuotas extraordinarias (hang from a condominio) -------------------------

@@ -85,14 +85,45 @@
     <p class="tarjeta vacio">Este condominio todavía no tiene unidades.</p>
   {% endif %}
 
+  {# Both kinds of fee together, with their two buttons side by side. #}
   <div class="encabezado-bloque">
-    <h2>Cuotas extraordinarias</h2>
+    <h2>Cuotas y cuotas extraordinarias</h2>
     {% if condominio.activo %}
       <div class="acciones">
+        {% if cuotas_de_mantenimiento %}
+          <a class="boton" href="{% url 'condominios:cuota_varias_unidades' condominio.pk %}">Nueva cuota de mantenimiento</a>
+        {% endif %}
         <a class="boton" href="{% url 'condominios:extraordinaria_crear' condominio.pk %}">Nueva cuota extraordinaria</a>
       </div>
     {% endif %}
   </div>
+
+  <h3>Cuota de mantenimiento</h3>
+  {# The fee is per unit (R14): grouped by amount, since most units pay the same. #}
+  {% if cuotas_de_mantenimiento %}
+    <div class="tabla-contenedor resumen-cuotas">
+      <table>
+        <thead>
+          <tr>
+            <th>Cuota mensual</th>
+            <th>Unidades</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for grupo in cuotas_de_mantenimiento %}
+            <tr>
+              <td>{% if grupo.monto is None %}<span class="etiqueta etiqueta-aviso">Sin cuota</span>{% else %}${{ grupo.monto }}{% endif %}</td>
+              <td>{{ grupo.unidades|length }} unidad{{ grupo.unidades|length|pluralize:"es" }}: {{ grupo.unidades|join:", " }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="tarjeta vacio">Este condominio todavía no tiene unidades activas.</p>
+  {% endif %}
+
+  <h3>Cuotas extraordinarias</h3>
   {% if cuotas_extraordinarias %}
     <ul class="lista-simple tarjeta">
       {% for item in cuotas_extraordinarias %}
