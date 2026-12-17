@@ -1,14 +1,18 @@
 """Tests for the project base (roadmap task 0.1)."""
 
+import pytest
 from django.apps import apps
 from django.urls import reverse
+
+# The public header looks up the administradora of the site (task 1B.10).
+pytestmark = pytest.mark.django_db
 
 
 def test_home_page_responds_200(client):
     response = client.get(reverse("inicio"))
 
     assert response.status_code == 200
-    assert "Comprobantes de pago" in response.content.decode()
+    assert "Sube tu comprobante de pago" in response.content.decode()
 
 
 def test_home_page_links_to_the_general_upload_page(client):

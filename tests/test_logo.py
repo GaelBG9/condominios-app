@@ -103,15 +103,15 @@ def test_the_upload_page_shows_the_logo_of_its_administradora(client, con_logo):
 
 
 def test_public_pages_never_show_the_administradora_name(client, con_logo, sin_logo):
-    # R18: the logo has a neutral alternative text; without a logo, the
-    # neutral product name is shown instead of the name.
+    # R18: the logo has a neutral alternative text; without a logo the
+    # header stays empty (task 1B.10), never the name.
     for administradora in (con_logo, sin_logo):
         unidad = unidad_de(administradora)
         contenido = client.get(
             reverse("comprobantes:subir", args=[unidad.codigo_enlace])
         ).content.decode()
         assert administradora.nombre not in contenido
-    assert 'class="marca-nombre">Comprobantes de pago<' in contenido
+    assert "marca-nombre" not in contenido
 
 
 def test_the_upload_page_by_condominio_shows_the_logo_too(client, con_logo):
@@ -124,11 +124,12 @@ def test_the_upload_page_by_condominio_shows_the_logo_too(client, con_logo):
     assert reverse("logo_administradora", args=[con_logo.pk]) in contenido
 
 
-def test_the_general_pages_show_no_client_brand(client, con_logo):
-    # They serve every Administradora: only the neutral product name.
+def test_the_general_pages_show_the_sites_logo_but_never_its_name(client, con_logo):
+    # Task 1B.10: one administradora per domain; with a single one, the
+    # general pages show its logo, still with a neutral alternative text.
     unidad_de(con_logo)
 
     for nombre in ("inicio", "comprobantes:elegir_condominio"):
         contenido = client.get(reverse(nombre)).content.decode()
-        assert "/logo/" not in contenido
+        assert reverse("logo_administradora", args=[con_logo.pk]) in contenido
         assert "Administradora Alfa" not in contenido

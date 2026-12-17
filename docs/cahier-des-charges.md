@@ -42,7 +42,7 @@ Resultado esperado: cero captura en Excel, cero envíos uno por uno, cero folios
 ## 3. Alcance
 
 ### Incluido
-- Base preparada para varias empresas administradoras (*multi-tenant*: un mismo sistema atiende a varias empresas y cada una ve solo sus datos). Al inicio habrá una sola.
+- Base preparada para varias empresas administradoras (*multi-tenant*: un mismo sistema atiende a varias empresas y cada una ve solo sus datos). Al inicio habrá una sola. Cada administradora tiene su propio dominio para las páginas públicas (R23). **Decidido** (tarea 1B.10).
 - Configuración de condominios, unidades, condóminos, cuotas y opciones de pago por condominio.
 - Alta de condominios nuevos y baja de condominios que dejan la administración.
 - Subida de comprobantes por el condómino (enlace directo o selección manual).
@@ -81,7 +81,8 @@ Resultado esperado: cero captura en Excel, cero envíos uno por uno, cero folios
 **H1 — Subir comprobante**
 Como condómino, quiero subir la foto o PDF de mi comprobante desde el celular, sin crear cuenta, para que la administración registre mi pago.
 - Entrada A (**decidido**): enlace directo propio de mi departamento, que ya identifica condominio y unidad. Se manda la primera vez por WhatsApp y se repite en cada mensaje de recibo.
-- Entrada B (**decidido**): página general del sitio, donde elijo mi condominio y mi departamento de una lista.
+- Entrada B (**decidido**): página general del sitio, donde elijo mi condominio y mi departamento de una lista. Solo aparecen los condominios de la administradora del dominio del sitio (R23); un condominio de otra administradora no se puede abrir desde ese dominio. **Decidido** (tarea 1B.10).
+- El enlace directo (entrada A) funciona en cualquier dominio del sistema y muestra el logo de la administradora de su unidad.
 - En las dos entradas solo se pide el archivo y "¿Qué mes estás pagando?", con el mes en curso elegido por defecto (lista de 6 meses antes a 2 meses después). **No se pide teléfono**: el recibo se envía al teléfono que registró la administración (R17). **Decidido** (tarea 1B.1).
 
 **H2 — Validar un comprobante**
@@ -115,6 +116,7 @@ Un *modelo de datos* describe qué información guarda el sistema y cómo se rel
 
 **Administradora** (la empresa cliente; al inicio solo Du Foré)
 - nombre, logo, firma, nombre y puesto de quien firma: lo que aparece en el recibo además del pago. El logo y la firma son imágenes del cliente: se guardan en el servidor, nunca en el repositorio.
+- dominio de sus páginas públicas (ej. `pagos.ejemplo.mx`), único entre administradoras; puede quedar vacío (R23).
 - todo lo demás (condominios, usuarios, folios) pertenece a una Administradora
 
 **Condominio** (pertenece a una Administradora)
@@ -212,13 +214,14 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
 
 ### 7.5 Comprobantes y envío
 - R17. El recibo se envía a la persona que paga (normalmente el propietario). **Decidido.** Los teléfonos los proporciona la administración.
-- R18. La página pública nunca muestra nombres, montos ni adeudos; como mucho "Condominio – Depto".
+- R18. La página pública nunca muestra nombres, montos ni adeudos; como mucho "Condominio – Depto". Tampoco el nombre de la administradora: su barra superior solo lleva el logo de la administradora, centrado, y queda vacía si no hay logo (tarea 1B.10).
 - R19. Solo se aceptan imágenes (JPG, PNG, HEIC) y PDF, de hasta 10 MB por archivo. **Decidido** (límite de tamaño: 14 de diciembre de 2026).
 - R20. El PDF del recibo se comparte por un enlace privado difícil de adivinar (el envío por botón no permite adjuntar archivos).
 - R22. Un comprobante duplicado (mismo archivo, misma huella) se acepta como pendiente y se señala al personal, con los comprobantes anteriores de ese archivo en cualquier unidad de la misma administradora; el sistema no lo rechaza solo. A quien lo sube solo se le avisa si su propia unidad ya había enviado ese archivo y no fue rechazado (R18). **Decidido** (14 de diciembre de 2026). Solo se detecta el mismo archivo: otra foto del mismo comprobante no se reconoce como duplicado.
 
 ### 7.6 Empresas administradoras
 - R21. Ningún usuario puede ver ni modificar datos de otra administradora.
+- R23. Una administradora por dominio: las páginas públicas que no dependen de una unidad (inicio y entrada B) toman la administradora del dominio de la dirección. Si ningún dominio coincide y solo existe una administradora, se usa esa aunque no tenga dominio; si hay varias, esas páginas no muestran logo ni condominios. **Decidido** (tarea 1B.10).
 
 ## 8. Criterios de aceptación
 
@@ -226,6 +229,7 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
 - CA1. Al abrir el enlace directo de Montpellier J1-404, la página muestra "Montpellier J1 – Depto 404" sin pedir elegir nada.
 - CA2. Un enlace con un código inexistente o regenerado muestra un mensaje de error y no permite subir nada.
 - CA3. En la página general, la lista de condominios no incluye ningún condominio dado de baja.
+- CA27. Con dos administradoras en dominios distintos, cada dominio muestra su logo y solo sus condominios; un enlace directo de una unidad sigue funcionando en cualquier dominio y muestra el logo de su administradora (R23).
 - CA4. Un archivo de tipo no permitido (por ejemplo .docx) es rechazado con un mensaje claro.
 - CA5. Tras subir, el comprobante aparece como "pendiente" en la cola de validación.
 

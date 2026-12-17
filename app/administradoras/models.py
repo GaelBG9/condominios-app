@@ -11,7 +11,9 @@ from pathlib import PurePath
 
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 from django.db import models
+from django.db.models import Q
 
 
 def _administradora_id_de(usuario):
@@ -57,6 +59,20 @@ def validar_imagen_recibo(archivo):
         raise ValidationError("Solo se aceptan imágenes PNG o JPG.", code="tipo")
 
 
+def normalizar_dominio(dominio):
+    """A host name as it is compared: lowercase, no spaces, no final dot."""
+    return (dominio or "").strip().lower().rstrip(".")
+
+
+# A host name such as "pagos.ejemplo.mx" or "dufore.localhost": letters,
+# digits and hyphens separated by dots. No "https://", no port, no path.
+validar_dominio = RegexValidator(
+    r"^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$",
+    "Escribe solo el dominio, por ejemplo pagos.ejemplo.mx (sin https:// ni /).",
+    code="dominio",
+)
+
+
 class Administradora(models.Model):
     """A condominium management company (tenant). At first, only one.
 
@@ -88,6 +104,19 @@ class Administradora(models.Model):
         default="Administración",
         help_text="Puesto que aparece bajo el nombre.",
     )
+    # Task 1B.10: each administradora has its own address for the public
+    # pages; the site's administradora is deduced from it (see sitio.py).
+    # `db_default` too: the database itself fills in "" when a row is inserted
+    # without this column (for example by code written before it existed).
+    dominio = models.CharField(
+        max_length=253,
+        blank=True,
+        default="",
+        db_default="",
+        validators=[validar_dominio],
+        help_text="Dominio de sus páginas públicas, por ejemplo pagos.ejemplo.mx "
+        "(sin https:// ni /). Vacío: solo funciona si es la única administradora.",
+    )
 
     objects = AdministradoraQuerySet.as_manager()
 
@@ -95,9 +124,30 @@ class Administradora(models.Model):
         ordering = ("nombre",)
         verbose_name = "administradora"
         verbose_name_plural = "administradoras"
+        constraints = (
+            # One domain shows one administradora: two with the same domain
+            # would make the site's brand and condominios ambiguous. Several
+            # may have no domain yet (empty), so empty values are left out.
+            models.UniqueConstraint(
+                fields=["dominio"],
+                condition=~Q(dominio=""),
+                name="dominio_unico_por_administradora",
+                violation_error_message="Otra administradora ya usa este dominio.",
+            ),
+        )
 
     def __str__(self):
         return self.nombre
+
+    def clean_fields(self, exclude=None):
+        # Compare and validate the domain in its normal form ("Pagos.MX." ->
+        # "pagos.mx"), so it matches what browsers send.
+        self.dominio = normalizar_dominio(self.dominio)
+        super().clean_fields(exclude=exclude)
+
+    def save(self, *args, **kwargs):
+        self.dominio = normalizar_dominio(self.dominio)
+        super().save(*args, **kwargs)
 
 
 class PerteneceAAdministradoraQuerySet(models.QuerySet):

@@ -5,7 +5,8 @@ These pages need no login (`login_not_required`). They show at most
 
 Entry A: the direct link of a unit (/subir/<codigo>/).
 Entry B: the general page, where the owner chooses the condominio and then
-the unit (/subir/, then /subir/condominio/<id>/).
+the unit (/subir/, then /subir/condominio/<id>/). It only offers the
+condominios of the administradora of the site's domain (task 1B.10).
 
 The owner's private link to a receipt PDF (/recibo/<codigo>/, R20) is
 public too: the secret code in the URL is the only key.
@@ -20,6 +21,7 @@ from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.views import View
 
+from app.administradoras.sitio import administradora_del_sitio
 from app.cobranza.archivos import huella_de
 from app.cobranza.forms import SubirComprobanteEligiendoUnidadForm, SubirComprobanteForm
 from app.cobranza.models import Comprobante, Recibo
@@ -48,15 +50,22 @@ def unidad_por_codigo(codigo):
     )
 
 
-def condominios_para_elegir():
+def condominios_para_elegir(administradora):
     """Condominios offered on the general page (CA3, CA26).
 
-    Only active condominios with at least one active unit: choosing one
-    without units would lead to an empty list.
+    Only the active condominios of `administradora` (the one of the site,
+    task 1B.10) with at least one active unit: choosing one without units
+    would lead to an empty list. Without administradora, none: the
+    condominios of one client never show on another client's domain.
     """
+    if administradora is None:
+        return Condominio.objects.none()
     unidades_activas = Unidad.objects.filter(condominio=OuterRef("pk"), activa=True)
     return (
-        Condominio.objects.activos().filter(Exists(unidades_activas)).order_by("nombre")
+        Condominio.objects.activos()
+        .filter(administradora=administradora)
+        .filter(Exists(unidades_activas))
+        .order_by("nombre")
     )
 
 
@@ -135,16 +144,22 @@ def recibido(request, codigo):
 
 @login_not_required
 def elegir_condominio(request):
-    """Entry B, step 1: the list of condominios (CA3)."""
+    """Entry B, step 1: the list of condominios of the site (CA3, 1B.10)."""
     return render(
         request,
         "cobranza/elegir_condominio.html",
-        {"condominios": condominios_para_elegir()},
+        {"condominios": condominios_para_elegir(administradora_del_sitio(request))},
     )
 
 
-def condominio_para_elegir(pk):
-    return condominios_para_elegir().filter(pk=pk).first()
+def condominio_para_elegir(request, pk):
+    """The condominio of an entry B page, or None if it must not be offered.
+
+    A condominio of another administradora than the site's is refused like
+    an unknown one: its address must not work on another client's domain.
+    """
+    administradora = administradora_del_sitio(request)
+    return condominios_para_elegir(administradora).filter(pk=pk).first()
 
 
 def pagina_no_disponible(request):
@@ -158,14 +173,14 @@ class SubirEligiendoUnidad(View):
     plantilla = "cobranza/subir_eligiendo_unidad.html"
 
     def get(self, request, pk):
-        condominio = condominio_para_elegir(pk)
+        condominio = condominio_para_elegir(request, pk)
         if condominio is None:
             return pagina_no_disponible(request)
         form = SubirComprobanteEligiendoUnidadForm(condominio=condominio)
         return render(request, self.plantilla, {"condominio": condominio, "form": form})
 
     def post(self, request, pk):
-        condominio = condominio_para_elegir(pk)
+        condominio = condominio_para_elegir(request, pk)
         if condominio is None:
             return pagina_no_disponible(request)
 
@@ -191,7 +206,7 @@ def recibido_eligiendo(request, pk):
     not reveal its code. The unit comes from the session; without it (for
     example, the page opened on another phone) only the condominio is shown.
     """
-    condominio = condominio_para_elegir(pk)
+    condominio = condominio_para_elegir(request, pk)
     if condominio is None:
         return pagina_no_disponible(request)
     unidad = condominio.unidades.filter(
