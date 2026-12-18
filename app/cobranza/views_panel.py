@@ -13,17 +13,18 @@ import mimetypes
 from pathlib import PurePath
 
 from django.contrib import messages
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.clickjacking import xframe_options_sameorigin
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import ListView
 
 from app.cobranza import cola, exportacion
 from app.cobranza.emision import ComprobanteNoPendiente, emitir_recibos
 from app.cobranza.forma_pago import forma_de_pago_anterior
 from app.cobranza.forms_panel import RechazarComprobanteForm, ValidarComprobanteForm
+from app.cobranza.letra import total_en_letra
 from app.cobranza.models import Comprobante, Recibo
 from app.cobranza.periodo import texto_a_mes
 from app.comunicacion import whatsapp
@@ -192,6 +193,21 @@ def calcular(request, pk):
     form = form_validar_de(comprobante, request.POST)
     status = 200 if form.is_valid() else 400
     return render_detalle(request, comprobante, form_validar=form, status=status)
+
+
+@require_GET
+def total_en_letra_vista(request):
+    """The total in words of `?total=`, for the preview while typing.
+
+    The words of the receipt (R7) are written only by app/cobranza/letra.py:
+    the page script asks here instead of repeating that code. It reads and
+    saves nothing, so it needs no proof; the session check still applies.
+    """
+    try:
+        letra = total_en_letra(request.GET.get("total", ""))
+    except (ArithmeticError, ValueError):
+        return JsonResponse({"error": "Total no válido."}, status=400)
+    return JsonResponse({"letra": letra})
 
 
 @require_POST

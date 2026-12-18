@@ -1,9 +1,11 @@
 // Live preview of the amounts on the validation form (task 1.8).
 //
 // It repeats the arithmetic of app/cobranza/montos.py only to show the
-// result while the staff types. The server computes again with the
-// "Calcular" button (and, from task 1.11, when validating): those are the
-// amounts that count. Without JavaScript the page still works.
+// result while the staff types. The server computes again when validating
+// (task 1.11): those are the amounts that count. The total in words is
+// asked to the server (validacion:total_en_letra), so its wording lives in
+// app/cobranza/letra.py only. With this script the "Calcular" button is
+// not needed and is hidden; without JavaScript the page still works with it.
 //
 // It also keeps the proposed maintenance in step with the months (R24):
 // changing "número de meses" or "anual" proposes the fee times the months,
@@ -138,14 +140,63 @@
     var total = mantenimiento + sumada + moratorio;
     mostrar("total", total);
 
-    // The total in words (R7) is written only by the server
-    // (app/cobranza/letra.py): if the total changed since the page was
-    // computed, hide the old text and ask for "Calcular".
-    var letra = form.querySelector('[data-desglose="total_letra"]');
-    var vigente = aCentavos(letra.dataset.total) === total;
-    letra.hidden = !vigente;
-    form.querySelector('[data-desglose="total_letra_pendiente"]').hidden = vigente;
+    actualizarLetra(total);
   }
+
+  // The total in words (R7) is written only by the server. While the answer
+  // comes the old text is shown dimmed; the request waits until the typing
+  // pauses, and only the answer for the latest total is used.
+  var espera = null;
+  var pedido = null;
+
+  function actualizarLetra(total) {
+    var letra = form.querySelector('[data-desglose="total_letra"]');
+    var pendiente = form.querySelector('[data-desglose="total_letra_pendiente"]');
+    var texto = aTexto(total);
+    clearTimeout(espera);
+    if (aCentavos(letra.dataset.total) === total) {
+      pedido = null;
+      letra.classList.remove("actualizando");
+      letra.hidden = false;
+      pendiente.hidden = true;
+      return;
+    }
+    letra.classList.add("actualizando");
+    espera = setTimeout(function () {
+      pedido = texto;
+      fetch(form.dataset.urlLetra + "?total=" + encodeURIComponent(texto), {
+        headers: { Accept: "application/json" },
+      })
+        .then(function (respuesta) {
+          if (!respuesta.ok) {
+            throw new Error(respuesta.status);
+          }
+          return respuesta.json();
+        })
+        .then(function (datos) {
+          if (pedido !== texto) {
+            return; // an older answer: a newer total was asked meanwhile
+          }
+          letra.textContent = datos.letra;
+          letra.dataset.total = texto;
+          letra.classList.remove("actualizando");
+          letra.hidden = false;
+          pendiente.hidden = true;
+        })
+        .catch(function () {
+          if (pedido !== texto) {
+            return;
+          }
+          // No answer (offline, session ended): ask for the button again.
+          letra.hidden = true;
+          pendiente.hidden = false;
+          calcular.hidden = false;
+        });
+    }, 300);
+  }
+
+  var calcular = form.querySelector("[data-calcular]");
+  calcular.hidden = true;
 
   // Before recalcular, so the preview already uses the new amount.
   form.addEventListener("input", seguirMeses);

@@ -13,6 +13,7 @@ urlpatterns = [
     path("<int:pk>/calcular/", views_panel.calcular, name="calcular"),
     path("<int:pk>/rechazar/", views_panel.rechazar, name="rechazar"),
     path("<int:pk>/validar/", views_panel.validar, name="validar"),
+    path("total-en-letra/", views_panel.total_en_letra_vista, name="total_en_letra"),
     path("recibos/<int:pk>/pdf/", views_panel.recibo_pdf, name="recibo_pdf"),
     path(
         "recibos/<int:pk>/whatsapp/",

@@ -363,3 +363,40 @@ def test_calcular_updates_the_total_in_words(client, ana, tecamachalco):
         "CINCO MIL DOSCIENTOS VEINTINUEVE PESOS 40/100 M.N."
         in response.content.decode()
     )
+
+
+def test_page_asks_the_total_in_words_while_typing(client, ana, tecamachalco):
+    """The script updates the words without "Calcular" (review of phase 1B)."""
+    client.force_login(ana)
+
+    html = detalle(client, tecamachalco).content.decode()
+
+    url = reverse("validacion:total_en_letra")
+    assert f'data-url-letra="{url}"' in html
+    assert "data-calcular" in html
+
+
+def test_total_in_words_answers_for_any_total(client, ana):
+    client.force_login(ana)
+
+    response = client.get(reverse("validacion:total_en_letra"), {"total": "5229.40"})
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "letra": "CINCO MIL DOSCIENTOS VEINTINUEVE PESOS 40/100 M.N."
+    }
+
+
+@pytest.mark.parametrize("total", ["", "abc", "-1", "1000000000", "NaN"])
+def test_total_in_words_refuses_an_invalid_total(client, ana, total):
+    client.force_login(ana)
+
+    response = client.get(reverse("validacion:total_en_letra"), {"total": total})
+
+    assert response.status_code == 400
+
+
+def test_total_in_words_needs_a_session(client):
+    response = client.get(reverse("validacion:total_en_letra"), {"total": "10"})
+
+    assert response.status_code == 302

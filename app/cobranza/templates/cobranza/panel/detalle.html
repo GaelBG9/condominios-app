@@ -124,7 +124,8 @@
         {% with condominio=comprobante.unidad.condominio %}
         <form method="post" action="{% url 'validacion:calcular' comprobante.pk %}" id="form-validar" novalidate
               data-moratorio-tipo="{{ condominio.moratorio_tipo }}"
-              data-moratorio-valor="{{ condominio.moratorio_valor|unlocalize }}">
+              data-moratorio-valor="{{ condominio.moratorio_valor|unlocalize }}"
+              data-url-letra="{% url 'validacion:total_en_letra' %}">
           {% csrf_token %}
           {{ form_validar.as_p }}
 
@@ -157,7 +158,8 @@
           </ul>
 
           <div class="acciones">
-            <button type="submit">Calcular</button>
+            {# Hidden by montos.js, which updates everything while typing. #}
+            <button type="submit" data-calcular>Calcular</button>
             <button class="boton-principal" type="submit" formaction="{% url 'validacion:validar' comprobante.pk %}">Validar y emitir recibo</button>
           </div>
           <small>«Validar» toma el folio siguiente y genera el recibo en PDF; no se puede deshacer.</small>
