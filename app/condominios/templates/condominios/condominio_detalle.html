@@ -66,6 +66,7 @@
         <thead>
           <tr>
             <th>Unidad</th>
+            <th>Condómino</th>
             <th>Estado</th>
             <th><span class="solo-lector">Abrir</span></th>
           </tr>
@@ -74,6 +75,7 @@
           {% for unidad in unidades %}
             <tr class="fila-enlace">
               <td><a class="enlace-fila" href="{{ unidad.get_absolute_url }}">{{ unidad.identificador }}</a></td>
+              <td>{{ unidad.nombre_condomino|default:"—" }}</td>
               <td>{% if unidad.activa %}Activa{% else %}<span class="etiqueta etiqueta-aviso">Dada de baja</span>{% endif %}</td>
               <td class="celda-abrir" aria-hidden="true">›</td>
             </tr>
