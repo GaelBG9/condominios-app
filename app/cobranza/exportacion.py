@@ -60,6 +60,11 @@ MESES_ATRAS = 24
 MES = "mes"
 RANGO = "rango"
 
+# A text starting with one of these may be read as a formula by Excel or
+# another spreadsheet ("formula injection"): a name typed "=1+1" by the
+# staff must stay a name. Such cells are stored as plain text.
+INICIOS_DE_FORMULA = ("=", "+", "-", "@", "\t", "\r")
+
 
 def _a_mes(valor):
     """ "2026-12" -> date(2026, 12, 1)."""
@@ -227,6 +232,12 @@ def libro_de_recibos(recibos):
 
     for numero, recibo in enumerate(recibos, start=2):
         hoja.append(fila_de(recibo))
+        for celda in hoja[numero]:
+            if isinstance(celda.value, str) and celda.value.startswith(
+                INICIOS_DE_FORMULA
+            ):
+                # Same text on screen, but a string, never a formula.
+                celda.data_type = "s"
         hoja.cell(row=numero, column=1).number_format = FORMATO_FECHA
         for columna in COLUMNAS_MONEDA:
             hoja.cell(row=numero, column=columna).number_format = FORMATO_MONEDA
