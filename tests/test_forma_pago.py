@@ -570,3 +570,27 @@ def test_one_added_fee_is_still_prefilled_without_notice(client, ana, alfa):
     form = formulario(client, subir(unidad))
     assert form[campo_extra(una)].value() is not True
     assert "revísalas" not in form.aviso_prellenado
+
+
+def test_a_checked_fee_without_installment_in_the_new_month_is_not_dropped(
+    client, ana, alfa
+):
+    # The staff moves the month to one where a checked fee has no
+    # installment: the form says so instead of leaving the fee out.
+    unidad = crear_unidad(alfa)
+    cuota = extraordinaria(unidad, CuotaExtraordinaria.Modo.RECIBO_SEPARADO, "Inv.")
+    comprobante = subir(unidad)
+    datos = valores(formulario(client, comprobante))
+    assert datos[campo_extra(cuota)] == "on"
+    antes = PRIMER_DIA_DEL_MES - datetime.timedelta(days=1)
+    datos["mes"] = f"{antes:%Y-%m}"
+
+    respuesta = client.post(reverse("validacion:validar", args=[comprobante.pk]), datos)
+    assert respuesta.status_code == 400
+    assert "ya no se ofrece" in respuesta.content.decode()
+    assert not Recibo.objects.exists()
+    # Sent again as shown (without that fee), it is issued.
+    validar_de_nuevo = valores(respuesta.context["form_validar"])
+    assert campo_extra(cuota) not in validar_de_nuevo
+    client.post(reverse("validacion:validar", args=[comprobante.pk]), validar_de_nuevo)
+    assert Recibo.objects.get().meses == [antes.replace(day=1)]

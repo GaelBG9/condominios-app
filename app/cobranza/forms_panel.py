@@ -116,14 +116,21 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
         # unit (task 1B.7). Each one carries the amount of this unit in
         # `monto_unidad`: its own, or the common one.
         self.extraordinarias = []
+        # Fees of the unit without an installment in that month: not
+        # offered, but `clean()` refuses one sent checked (see there).
+        self.sin_parcialidad = []
         activas = condominio.cuotas_extraordinarias.filter(
             activa=True
         ).prefetch_related("montos_por_unidad")
         for cuota_extra in activas:
             monto = cuota_extra.monto_para(unidad)
-            if cuota_extra.parcialidad_texto(mes) and monto is not None:
+            if monto is None:
+                continue
+            if cuota_extra.parcialidad_texto(mes):
                 cuota_extra.monto_unidad = monto
                 self.extraordinarias.append(cuota_extra)
+            else:
+                self.sin_parcialidad.append(cuota_extra)
         # A receipt only keeps the sum of the fees added to the monthly fee:
         # with more than one, the last receipt cannot tell which ones were
         # paid. They start checked, as without a last receipt, and the hint
@@ -294,6 +301,19 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
                 "moratorio",
                 "Marca «Pago tardío» para cobrar un moratorio, o deja el campo vacío.",
             )
+        # The staff changed the month of a form where a fee was checked, and
+        # that fee has no installment in the new month: it is no longer
+        # offered, so it would be left out in silence. Say it instead.
+        casilla = forms.CheckboxInput()
+        for cuota in self.sin_parcialidad:
+            nombre = self.add_prefix(f"{PREFIJO_EXTRAORDINARIA}{cuota.pk}")
+            if casilla.value_from_datadict(self.data, self.files, nombre):
+                self.add_error(
+                    None,
+                    f"La cuota «{cuota.descripcion}» no tiene parcialidad en "
+                    "el mes que paga, así que ya no se ofrece: revisa el "
+                    "formulario y vuelve a pulsar el botón.",
+                )
         # The installment printed is the one of the month paid (decision of
         # 1.3): a checked special fee must have one in that month.
         mes = datos.get("mes")
