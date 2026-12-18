@@ -276,3 +276,33 @@ def test_without_active_units_the_page_says_so(cliente_a, condominio):
 
     assert "no tiene unidades activas" in response.content.decode()
     assert "<form" not in response.content.decode().split("pagina-formulario")[1]
+
+
+def test_the_units_are_a_table_with_their_current_fee(
+    cliente_a, condominio, unidades, django_assert_max_num_queries
+):
+    """Same layout as a new special fee: one row per unit (after 1B.7)."""
+    hoy = timezone.localdate()
+    CuotaUnidad.objects.create(
+        unidad=unidades[0], monto=Decimal("1500.00"), vigente_desde=date(2020, 1, 1)
+    )
+    CuotaUnidad.objects.create(
+        unidad=unidades[0], monto=Decimal("1800.00"), vigente_desde=date(2024, 1, 1)
+    )
+    CuotaUnidad.objects.create(
+        unidad=unidades[1],
+        monto=Decimal("9999.00"),
+        vigente_desde=hoy.replace(year=hoy.year + 1),
+    )
+
+    response = cliente_a.get(_url(condominio))
+
+    html = response.content.decode()
+    assert "<th>Cambia de cuota</th>" in html
+    assert "$1800.00" in html
+    assert "$1500.00" not in html
+    assert "$9999.00" not in html  # not in force yet
+    assert html.count("Sin cuota") == 2
+    with django_assert_max_num_queries(2):
+        filas = response.context["form"].filas_unidades()
+    assert [u.identificador for u, _, _ in filas] == ["101", "102", "103"]

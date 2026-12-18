@@ -1439,43 +1439,28 @@ tr.fila-enlace:hover .enlace-fila {
   margin: var(--espacio-2) 0;
 }
 
-.panel .unidades-cuota #id_unidades {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
-  gap: var(--espacio-2) var(--espacio-4);
-  margin-top: var(--espacio-2);
-}
 /* --- End of: same fee for several units ---------------------------------- */
 
-/* --- Special fee: units and amounts (task 1B.7) ---------------------------
-   One row per unit: the checkbox with its name, then its own amount. */
-.panel .unidades-extraordinaria {
-  margin: 0 0 var(--espacio-4);
-  padding: 0;
-  border: 0;
-}
-
-.panel .unidades-extraordinaria legend {
-  padding: 0;
-  font-weight: 600;
-}
-
-.panel .unidades-extraordinaria .acciones {
-  margin: var(--espacio-2) 0;
-}
-
-.panel .unidades-extraordinaria td {
+/* --- Units table of a new fee (tasks 1B.6 and 1B.7) ----------------------
+   Maintenance fee and special fee share it: one row per unit, the checkbox
+   with its name, then its current fee or its own amount. */
+.panel .unidades-cuota td {
   vertical-align: middle;
 }
 
-.panel .unidades-extraordinaria label {
+.panel .unidades-cuota label {
   display: flex;
   align-items: center;
   gap: var(--espacio-2);
   margin: 0;
 }
 
-.panel .unidades-extraordinaria input[type="number"] {
+.panel .unidades-cuota td .helptext {
+  display: inline;
+  margin-left: var(--espacio-2);
+}
+
+.panel .unidades-cuota input[type="number"] {
   max-width: 12rem;
 }
 /* --- End of: special fee units ------------------------------------------- */

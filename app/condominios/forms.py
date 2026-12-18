@@ -16,6 +16,7 @@ from decimal import Decimal
 from typing import ClassVar
 
 from django import forms
+from django.utils import timezone
 
 from app.administradoras.formularios import SinDosPuntos
 from app.condominios.models import (
@@ -266,6 +267,29 @@ class CuotaVariasUnidadesForm(SinDosPuntos, forms.Form):
         self.fields["unidades"].queryset = activas
         if not self.is_bound:
             self.initial.setdefault("unidades", list(activas))
+
+    def campos_de_la_cuota(self):
+        """The fields above the units, in order, for the template."""
+        return [self["monto"], self["vigente_desde"]]
+
+    def filas_unidades(self):
+        """(unit, its checkbox, its fee in force today) per active unit.
+
+        Laid out as the table of a new special fee: one row per unit. The
+        fees in force are read in one query, not one per unit.
+        """
+        hoy = timezone.localdate()
+        casillas = {str(c.data["value"]): c for c in self["unidades"]}
+        unidades = list(self.fields["unidades"].queryset)
+        actuales = {}
+        for cuota in CuotaUnidad.objects.filter(
+            unidad__in=unidades, vigente_desde__lte=hoy
+        ).order_by("vigente_desde"):
+            actuales[cuota.unidad_id] = cuota  # the latest one stays
+        return [
+            (unidad, casillas[str(unidad.pk)], actuales.get(unidad.pk))
+            for unidad in unidades
+        ]
 
     def clean(self):
         datos = super().clean()
