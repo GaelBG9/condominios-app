@@ -46,6 +46,8 @@ from app.condominios.models import (
 )
 
 PLANTILLA_FORMULARIO = "condominios/formulario.html"
+# A fee with its table of units: maintenance for several units and special fee.
+PLANTILLA_CUOTA_UNIDADES = "condominios/cuota_unidades_form.html"
 
 
 class DatosDelUsuarioMixin:
@@ -425,7 +427,7 @@ class CuotaVariasUnidades(DeCondominioActivoMixin, FormularioMixin, FormView):
     """
 
     form_class = CuotaVariasUnidadesForm
-    template_name = "condominios/cuota_varias_unidades.html"
+    template_name = PLANTILLA_CUOTA_UNIDADES
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
@@ -468,7 +470,7 @@ class CuotaExtraordinariaCrear(DeCondominioActivoMixin, FormularioMixin, CreateV
     """
 
     form_class = CuotaExtraordinariaForm
-    template_name = "condominios/cuota_extraordinaria_form.html"
+    template_name = PLANTILLA_CUOTA_UNIDADES
     success_message = "Cuota extraordinaria «%(descripcion)s» creada."
 
     def form_valid(self, form):

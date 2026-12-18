@@ -1,0 +1,85 @@
+{% extends "base_panel.html" %}
+
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+  {% comment %}
+    New maintenance fee for several units (task 1B.6) and new special fee
+    (task 1B.7): the same page. Each form gives the fields of the fee and
+    the table of units below it, one row per active unit with its checkbox
+    (all checked at first): `encabezados_unidades`, `ayuda_unidades` and
+    `filas_unidades` (see app/condominios/forms.py).
+  {% endcomment %}
+  <div class="pagina-formulario">
+    <nav class="volver" aria-label="Volver"><a class="boton boton-volver" href="{{ url_cancelar }}">← Volver</a></nav>
+    <div class="encabezado-pagina">
+      <h1>{{ titulo }}</h1>
+    </div>
+    {% with filas=form.filas_unidades %}
+    {% if filas or not form.requiere_unidades %}
+      <form class="tarjeta formulario" method="post" novalidate>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for campo in form.campos_de_la_cuota %}
+          {{ campo.errors }}
+          <p>
+            {{ campo.label_tag }}
+            {{ campo }}
+            {% if campo.help_text %}<span class="ayuda">{{ campo.help_text }}</span>{% endif %}
+          </p>
+        {% endfor %}
+
+        {% if filas %}
+          <fieldset class="unidades-cuota">
+            <legend>Unidades</legend>
+            <p class="ayuda">{{ form.ayuda_unidades }}</p>
+            {{ form.errores_unidades }}
+            {# Only useful with JavaScript: panel.js shows them. #}
+            <div class="acciones" data-solo-js hidden>
+              <button class="boton-chico" type="button" data-marcar="todas">Marcar todas</button>
+              <button class="boton-chico" type="button" data-marcar="ninguna">Ninguna</button>
+            </div>
+            <div class="tabla-contenedor">
+              <table>
+                <thead>
+                  <tr>
+                    {% for encabezado in form.encabezados_unidades %}<th>{{ encabezado }}</th>{% endfor %}
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for fila in filas %}
+                    <tr>
+                      <td>
+                        <label for="{{ fila.id_casilla }}">{{ fila.casilla }} {{ fila.unidad.identificador }}</label>
+                      </td>
+                      <td>
+                        {% if fila.monto %}
+                          {{ fila.monto }}
+                          {{ fila.monto.errors }}
+                        {% elif fila.actual %}
+                          ${{ fila.actual.monto }} <span class="ayuda">desde el {{ fila.actual.vigente_desde|date:"d/m/Y" }}</span>
+                        {% else %}
+                          <span class="ayuda">Sin cuota</span>
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </fieldset>
+        {% else %}
+          <p class="ayuda">{{ form.sin_unidades }}</p>
+        {% endif %}
+
+        <div class="acciones">
+          <button class="boton-principal" type="submit">Guardar</button>
+          <a class="boton" href="{{ url_cancelar }}">Cancelar</a>
+        </div>
+      </form>
+    {% else %}
+      <p class="tarjeta vacio">{{ form.sin_unidades }}</p>
+    {% endif %}
+    {% endwith %}
+  </div>
+{% endblock %}
