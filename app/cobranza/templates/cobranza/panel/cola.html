@@ -1,4 +1,5 @@
 {% extends "base_panel.html" %}
+{% load paginacion %}
 
 {% block titulo %}Comprobantes{% endblock %}
 
@@ -57,20 +58,8 @@
       </table>
     </div>
 
-    {% if is_paginated %}
-      {# {% querystring %} keeps the filters of the address and only changes the page. #}
-      <nav class="paginacion" aria-label="Páginas">
-        {% if page_obj.has_previous %}
-          <a class="boton boton-chico" href="{% querystring page=1 %}">« Primera</a>
-          <a class="boton boton-chico" href="{% querystring page=page_obj.previous_page_number %}">‹ Anterior</a>
-        {% endif %}
-        <span>Página {{ page_obj.number }} de {{ paginator.num_pages }}</span>
-        {% if page_obj.has_next %}
-          <a class="boton boton-chico" href="{% querystring page=page_obj.next_page_number %}">Siguiente ›</a>
-          <a class="boton boton-chico" href="{% querystring page=paginator.num_pages %}">Última »</a>
-        {% endif %}
-      </nav>
-    {% endif %}
+    {# The page links keep the filters of the address and only change the page. #}
+    {% paginacion page_obj %}
   {% elif filtros.filtra_algo %}
     <p class="tarjeta vacio">No hay comprobantes con estos filtros.</p>
   {% else %}

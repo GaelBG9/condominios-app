@@ -1,4 +1,5 @@
 {% extends "base_panel.html" %}
+{% load paginacion %}
 
 {% block titulo %}{{ unidad }}{% endblock %}
 
@@ -126,20 +127,8 @@
       </tbody>
     </table>
     </div>
-    {# Same buttons as the queue; {% querystring %} keeps the page of the other list. #}
-    {% if recibos.has_other_pages %}
-      <nav class="paginacion" aria-label="Páginas de recibos">
-        {% if recibos.has_previous %}
-          <a class="boton boton-chico" href="{% querystring pagina_recibos=1 %}#pagos">« Primera</a>
-          <a class="boton boton-chico" href="{% querystring pagina_recibos=recibos.previous_page_number %}#pagos">‹ Anterior</a>
-        {% endif %}
-        <span>Página {{ recibos.number }} de {{ recibos.paginator.num_pages }}</span>
-        {% if recibos.has_next %}
-          <a class="boton boton-chico" href="{% querystring pagina_recibos=recibos.next_page_number %}#pagos">Siguiente ›</a>
-          <a class="boton boton-chico" href="{% querystring pagina_recibos=recibos.paginator.num_pages %}#pagos">Última »</a>
-        {% endif %}
-      </nav>
-    {% endif %}
+    {# Same buttons as the queue; each link keeps the page of the other list. #}
+    {% paginacion recibos parametro="pagina_recibos" ancla="pagos" etiqueta="Páginas de recibos" %}
   {% else %}
     <p class="tarjeta vacio">Esta unidad todavía no tiene recibos emitidos.</p>
   {% endif %}
@@ -169,19 +158,7 @@
       </tbody>
     </table>
     </div>
-    {% if comprobantes_abiertos.has_other_pages %}
-      <nav class="paginacion" aria-label="Páginas de comprobantes">
-        {% if comprobantes_abiertos.has_previous %}
-          <a class="boton boton-chico" href="{% querystring pagina_comprobantes=1 %}#comprobantes-abiertos">« Primera</a>
-          <a class="boton boton-chico" href="{% querystring pagina_comprobantes=comprobantes_abiertos.previous_page_number %}#comprobantes-abiertos">‹ Anterior</a>
-        {% endif %}
-        <span>Página {{ comprobantes_abiertos.number }} de {{ comprobantes_abiertos.paginator.num_pages }}</span>
-        {% if comprobantes_abiertos.has_next %}
-          <a class="boton boton-chico" href="{% querystring pagina_comprobantes=comprobantes_abiertos.next_page_number %}#comprobantes-abiertos">Siguiente ›</a>
-          <a class="boton boton-chico" href="{% querystring pagina_comprobantes=comprobantes_abiertos.paginator.num_pages %}#comprobantes-abiertos">Última »</a>
-        {% endif %}
-      </nav>
-    {% endif %}
+    {% paginacion comprobantes_abiertos parametro="pagina_comprobantes" ancla="comprobantes-abiertos" etiqueta="Páginas de comprobantes" %}
   {% endif %}
 
   <h2>Enlace de subida de comprobantes</h2>
