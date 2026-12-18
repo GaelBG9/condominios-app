@@ -1,0 +1,378 @@
+"""Tests for remembering each unit's way of paying (task 1B.8).
+
+Criteria: after an annual payment of a unit, its next proof proposes
+"anual"; a unit without receipts starts as monthly; only options still
+active in the condominio are proposed (R10). The receipts are issued through
+the real "Validar" button. All names, amounts and files are invented test
+data.
+"""
+
+import datetime
+from decimal import Decimal
+
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
+from django.utils import timezone
+
+from app.administradoras.models import Administradora, Usuario
+from app.cobranza.forma_pago import forma_de_pago_anterior
+from app.cobranza.models import Comprobante, Recibo
+from app.condominios.models import (
+    Condominio,
+    Condomino,
+    CuotaExtraordinaria,
+    CuotaUnidad,
+    Unidad,
+)
+
+pytestmark = pytest.mark.django_db
+
+JPG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00" + b"0" * 100
+PRIMER_DIA_DEL_MES = timezone.localdate().replace(day=1)
+TODAS = {
+    "permite_varios_meses": True,
+    "permite_anual": True,
+    "permite_parcial": True,
+    "permite_complemento_atrasados": True,
+}
+
+
+@pytest.fixture(autouse=True)
+def media_temporal(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path / "media"
+
+
+@pytest.fixture
+def alfa():
+    return Administradora.objects.create(nombre="Administradora Alfa")
+
+
+@pytest.fixture
+def ana(client, alfa):
+    usuario = Usuario.objects.create_user(username="ana", administradora=alfa)
+    client.force_login(usuario)
+    return usuario
+
+
+def crear_unidad(administradora, identificador="101", **opciones):
+    condominio = Condominio.objects.create(
+        administradora=administradora,
+        nombre=f"Condominio Prueba {identificador}",
+        domicilio="Calle Inventada 1",
+        **opciones,
+    )
+    unidad = Unidad.objects.create(condominio=condominio, identificador=identificador)
+    CuotaUnidad.objects.create(
+        unidad=unidad, monto=Decimal(1000), vigente_desde=datetime.date(2020, 1, 1)
+    )
+    Condomino.objects.create(
+        unidad=unidad,
+        nombre="Persona Inventada",
+        fecha_inicio=datetime.date(2020, 1, 1),
+    )
+    return unidad
+
+
+def otra_unidad(unidad, identificador):
+    """A second unit in the same condominio."""
+    nueva = Unidad.objects.create(
+        condominio=unidad.condominio, identificador=identificador
+    )
+    CuotaUnidad.objects.create(
+        unidad=nueva, monto=Decimal(1000), vigente_desde=datetime.date(2020, 1, 1)
+    )
+    Condomino.objects.create(
+        unidad=nueva, nombre="Otra Persona", fecha_inicio=datetime.date(2020, 1, 1)
+    )
+    return nueva
+
+
+def subir(unidad, mes=PRIMER_DIA_DEL_MES):
+    numero = Comprobante.objects.count() + 1
+    return Comprobante.objects.create(
+        unidad=unidad,
+        archivo=SimpleUploadedFile("comprobante.jpg", JPG),
+        huella=f"{numero:064x}",
+        mes_declarado=mes,
+        entrada=Comprobante.Entrada.ENLACE_DIRECTO,
+    )
+
+
+def extraordinaria(unidad, modo, descripcion, primer_mes=PRIMER_DIA_DEL_MES):
+    return CuotaExtraordinaria.objects.create(
+        condominio=unidad.condominio,
+        descripcion=descripcion,
+        monto_parcialidad=Decimal(300),
+        num_parcialidades=5,
+        modo=modo,
+        primer_mes=primer_mes,
+    )
+
+
+def detalle(client, comprobante):
+    return client.get(reverse("validacion:detalle", args=[comprobante.pk]))
+
+
+def formulario(client, comprobante):
+    return detalle(client, comprobante).context["form_validar"]
+
+
+def valores(form):
+    """What the browser would send for the pre-filled form."""
+    datos = {}
+    for campo in form:
+        valor = campo.value()
+        if isinstance(valor, bool):
+            if valor:
+                datos[campo.name] = "on"
+        elif valor is not None:
+            datos[campo.name] = str(valor)
+    return datos
+
+
+def validar(client, comprobante, **cambios):
+    datos = valores(formulario(client, comprobante))
+    for nombre, valor in cambios.items():
+        if valor is None:
+            datos.pop(nombre, None)
+        else:
+            datos[nombre] = valor
+    respuesta = client.post(reverse("validacion:validar", args=[comprobante.pk]), datos)
+    assert respuesta.status_code == 302
+    return respuesta
+
+
+def campo_extra(cuota):
+    return f"extraordinaria_{cuota.pk}"
+
+
+# --- Several months and annual ----------------------------------------------
+
+
+def test_after_an_annual_payment_the_next_proof_proposes_annual(client, ana, alfa):
+    unidad = crear_unidad(alfa, **TODAS)
+    validar(client, subir(unidad), anual="on", mantenimiento="12000")
+
+    respuesta = detalle(client, subir(unidad))
+    form = respuesta.context["form_validar"]
+    assert form["anual"].value() is True
+    assert form["num_meses"].value() == 1
+    assert "Prellenado con la forma de pago del último recibo" in (
+        respuesta.content.decode()
+    )
+
+
+def test_several_months_are_remembered(client, ana, alfa):
+    unidad = crear_unidad(alfa, **TODAS)
+    validar(client, subir(unidad), num_meses="3", mantenimiento="3000")
+
+    form = formulario(client, subir(unidad))
+    assert form["num_meses"].value() == 3
+    assert form["anual"].value() is not True
+
+
+def test_twelve_months_without_annual_are_twelve_months(client, ana, alfa):
+    unidad = crear_unidad(alfa, permite_varios_meses=True, permite_anual=True)
+    validar(client, subir(unidad), anual="on", mantenimiento="12000")
+    unidad.condominio.permite_anual = False
+    unidad.condominio.save()
+
+    form = formulario(client, subir(unidad))
+    assert "anual" not in form.fields
+    assert form["num_meses"].value() == 12
+
+
+def test_the_declared_month_is_still_the_month_proposed(client, ana, alfa):
+    unidad = crear_unidad(alfa, **TODAS)
+    validar(client, subir(unidad), anual="on", mantenimiento="12000")
+
+    form = formulario(client, subir(unidad, mes=datetime.date(2026, 3, 1)))
+    assert form["mes"].value() == "2026-03"
+    assert form["anual"].value() is True
+
+
+# --- Partial and complemento ------------------------------------------------
+
+
+def test_a_partial_payment_is_remembered_but_not_its_amount(client, ana, alfa):
+    unidad = crear_unidad(alfa, **TODAS)
+    validar(client, subir(unidad), parcial="on", mantenimiento="400")
+
+    form = formulario(client, subir(unidad))
+    assert form["parcial"].value() is True
+    # The amount still comes from the fee in force.
+    assert form["mantenimiento"].value() == Decimal(1000)
+
+
+def test_a_full_payment_after_a_partial_one_is_not_partial(client, ana, alfa):
+    unidad = crear_unidad(alfa, **TODAS)
+    validar(client, subir(unidad), parcial="on", mantenimiento="400")
+    validar(client, subir(unidad), parcial=None)
+
+    assert formulario(client, subir(unidad))["parcial"].value() is not True
+
+
+def test_a_complemento_is_remembered_from_its_note(client, ana, alfa):
+    unidad = crear_unidad(alfa, **TODAS)
+    validar(client, subir(unidad), complemento_atrasados="on", nota="Complemento")
+
+    form = formulario(client, subir(unidad))
+    assert form["complemento_atrasados"].value() is True
+    assert form["parcial"].value() is not True
+    # The note itself is not copied: it is free text of that receipt.
+    assert not form["nota"].value()
+
+
+def test_overdue_fees_are_remembered_from_their_note(client, ana, alfa):
+    unidad = crear_unidad(alfa, **TODAS)
+    validar(client, subir(unidad), nota="CUOTAS ATRASADAS")
+
+    assert formulario(client, subir(unidad))["complemento_atrasados"].value() is True
+
+
+# --- Special fees -------------------------------------------------------------
+
+
+def test_a_special_fee_left_out_last_time_is_proposed_unchecked(client, ana, alfa):
+    unidad = crear_unidad(alfa)
+    separada = extraordinaria(
+        unidad, CuotaExtraordinaria.Modo.RECIBO_SEPARADO, "Separada inv."
+    )
+    sumada = extraordinaria(
+        unidad, CuotaExtraordinaria.Modo.SUMADA_AL_MENSUAL, "Sumada inv."
+    )
+    validar(client, subir(unidad), **{campo_extra(separada): None})
+
+    form = formulario(client, subir(unidad))
+    assert form[campo_extra(separada)].value() is not True
+    assert form[campo_extra(sumada)].value() is True
+
+
+def test_a_special_fee_included_last_time_is_proposed_checked(client, ana, alfa):
+    unidad = crear_unidad(alfa)
+    separada = extraordinaria(
+        unidad, CuotaExtraordinaria.Modo.RECIBO_SEPARADO, "Separada inv."
+    )
+    sumada = extraordinaria(
+        unidad, CuotaExtraordinaria.Modo.SUMADA_AL_MENSUAL, "Sumada inv."
+    )
+    validar(client, subir(unidad), **{campo_extra(sumada): None})
+
+    form = formulario(client, subir(unidad))
+    assert form[campo_extra(separada)].value() is True
+    assert form[campo_extra(sumada)].value() is not True
+
+
+def test_a_special_fee_no_longer_active_or_without_installment_is_not_proposed(
+    client, ana, alfa
+):
+    unidad = crear_unidad(alfa)
+    desactivada = extraordinaria(
+        unidad, CuotaExtraordinaria.Modo.RECIBO_SEPARADO, "Desactivada inv."
+    )
+    terminada = extraordinaria(
+        unidad, CuotaExtraordinaria.Modo.RECIBO_SEPARADO, "Terminada inv."
+    )
+    validar(client, subir(unidad))
+    desactivada.activa = False
+    desactivada.save()
+
+    # Six months later the 5 installments of "terminada" are over.
+    despues = PRIMER_DIA_DEL_MES + datetime.timedelta(days=31 * 6)
+    form = formulario(client, subir(unidad, mes=despues.replace(day=1)))
+    assert campo_extra(desactivada) not in form.fields
+    assert campo_extra(terminada) not in form.fields
+
+
+def test_a_special_fee_that_had_not_started_last_time_is_proposed(client, ana, alfa):
+    unidad = crear_unidad(alfa)
+    siguiente = (PRIMER_DIA_DEL_MES + datetime.timedelta(days=32)).replace(day=1)
+    nueva = extraordinaria(
+        unidad,
+        CuotaExtraordinaria.Modo.RECIBO_SEPARADO,
+        "Nueva inv.",
+        primer_mes=siguiente,
+    )
+    # This month it has no installment yet: it is not offered.
+    validar(client, subir(unidad))
+
+    form = formulario(client, subir(unidad, mes=siguiente))
+    assert form[campo_extra(nueva)].value() is True
+
+
+# --- Options of the condominio (R10) -----------------------------------------
+
+
+def test_an_option_disabled_since_is_not_proposed(client, ana, alfa):
+    unidad = crear_unidad(alfa, **TODAS)
+    validar(client, subir(unidad), num_meses="3", parcial="on", mantenimiento="300")
+    condominio = unidad.condominio
+    condominio.permite_varios_meses = False
+    condominio.permite_anual = False
+    condominio.permite_parcial = False
+    condominio.save()
+
+    nuevo = subir(unidad)
+    form = formulario(client, nuevo)
+    for opcion in ("num_meses", "anual", "parcial"):
+        assert opcion not in form.fields
+    # Issuing it as proposed covers one month.
+    validar(client, nuevo)
+    assert Recibo.objects.order_by("-folio").first().meses == [PRIMER_DIA_DEL_MES]
+
+
+def test_without_options_in_the_condominio_there_is_no_hint(client, ana, alfa):
+    unidad = crear_unidad(alfa)
+    validar(client, subir(unidad))
+
+    respuesta = detalle(client, subir(unidad))
+    assert respuesta.context["form_validar"].aviso_prellenado == ""
+    assert "Prellenado" not in respuesta.content.decode()
+
+
+# --- Which receipt is "the last one" ------------------------------------------
+
+
+def test_a_unit_without_receipts_starts_as_monthly(client, ana, alfa):
+    unidad = crear_unidad(alfa, **TODAS)
+
+    respuesta = detalle(client, subir(unidad))
+    form = respuesta.context["form_validar"]
+    assert form["num_meses"].value() == 1
+    assert form["anual"].value() is not True
+    assert form["parcial"].value() is not True
+    assert form["complemento_atrasados"].value() is not True
+    assert "Prellenado" not in respuesta.content.decode()
+
+
+def test_the_most_recent_receipt_wins(client, ana, alfa):
+    unidad = crear_unidad(alfa, **TODAS)
+    validar(client, subir(unidad), anual="on", mantenimiento="12000")
+    validar(client, subir(unidad), anual=None, num_meses="2", mantenimiento="2000")
+
+    form = formulario(client, subir(unidad))
+    assert form["anual"].value() is not True
+    assert form["num_meses"].value() == 2
+
+
+def test_receipts_of_another_unit_are_ignored(client, ana, alfa):
+    unidad = crear_unidad(alfa, **TODAS)
+    vecina = otra_unidad(unidad, "102")
+    validar(client, subir(vecina), anual="on", mantenimiento="12000")
+
+    form = formulario(client, subir(unidad))
+    assert form["anual"].value() is not True
+    assert forma_de_pago_anterior(unidad) is None
+
+
+def test_receipts_of_another_administradora_are_ignored(client, ana, alfa):
+    unidad = crear_unidad(alfa, **TODAS)
+    validar(client, subir(unidad), anual="on", mantenimiento="12000")
+    # A receipt that would wrongly point to this unit from another company
+    # (impossible through the panel) is not read.
+    beta = Administradora.objects.create(nombre="Administradora Beta")
+    Recibo.objects.filter(unidad=unidad).update(administradora=beta)
+
+    assert forma_de_pago_anterior(unidad) is None
+    assert formulario(client, subir(unidad))["anual"].value() is not True

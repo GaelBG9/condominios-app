@@ -27,6 +27,11 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
     (task 1B.1): the "Mes que paga" field starts there, and the staff can
     change it. Without it (proofs uploaded before that question) the field
     starts at the month of `fecha`.
+
+    `anterior` is the payment shape of the unit's last validation (task
+    1B.8, `app.cobranza.forma_pago`): the payment options start as they
+    were then, but only those the condominio still allows (R10). Without
+    it, the form starts as a plain monthly payment.
     """
 
     condomino = forms.CharField(label="Condómino", max_length=200)
@@ -47,7 +52,7 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
         help_text="Se imprime después del mes, por ejemplo «COMPLEMENTO».",
     )
 
-    def __init__(self, *args, comprobante, fecha, mes=None, **kwargs):
+    def __init__(self, *args, comprobante, fecha, mes=None, anterior=None, **kwargs):
         super().__init__(*args, **kwargs)
         unidad = comprobante.unidad
         condominio = unidad.condominio
@@ -82,6 +87,9 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
             self.fields["complemento_atrasados"] = forms.BooleanField(
                 label="Complemento o cuotas atrasadas", required=False
             )
+        self.anterior = anterior
+        if anterior:
+            self.prellenar_opciones(anterior)
 
         # Special fees: active ones with an installment in the month paid
         # (R11), the one the field starts at. One that has not started or
@@ -103,7 +111,8 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
                         f"parcialidad {parcialidad} ({modo})"
                     ),
                     required=False,
-                    initial=True,
+                    # Left out only if it was left out last time (1B.8).
+                    initial=anterior.incluyo(cuota_extra) if anterior else True,
                     # Read by the preview script of the detail page.
                     widget=forms.CheckboxInput(
                         attrs={
@@ -137,6 +146,34 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
                     attrs={"step": "0.01", "data-monto": "moratorio"}
                 ),
             )
+
+    def prellenar_opciones(self, anterior):
+        """Start the payment options as in the last validation (task 1B.8).
+
+        Only fields that exist are touched: an option the condominio no
+        longer allows is not in the form, so it is never proposed (R10).
+        Twelve months are "anual" where allowed, else twelve months.
+        """
+        if anterior.anual and "anual" in self.fields:
+            self.fields["anual"].initial = True
+        elif "num_meses" in self.fields:
+            self.fields["num_meses"].initial = min(anterior.num_meses, 12)
+        if "parcial" in self.fields:
+            self.fields["parcial"].initial = anterior.parcial
+        if "complemento_atrasados" in self.fields:
+            self.fields["complemento_atrasados"].initial = anterior.complemento
+
+    @property
+    def aviso_prellenado(self):
+        """The hint shown above the form, or "" when nothing was pre-filled."""
+        opciones = ("num_meses", "anual", "parcial", "complemento_atrasados")
+        tiene_opciones = self.extraordinarias or any(o in self.fields for o in opciones)
+        if not self.anterior or not tiene_opciones:
+            return ""
+        return (
+            "Prellenado con la forma de pago del último recibo de la unidad "
+            f"(folio {self.anterior.folio}, {self.anterior.periodo})."
+        )
 
     def regla_moratorio(self):
         """The rule in words, e.g. "20 % del mantenimiento" or "$400.00"."""

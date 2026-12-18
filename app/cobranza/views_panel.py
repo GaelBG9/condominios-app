@@ -22,6 +22,7 @@ from django.views.generic import ListView
 
 from app.cobranza import cola
 from app.cobranza.emision import ComprobanteNoPendiente, emitir_recibos
+from app.cobranza.forma_pago import forma_de_pago_anterior
 from app.cobranza.forms_panel import RechazarComprobanteForm, ValidarComprobanteForm
 from app.cobranza.models import Comprobante, Recibo
 from app.comunicacion import whatsapp
@@ -79,11 +80,16 @@ def form_validar_de(comprobante, data=None):
 
     The owner, the fee and the special fees come from the upload date
     (decision of 1.7). The month starts at the one the owner declared (task
-    1B.1); proofs uploaded before that question use the upload month.
+    1B.1); proofs uploaded before that question use the upload month. The
+    payment options start as in the last receipt of the unit (task 1B.8).
     """
     fecha = timezone.localdate(comprobante.fecha_subida)
     return ValidarComprobanteForm(
-        data, comprobante=comprobante, fecha=fecha, mes=comprobante.mes_declarado
+        data,
+        comprobante=comprobante,
+        fecha=fecha,
+        mes=comprobante.mes_declarado,
+        anterior=forma_de_pago_anterior(comprobante.unidad),
     )
 
 
