@@ -12,7 +12,8 @@
   <header class="cabecera">
     <div class="cabecera-interior">
       {% if user.is_authenticated %}
-        <a class="marca" href="{% url 'panel_inicio' %}">{% include "_marca.html" with administradora=user.administradora %}</a>
+        {# A user without administradora (a superuser) sees the site's brand. #}
+        <a class="marca" href="{% url 'panel_inicio' %}">{% include "_marca.html" with administradora=user.administradora|default:administradora_del_sitio %}</a>
         {% with ruta=request.resolver_match %}
           <nav class="nav-panel" aria-label="Secciones del panel">
             <a href="{% url 'panel_inicio' %}"{% if ruta.url_name == "panel_inicio" %} aria-current="page"{% endif %}>Inicio</a>

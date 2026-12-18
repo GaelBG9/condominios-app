@@ -89,6 +89,17 @@ def test_the_panel_header_shows_the_logo_of_the_users_administradora(
     assert reverse("logo_administradora", args=[sin_logo.pk]) not in contenido
 
 
+def test_a_user_without_administradora_sees_the_logo_of_the_site(client, con_logo):
+    # A superuser has no administradora; with a lone administradora (the
+    # pilot) the header shows its logo instead of the product name.
+    Usuario.objects.create_superuser(username="admin", password=CLAVE)
+    client.login(username="admin", password=CLAVE)
+
+    contenido = client.get(reverse("panel_inicio")).content.decode()
+
+    assert reverse("logo_administradora", args=[con_logo.pk]) in contenido
+
+
 def test_without_logo_the_panel_header_shows_the_name(client, sin_logo):
     Usuario.objects.create_user(username="ana", password=CLAVE, administradora=sin_logo)
     client.login(username="ana", password=CLAVE)
