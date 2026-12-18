@@ -468,6 +468,23 @@ def test_un_texto_que_parece_formula_se_guarda_como_texto(ana_conectada, rosedal
     assert hoja.cell(row=2, column=9).data_type == "n"
 
 
+@pytest.mark.parametrize(
+    ("desde", "hasta", "valido"),
+    [
+        ("2026-01-01", "2027-01-01", True),  # 366 días contando los dos extremos
+        ("2026-01-01", "2027-01-02", False),
+        ("2024-01-01", "2026-12-31", False),
+    ],
+)
+def test_el_rango_no_pasa_de_366_dias(ana_conectada, rosedal, desde, hasta, valido):
+    respuesta = pedir_rango(ana_conectada, desde, hasta)
+    if valido:
+        assert respuesta.status_code == 200
+    else:
+        assert respuesta.status_code == 400
+        assert "366 días" in respuesta.content.decode()
+
+
 # --- Page and access ----------------------------------------------------------------
 
 

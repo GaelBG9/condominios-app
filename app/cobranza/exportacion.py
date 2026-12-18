@@ -60,6 +60,10 @@ MESES_ATRAS = 24
 MES = "mes"
 RANGO = "rango"
 
+# Longest range, both ends included: a year, also a leap one. One file
+# stays light, and a longer period is exported in several files.
+MAXIMO_DIAS = 366
+
 # A text starting with one of these may be read as a formula by Excel or
 # another spreadsheet ("formula injection"): a name typed "=1+1" by the
 # staff must stay a name. Such cells are stored as plain text.
@@ -141,6 +145,12 @@ class ExportarRecibosForm(SinDosPuntos, forms.Form):
             if desde and hasta and desde > hasta:
                 self.add_error(
                     "hasta", "La fecha de fin no puede ser anterior a la de inicio."
+                )
+            elif desde and hasta and (hasta - desde).days + 1 > MAXIMO_DIAS:
+                self.add_error(
+                    "hasta",
+                    f"El rango no puede pasar de {MAXIMO_DIAS} días (un año): "
+                    "exporta un periodo más largo en varios archivos.",
                 )
         elif datos.get("periodo") == MES and not datos.get("mes"):
             self.add_error("mes", "Elige un mes.")
