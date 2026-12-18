@@ -13,14 +13,14 @@ import mimetypes
 from pathlib import PurePath
 
 from django.contrib import messages
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
 from django.views.generic import ListView
 
-from app.cobranza import cola
+from app.cobranza import cola, exportacion
 from app.cobranza.emision import ComprobanteNoPendiente, emitir_recibos
 from app.cobranza.forma_pago import forma_de_pago_anterior
 from app.cobranza.forms_panel import RechazarComprobanteForm, ValidarComprobanteForm
@@ -296,3 +296,33 @@ def enviar_whatsapp(request, pk):
     )
     whatsapp.registrar_envio(recibo, request.user, telefono)
     return redirect(whatsapp.enlace_wa_me(telefono, texto))
+
+
+def exportar_recibos(request):
+    """Download the receipts of a month or a date range as .xlsx (task 1B.12).
+
+    A GET form: with no parameters it shows the form; with them, it returns
+    the file, or the form with its errors (status 400). Only the user's own
+    receipts: a condominio of another Administradora is not a valid choice.
+    """
+    if "periodo" not in request.GET:
+        form = exportacion.ExportarRecibosForm(usuario=request.user)
+        return render(request, "cobranza/panel/exportar.html", {"form": form})
+
+    form = exportacion.ExportarRecibosForm(request.GET, usuario=request.user)
+    if not form.is_valid():
+        return render(
+            request, "cobranza/panel/exportar.html", {"form": form}, status=400
+        )
+
+    desde, hasta = form.fechas
+    recibos = exportacion.recibos_a_exportar(
+        request.user, desde, hasta, form.cleaned_data.get("condominio")
+    )
+    respuesta = HttpResponse(
+        exportacion.libro_de_recibos(recibos), content_type=exportacion.TIPO_XLSX
+    )
+    respuesta["Content-Disposition"] = f'attachment; filename="{form.nombre_archivo()}"'
+    # Names and amounts of people: never kept by a shared cache.
+    respuesta["Cache-Control"] = "private, no-store"
+    return respuesta

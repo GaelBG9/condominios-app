@@ -1,0 +1,33 @@
+{% extends "base_panel.html" %}
+
+{% block titulo %}Exportar recibos{% endblock %}
+
+{% block contenido %}
+  {# Task 1B.12: a plain GET form; the answer is the .xlsx file itself. #}
+  <div class="pagina-formulario">
+    <nav class="volver" aria-label="Volver"><a class="boton boton-volver" href="{% url 'panel_inicio' %}">← Volver</a></nav>
+    <div class="encabezado-pagina">
+      <h1>Exportar recibos a Excel</h1>
+    </div>
+    <p class="ayuda">Una fila por recibo, con las mismas columnas que el Excel de siempre. Las fechas son las de emisión de los recibos. Es una copia para consultar y para la contabilidad: no sustituye los respaldos.</p>
+    <form class="tarjeta formulario" method="get" action="{% url 'exportar_recibos' %}" novalidate>
+      {{ form.non_field_errors }}
+      <div>
+        {{ form.periodo.errors }}
+        <fieldset class="periodo-exportar">
+          <legend>{{ form.periodo.label }}</legend>
+          {{ form.periodo }}
+        </fieldset>
+      </div>
+      <p>{{ form.mes.label_tag }} {{ form.mes.errors }} {{ form.mes }}</p>
+      <p class="ayuda">Para un rango de fechas, elige «Un rango de fechas» arriba y llena las dos fechas.</p>
+      <p>{{ form.desde.label_tag }} {{ form.desde.errors }} {{ form.desde }}</p>
+      <p>{{ form.hasta.label_tag }} {{ form.hasta.errors }} {{ form.hasta }}</p>
+      <p>{{ form.condominio.label_tag }} {{ form.condominio.errors }} {{ form.condominio }}</p>
+      <div class="acciones">
+        <button class="boton-principal" type="submit">Descargar Excel</button>
+        <a class="boton" href="{% url 'panel_inicio' %}">Cancelar</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}
