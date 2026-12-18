@@ -189,6 +189,22 @@ def test_file_is_sent_inline_and_embeddable_by_the_same_site(
     assert "no-store" in response["Cache-Control"]
 
 
+@pytest.mark.parametrize(
+    ("contenido", "nombre"), [(PDF, "pago.pdf"), (JPG, "foto.jpg"), (HEIC, "foto.heic")]
+)
+def test_file_is_sandboxed(client, ana, con_condomino, contenido, nombre):
+    # Review of phase 1B: even if a file hid a script, the browser runs it
+    # in a sandbox, never as a page of this site. The <object> of the PDF
+    # still shows it (checked by hand in Chromium).
+    comprobante = subir(client, con_condomino, contenido, nombre)
+    client.force_login(ana)
+
+    response = client.get(url_archivo(comprobante))
+
+    assert response.status_code == 200
+    assert response["Content-Security-Policy"] == "sandbox"
+
+
 def test_other_pages_still_forbid_frames(client, ana, con_condomino):
     comprobante = subir(client, con_condomino, PDF, "pago.pdf")
     client.force_login(ana)

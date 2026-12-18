@@ -55,6 +55,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # "Cache-Control: private, no-store" on every /panel/ page.
+    "app.config.middleware.panel_sin_cache",
 ]
 
 ROOT_URLCONF = "app.config.urls"

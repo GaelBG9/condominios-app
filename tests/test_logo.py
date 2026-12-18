@@ -50,6 +50,13 @@ def test_the_logo_is_served_without_login(client, con_logo):
     assert b"".join(response.streaming_content) == PNG_MINIMO
 
 
+def test_the_logo_is_kept_only_by_the_browser(client, con_logo):
+    # Review of phase 1B: no shared cache (a proxy) keeps it.
+    response = client.get(reverse("logo_administradora", args=[con_logo.pk]))
+
+    assert response["Cache-Control"] == "private, max-age=3600"
+
+
 def test_an_administradora_without_logo_gives_404(client, sin_logo):
     response = client.get(reverse("logo_administradora", args=[sin_logo.pk]))
 

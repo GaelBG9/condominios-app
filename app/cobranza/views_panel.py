@@ -168,6 +168,11 @@ def archivo(request, pk):
     )
     # Bank data: no shared cache (a proxy) may keep a copy.
     respuesta["Cache-Control"] = "private, no-store"
+    # Uploaded by anyone with a link: if a file hid a script, the browser
+    # runs it in a sandbox (no scripts, no access to this site), never as a
+    # page of the panel. The <object> of the detail page still shows the
+    # PDF, and images are not affected.
+    respuesta["Content-Security-Policy"] = "sandbox"
     return respuesta
 
 

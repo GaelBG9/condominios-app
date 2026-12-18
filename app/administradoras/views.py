@@ -95,6 +95,11 @@ def logo(request, pk):
     of a condominio show it too. Each client uploads its own logo (white
     label), so no logo is ever part of the code. Only the logo is served:
     the signature stays private.
+
+    Any pk is served, whatever the domain of the site (R23): the direct
+    upload link of a unit shows the logo of its own administradora on any
+    domain (CA27), and so does the panel header. Limiting it to the site's
+    administradora would break both.
     """
     administradora = get_object_or_404(Administradora, pk=pk)
     if not administradora.logo:
@@ -109,5 +114,6 @@ def logo(request, pk):
 
     respuesta = FileResponse(abierto, content_type=tipo)
     # Browsers may keep it for an hour: a new logo shows up within that time.
-    respuesta["Cache-Control"] = "public, max-age=3600"
+    # Only the browser ("private"), never a shared cache (review of 1B).
+    respuesta["Cache-Control"] = "private, max-age=3600"
     return respuesta
