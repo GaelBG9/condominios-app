@@ -25,6 +25,7 @@ from app.cobranza.emision import ComprobanteNoPendiente, emitir_recibos
 from app.cobranza.forma_pago import forma_de_pago_anterior
 from app.cobranza.forms_panel import RechazarComprobanteForm, ValidarComprobanteForm
 from app.cobranza.models import Comprobante, Recibo
+from app.cobranza.periodo import texto_a_mes
 from app.comunicacion import whatsapp
 
 
@@ -78,17 +79,28 @@ class ColaValidacion(ListView):
 def form_validar_de(comprobante, data=None):
     """The validation form of a proof.
 
-    The owner, the fee and the special fees come from the upload date
-    (decision of 1.7). The month starts at the one the owner declared (task
-    1B.1); proofs uploaded before that question use the upload month. The
-    payment options start as in the last receipt of the unit (task 1B.8).
+    The owner and the fee come from the upload date (decision of 1.7). The
+    month starts at the one the owner declared (task 1B.1); proofs uploaded
+    before that question use the upload month. The payment options start
+    as in the last receipt of the unit (task 1B.8).
+
+    The special fees offered are those with an installment in the month
+    paid: once the staff corrects "Mes que paga" and presses a button, the
+    month sent is the one that counts (review of phase 1B). A month that
+    cannot be read leaves the declared one, and the form shows its error.
     """
     fecha = timezone.localdate(comprobante.fecha_subida)
+    mes = comprobante.mes_declarado
+    if data is not None:
+        try:
+            mes = texto_a_mes(data.get("mes", ""))
+        except ValueError:
+            pass
     return ValidarComprobanteForm(
         data,
         comprobante=comprobante,
         fecha=fecha,
-        mes=comprobante.mes_declarado,
+        mes=mes,
         anterior=forma_de_pago_anterior(comprobante.unidad),
     )
 

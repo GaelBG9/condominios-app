@@ -23,6 +23,14 @@ MESES = (
 )
 
 
+def texto_a_mes(valor):
+    """ "2026-12" (the browser month field) -> date(2026, 12, 1).
+
+    Raises ValueError if `valor` is not a month written as AAAA-MM.
+    """
+    return datetime.datetime.strptime(valor.strip(), "%Y-%m").date()
+
+
 def primer_dia(fecha):
     """The month of `fecha`, as its 1st day."""
     return fecha.replace(day=1)

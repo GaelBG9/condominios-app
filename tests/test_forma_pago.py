@@ -497,3 +497,47 @@ def test_receipts_of_another_administradora_are_ignored(client, ana, alfa):
 
     assert forma_de_pago_anterior(unidad) is None
     assert formulario(client, subir(unidad))["anual"].value() is not True
+
+
+# --- The month corrected by the staff (review of phase 1B) --------------------
+
+
+def test_the_special_fees_offered_follow_the_month_corrected_by_the_staff(
+    client, ana, alfa
+):
+    unidad = crear_unidad(alfa)
+    siguiente = (PRIMER_DIA_DEL_MES + datetime.timedelta(days=32)).replace(day=1)
+    nueva = extraordinaria(
+        unidad,
+        CuotaExtraordinaria.Modo.RECIBO_SEPARADO,
+        "Empieza el mes siguiente inv.",
+        primer_mes=siguiente,
+    )
+    comprobante = subir(unidad)  # declared: this month, no installment yet
+    datos = valores(formulario(client, comprobante))
+    assert campo_extra(nueva) not in datos
+
+    datos["mes"] = f"{siguiente:%Y-%m}"
+    respuesta = calcular(client, comprobante, datos)
+    assert respuesta.status_code == 200
+    form = respuesta.context["form_validar"]
+    # Offered from now on; a form already sent did not have it, so the
+    # staff checks it.
+    assert campo_extra(nueva) in form.fields
+
+    datos[campo_extra(nueva)] = "on"
+    client.post(reverse("validacion:validar", args=[comprobante.pk]), datos)
+    separado = Recibo.objects.get(tipo=Recibo.Tipo.EXTRAORDINARIA)
+    assert separado.parcialidad == "1/5"
+
+
+def test_an_unreadable_month_keeps_the_declared_one_for_the_fees(client, ana, alfa):
+    unidad = crear_unidad(alfa)
+    cuota = extraordinaria(unidad, CuotaExtraordinaria.Modo.RECIBO_SEPARADO, "Inv.")
+    comprobante = subir(unidad)
+    datos = valores(formulario(client, comprobante))
+    datos["mes"] = "diciembre"
+
+    respuesta = calcular(client, comprobante, datos)
+    assert respuesta.status_code == 400
+    assert campo_extra(cuota) in respuesta.context["form_validar"].fields
