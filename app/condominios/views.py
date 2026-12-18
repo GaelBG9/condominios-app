@@ -25,6 +25,7 @@ from django.views.generic import (
     UpdateView,
 )
 
+from app.cobranza import historial
 from app.condominios.forms import (
     CondominioForm,
     CondominoForm,
@@ -313,6 +314,14 @@ class UnidadDetalle(DatosDelUsuarioMixin, DetailView):
         )
         contexto["cuotas"] = self.object.cuotas.all()
         contexto["cuota_vigente"] = self.object.cuota_vigente(hoy)
+        # Payment history (task 1B.11): receipts issued and open proofs.
+        # Each list has its own page parameter (see historial.PARAMETRO_*).
+        contexto["recibos"] = historial.recibos_de_unidad(
+            self.object, self.request.GET.get(historial.PARAMETRO_RECIBOS)
+        )
+        contexto["comprobantes_abiertos"] = historial.comprobantes_abiertos(
+            self.object, self.request.GET.get(historial.PARAMETRO_COMPROBANTES)
+        )
         return contexto
 
 

@@ -392,6 +392,11 @@ class Recibo(models.Model):
         return mes_texto(timezone.localdate(self.fecha_emision))
 
     @property
+    def meses_texto(self):
+        """The months the receipt covers: "Octubre a Diciembre de 2026"."""
+        return periodo_texto(self.meses)
+
+    @property
     def mes_texto(self):
         """MES of the receipt.
 
@@ -402,7 +407,7 @@ class Recibo(models.Model):
         if self.tipo == Recibo.Tipo.EXTRAORDINARIA:
             texto = f"CUOTA EXTRAORDINARIA {self.parcialidad}".strip()
         else:
-            texto = periodo_texto(self.meses)
+            texto = self.meses_texto
         if self.nota:
             texto = f"{texto} – {self.nota}"
         return texto
