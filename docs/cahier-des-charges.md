@@ -106,7 +106,7 @@ Como personal de administración, quiero dar de alta un condominio con sus unida
 ### Etapas siguientes
 - **H6 — Lista de no pagados** (**decidido** que se quiere): como personal de administración, quiero ver por condominio qué unidades no tienen el mes actual cubierto, para dar seguimiento.
 - **H7 — Corregir un recibo**: como personal de administración, quiero corregir un recibo emitido conservando su folio, para arreglar errores sin romper la numeración.
-- **H8 — Exportar a Excel**: como personal de administración, quiero exportar los recibos de un mes, para seguir usando mis reportes.
+- **H8 — Exportar a Excel**: como personal de administración, quiero exportar los recibos de un mes, para seguir usando mis reportes. **Adelantada** a la fase 1B (tarea 1B.12, pedido del autor del 18 de diciembre de 2026): el panel descarga un `.xlsx` con los recibos de un mes o de un rango de fechas de emisión, de un condominio o de todos, con las columnas y el orden del Excel actual (hoja "Base de Datos"). Es una copia legible para la contabilidad; no sustituye los respaldos.
 - **H9 — Gestionar usuarios**: como directora, quiero dar acceso a un empleado o quitárselo.
 - **H10 — Envío automático**: como personal de administración, quiero que al validar el recibo se envíe solo desde la línea de la empresa, con el PDF adjunto, y ver si se entregó.
 
@@ -308,14 +308,14 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
 
 ## 11. Etapas
 
-**MVP** — H1, H2, H3, H4 (envío por botón) y H5.
+**MVP** — H1, H2, H3, H4 (envío por botón) y H5; H8 (exportación a Excel), adelantada en la fase 1B.
 - Importación del Excel, configuración de los 13 condominios, PDF idéntico, contador de folios.
 - Corre en local; piloto con 1 o 2 condominios.
 
 **v2** — H6 lista de no pagados, H7 corrección con versión, H9 gestión de usuarios; H10 envío automático si los trámites de Meta están listos.
 - Paso a producción: hosting pagado por la empresa, dominio, respaldos, aviso de privacidad.
 
-**v3** — H8 exportación a Excel; cuentas de condómino y saldos; pagos parciales con seguimiento; pagos en línea.
+**v3** — cuentas de condómino y saldos; pagos parciales con seguimiento; pagos en línea.
 
 ## 12. Preguntas abiertas
 
