@@ -50,7 +50,8 @@ class FormaPagoAnterior:
     parcial: bool = False
     complemento: bool = False
     # Special fees of that validation, by pk: included, and whether added to
-    # the monthly fee were included at all (their own pk is not stored).
+    # the monthly fee were included at all (their own pk is not stored, so
+    # with several added fees the form does not pre-fill them).
     separadas_incluidas: frozenset = field(default_factory=frozenset)
     sumadas_incluidas: bool = False
 

@@ -121,11 +121,28 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
             activa=True
         ).prefetch_related("montos_por_unidad")
         for cuota_extra in activas:
-            parcialidad = cuota_extra.parcialidad_texto(mes)
             monto = cuota_extra.monto_para(unidad)
-            if not parcialidad or monto is None:
-                continue
-            cuota_extra.monto_unidad = monto
+            if cuota_extra.parcialidad_texto(mes) and monto is not None:
+                cuota_extra.monto_unidad = monto
+                self.extraordinarias.append(cuota_extra)
+        # A receipt only keeps the sum of the fees added to the monthly fee:
+        # with more than one, the last receipt cannot tell which ones were
+        # paid. They start checked, as without a last receipt, and the hint
+        # asks to check them (review of phase 1B).
+        sumadas = [
+            c
+            for c in self.extraordinarias
+            if c.modo == CuotaExtraordinaria.Modo.SUMADA_AL_MENSUAL
+        ]
+        self.sumadas_sin_prellenar = bool(anterior) and len(sumadas) > 1
+        for cuota_extra in self.extraordinarias:
+            parcialidad = cuota_extra.parcialidad_texto(mes)
+            monto = cuota_extra.monto_unidad
+            if not anterior or (self.sumadas_sin_prellenar and cuota_extra in sumadas):
+                marcada = True
+            else:
+                # Left out only if it was left out last time (1B.8).
+                marcada = anterior.incluyo(cuota_extra)
             modo = (
                 "sumada al mensual"
                 if cuota_extra.modo == CuotaExtraordinaria.Modo.SUMADA_AL_MENSUAL
@@ -138,8 +155,7 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
                         f"parcialidad {parcialidad} ({modo})"
                     ),
                     required=False,
-                    # Left out only if it was left out last time (1B.8).
-                    initial=anterior.incluyo(cuota_extra) if anterior else True,
+                    initial=marcada,
                     # Read by the preview script of the detail page.
                     widget=forms.CheckboxInput(
                         attrs={
@@ -149,7 +165,6 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
                     ),
                 )
             )
-            self.extraordinarias.append(cuota_extra)
 
         # Late fee (H2): only where the condominio has a rule. Most of
         # table 7.3 still says "Por definir": they have no late fee for now.
@@ -244,10 +259,17 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
         tiene_opciones = self.extraordinarias or any(o in self.fields for o in opciones)
         if not self.anterior or not tiene_opciones:
             return ""
-        return (
+        aviso = (
             "Prellenado con la forma de pago del último recibo de la unidad "
             f"(folio {self.anterior.folio}, {self.anterior.periodo})."
         )
+        if self.sumadas_sin_prellenar:
+            aviso += (
+                " Hay varias cuotas extraordinarias sumadas al mensual y el "
+                "recibo no dice cuáles se pagaron: vienen todas marcadas, "
+                "revísalas."
+            )
+        return aviso
 
     def regla_moratorio(self):
         """The rule in words, e.g. "20 % del mantenimiento" or "$400.00"."""

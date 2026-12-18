@@ -541,3 +541,32 @@ def test_an_unreadable_month_keeps_the_declared_one_for_the_fees(client, ana, al
     respuesta = calcular(client, comprobante, datos)
     assert respuesta.status_code == 400
     assert campo_extra(cuota) in respuesta.context["form_validar"].fields
+
+
+# --- Several special fees added to the monthly fee (review of phase 1B) -------
+
+
+def test_several_added_fees_are_not_prefilled_and_ask_for_a_check(client, ana, alfa):
+    # The receipt only keeps the sum of the added fees: with two of them it
+    # cannot tell which one was paid. Both start checked, with a notice.
+    unidad = crear_unidad(alfa)
+    una = extraordinaria(unidad, CuotaExtraordinaria.Modo.SUMADA_AL_MENSUAL, "Una")
+    otra = extraordinaria(unidad, CuotaExtraordinaria.Modo.SUMADA_AL_MENSUAL, "Otra")
+    validar(client, subir(unidad), **{campo_extra(una): None, campo_extra(otra): None})
+
+    respuesta = detalle(client, subir(unidad))
+    form = respuesta.context["form_validar"]
+    assert form[campo_extra(una)].value() is True
+    assert form[campo_extra(otra)].value() is True
+    assert "revísalas" in form.aviso_prellenado
+    assert "revísalas" in respuesta.content.decode()
+
+
+def test_one_added_fee_is_still_prefilled_without_notice(client, ana, alfa):
+    unidad = crear_unidad(alfa)
+    una = extraordinaria(unidad, CuotaExtraordinaria.Modo.SUMADA_AL_MENSUAL, "Una")
+    validar(client, subir(unidad), **{campo_extra(una): None})
+
+    form = formulario(client, subir(unidad))
+    assert form[campo_extra(una)].value() is not True
+    assert "revísalas" not in form.aviso_prellenado
