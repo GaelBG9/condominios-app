@@ -45,6 +45,7 @@ class FormaPagoAnterior:
     folio: int
     periodo: str  # "Diciembre de 2026", the months of that receipt
     mes: object  # datetime.date, 1st month paid then
+    fecha_emision: object  # datetime, when that receipt was issued
     num_meses: int = 1
     parcial: bool = False
     complemento: bool = False
@@ -61,10 +62,12 @@ class FormaPagoAnterior:
         """True unless `cuota` applied last time and was left out.
 
         A special fee that had no installment in the month paid then (it had
-        not started yet) was not a choice of the staff: it is proposed, as
-        it is today.
+        not started yet), or that was created after that receipt, was not a
+        choice of the staff: it is proposed, as it is today.
         """
         if not cuota.parcialidad_texto(self.mes):
+            return True
+        if cuota.creada > self.fecha_emision:
             return True
         if cuota.modo == CuotaExtraordinaria.Modo.RECIBO_SEPARADO:
             return cuota.pk in self.separadas_incluidas
@@ -106,6 +109,7 @@ def forma_de_pago_anterior(unidad):
         folio=principal.folio,
         periodo=periodo_texto(principal.meses),
         mes=principal.meses[0],
+        fecha_emision=ultimo.fecha_emision,
         num_meses=num_meses,
         parcial=parcial,
         complemento=any(palabra in nota for palabra in PALABRAS_COMPLEMENTO),

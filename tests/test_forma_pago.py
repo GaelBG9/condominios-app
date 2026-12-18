@@ -301,6 +301,40 @@ def test_a_special_fee_that_had_not_started_last_time_is_proposed(client, ana, a
     assert form[campo_extra(nueva)].value() is True
 
 
+def test_a_special_fee_created_after_the_last_receipt_is_proposed_checked(
+    client, ana, alfa
+):
+    # Review of phase 1B: a fee created after the last receipt, with an
+    # installment in the month of that receipt, was not left out by the
+    # staff: it did not exist yet.
+    unidad = crear_unidad(alfa)
+    validar(client, subir(unidad))
+    separada = extraordinaria(
+        unidad, CuotaExtraordinaria.Modo.RECIBO_SEPARADO, "Separada nueva inv."
+    )
+    sumada = extraordinaria(
+        unidad, CuotaExtraordinaria.Modo.SUMADA_AL_MENSUAL, "Sumada nueva inv."
+    )
+
+    form = formulario(client, subir(unidad))
+    assert form[campo_extra(separada)].value() is True
+    assert form[campo_extra(sumada)].value() is True
+
+
+def test_a_fee_left_out_stays_unchecked_even_if_created_just_before(
+    client, ana, alfa
+):
+    unidad = crear_unidad(alfa)
+    separada = extraordinaria(
+        unidad, CuotaExtraordinaria.Modo.RECIBO_SEPARADO, "Separada inv."
+    )
+    validar(client, subir(unidad), **{campo_extra(separada): None})
+    assert separada.creada <= Recibo.objects.get().fecha_emision
+
+    form = formulario(client, subir(unidad))
+    assert form[campo_extra(separada)].value() is not True
+
+
 # --- Options of the condominio (R10) -----------------------------------------
 
 

@@ -13,6 +13,7 @@ from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import Q
 from django.urls import reverse
+from django.utils import timezone
 
 from app.administradoras.models import (
     PerteneceAAdministradora,
@@ -316,6 +317,11 @@ class CuotaExtraordinaria(models.Model):
         help_text="Mes de la parcialidad 1, guardado como el día 1 de ese mes."
     )
     activa = models.BooleanField(default=True)
+    # When the staff created it. Remembering the payment shape of a unit
+    # (task 1B.8) needs it: a fee created after the last receipt was not a
+    # choice of the staff then. Fees that existed before this field got the
+    # date of its migration, so they count as new: proposed checked.
+    creada = models.DateTimeField(default=timezone.now, editable=False)
 
     objects = CuotaExtraordinariaQuerySet.as_manager()
 
