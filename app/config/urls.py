@@ -12,6 +12,7 @@ from django.views.generic import TemplateView
 
 from app.administradoras import views as administradoras_views
 from app.cobranza import views as cobranza_views
+from app.cobranza import views_panel as cobranza_views_panel
 
 urlpatterns = [
     # Public pages.
@@ -45,6 +46,11 @@ urlpatterns = [
     path("panel/", administradoras_views.panel_inicio, name="panel_inicio"),
     path("panel/condominios/", include("app.condominios.urls")),
     path("panel/comprobantes/", include("app.cobranza.urls_panel")),
+    path(
+        "panel/exportar/",
+        cobranza_views_panel.exportar_recibos,
+        name="exportar_recibos",
+    ),
     # Technical support only.
     path("admin/", admin.site.urls),
 ]

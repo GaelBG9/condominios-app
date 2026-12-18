@@ -1552,3 +1552,17 @@ tr.fila-enlace:hover .enlace-fila {
   margin-left: var(--espacio-1);
 }
 /* --- End of: payment history --------------------------------------------- */
+
+/* --- Export to Excel (task 1B.12) ----------------------------------------
+   The period choice is a group of radio buttons without a box around it. */
+.panel .periodo-exportar {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.panel .periodo-exportar legend {
+  padding: 0;
+  font-weight: 600;
+}
+/* --- End of: export to Excel --------------------------------------------- */

@@ -8,6 +8,7 @@
       <h1>{{ administradora.nombre }}</h1>
       <div class="acciones">
         <a class="boton" href="{% url 'condominios:crear' %}">Nuevo condominio</a>
+        <a class="boton" href="{% url 'exportar_recibos' %}">Exportar a Excel</a>
         <a class="boton boton-principal" href="{% url 'validacion:cola' %}">Validar comprobantes</a>
       </div>
     </div>
