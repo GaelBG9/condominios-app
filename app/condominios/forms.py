@@ -26,6 +26,7 @@ from app.condominios.models import (
     CuotaExtraordinariaUnidad,
     CuotaUnidad,
     Unidad,
+    cuotas_vigentes,
     validar_telefono_whatsapp,
 )
 
@@ -263,7 +264,7 @@ class CuotaVariasUnidadesForm(SinDosPuntos, forms.Form):
 
     def __init__(self, *args, condominio, **kwargs):
         super().__init__(*args, **kwargs)
-        activas = condominio.unidades.filter(activa=True).order_by("identificador")
+        activas = condominio.unidades.activas()
         self.fields["unidades"].queryset = activas
         if not self.is_bound:
             self.initial.setdefault("unidades", list(activas))
@@ -278,14 +279,9 @@ class CuotaVariasUnidadesForm(SinDosPuntos, forms.Form):
         Laid out as the table of a new special fee: one row per unit. The
         fees in force are read in one query, not one per unit.
         """
-        hoy = timezone.localdate()
         casillas = {str(c.data["value"]): c for c in self["unidades"]}
         unidades = list(self.fields["unidades"].queryset)
-        actuales = {}
-        for cuota in CuotaUnidad.objects.filter(
-            unidad__in=unidades, vigente_desde__lte=hoy
-        ).order_by("vigente_desde"):
-            actuales[cuota.unidad_id] = cuota  # the latest one stays
+        actuales = cuotas_vigentes(unidades, timezone.localdate())
         return [
             (unidad, casillas[str(unidad.pk)], actuales.get(unidad.pk))
             for unidad in unidades
@@ -366,11 +362,7 @@ class CuotaExtraordinariaForm(SinDosPuntos, forms.ModelForm):
         super().__init__(*args, **kwargs)
         # Only units of the fee's condominio: a unit of another one sent by
         # hand has no field here, so it is ignored.
-        self.unidades = list(
-            self.instance.condominio.unidades.filter(activa=True).order_by(
-                "identificador"
-            )
-        )
+        self.unidades = list(self.instance.condominio.unidades.activas())
         for unidad in self.unidades:
             self.fields[f"aplica_{unidad.pk}"] = forms.BooleanField(
                 label=unidad.identificador, required=False, initial=True

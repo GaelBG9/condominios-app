@@ -87,6 +87,4 @@ class SubirComprobanteEligiendoUnidadForm(SubirComprobanteForm):
 
     def __init__(self, *args, condominio, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["unidad"].queryset = condominio.unidades.filter(
-            activa=True
-        ).order_by("identificador")
+        self.fields["unidad"].queryset = condominio.unidades.activas()

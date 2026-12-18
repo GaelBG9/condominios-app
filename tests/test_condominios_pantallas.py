@@ -11,6 +11,8 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 
@@ -831,3 +833,29 @@ def test_panel_form_labels_have_no_colon(cliente_a, condominio_a):
 
     assert ">Identificador</label>" in contenido
     assert ">Identificador:</label>" not in contenido
+
+
+def test_condominio_page_reads_the_fees_in_one_query(cliente_a, condominio_a):
+    # Review of phase 1B: cuotas_vigentes() reads the fee in force of every
+    # unit at once, so more units do not mean more queries.
+    def agregar(desde, hasta):
+        for numero in range(desde, hasta):
+            unidad = Unidad.objects.create(
+                condominio=condominio_a, identificador=f"{numero:03}"
+            )
+            CuotaUnidad.objects.create(
+                unidad=unidad, monto=Decimal(1500), vigente_desde=date(2020, 1, 1)
+            )
+
+    agregar(1, 3)
+    cliente_a.get(condominio_a.get_absolute_url())
+    with CaptureQueriesContext(connection) as con_dos:
+        cliente_a.get(condominio_a.get_absolute_url())
+    agregar(3, 12)
+    with CaptureQueriesContext(connection) as con_once:
+        respuesta = cliente_a.get(condominio_a.get_absolute_url())
+
+    assert len(con_once) == len(con_dos)
+    assert respuesta.context["cuotas_de_mantenimiento"] == [
+        {"monto": Decimal(1500), "unidades": [f"{n:03}" for n in range(1, 12)]}
+    ]
