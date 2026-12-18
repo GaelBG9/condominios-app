@@ -324,3 +324,22 @@ def test_confirmation_ignores_a_unit_of_another_condominio_in_the_session(
 
     assert "Otro Edificio" in contenido
     assert "404" not in contenido
+
+
+def test_unit_page_asks_the_month_and_no_phone(client, unidad):
+    """Task 1B.1 on the general page too, not only on the direct link."""
+    contenido = client.get(url_condominio(unidad.condominio)).content.decode()
+
+    assert "¿Qué mes estás pagando?" in contenido
+    assert 'name="mes_declarado"' in contenido
+    assert f'value="{timezone.localdate():%Y-%m}" selected' in contenido
+    assert "teléfono" not in contenido.lower()
+    assert 'name="telefono"' not in contenido
+
+
+@pytest.mark.parametrize("mes", ["", "2020-01", "2026-13", "diciembre"])
+def test_a_month_outside_the_list_is_refused(client, unidad, mes):
+    response = subir(client, unidad.condominio, unidad.pk, mes_declarado=mes)
+
+    assert response.status_code == 200
+    assert Comprobante.objects.count() == 0
