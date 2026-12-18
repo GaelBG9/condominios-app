@@ -11,7 +11,9 @@ import hashlib
 
 import pytest
 from django.core.files.base import ContentFile
+from django.db import connection
 from django.template import Context, Template
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -97,6 +99,48 @@ def test_home_lists_oldest_pending_first_with_owner_name(client, ana, alfa):
     assert [c.unidad for c in pendientes] == [antigua, reciente]
     contenido = response.content.decode()
     assert contenido.index("Jorge Inventado") < contenido.index("Laura Inventada")
+
+
+def test_home_shows_the_owner_of_the_upload_date_like_the_queue(client, ana, alfa):
+    # Review of phase 1B: the home showed today's owner and the queue the
+    # owner on the upload date. Both now show the upload date's one.
+    unidad = crear_unidad(alfa, "Torre Prueba", "101")
+    hoy = timezone.localdate()
+    Condomino.objects.create(
+        unidad=unidad,
+        nombre="Antes Inventada",
+        fecha_inicio=datetime.date(2020, 1, 1),
+        fecha_fin=hoy - datetime.timedelta(days=5),
+    )
+    Condomino.objects.create(
+        unidad=unidad,
+        nombre="Ahora Inventado",
+        fecha_inicio=hoy - datetime.timedelta(days=4),
+    )
+    crear_comprobante(unidad, horas_atras=24 * 10)
+    client.force_login(ana)
+
+    contenido = client.get(reverse("panel_inicio")).content.decode()
+    assert "Antes Inventada" in contenido
+    assert "Ahora Inventado" not in contenido
+    cola = client.get(reverse("validacion:cola")).content.decode()
+    assert "Antes Inventada" in cola
+
+
+def test_home_reads_the_owners_without_one_query_per_row(client, ana, alfa):
+    for numero in range(3):
+        unidad = crear_unidad(alfa, "Torre Prueba", f"10{numero}", "Laura Inventada")
+        crear_comprobante(unidad, numero + 1)
+    client.force_login(ana)
+    client.get(reverse("panel_inicio"))  # warm up the session
+    with CaptureQueriesContext(connection) as con_tres:
+        client.get(reverse("panel_inicio"))
+    for numero in range(3, PENDIENTES_EN_INICIO):
+        unidad = crear_unidad(alfa, "Torre Prueba", f"10{numero}", "Laura Inventada")
+        crear_comprobante(unidad, numero + 1)
+    with CaptureQueriesContext(connection) as con_ocho:
+        client.get(reverse("panel_inicio"))
+    assert len(con_ocho) == len(con_tres)
 
 
 def test_home_shows_at_most_a_few_pending_and_a_button_for_all(client, ana, alfa):

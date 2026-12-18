@@ -37,6 +37,7 @@ def panel_inicio(request):
 
     # Imported here: the cobranza and condominios apps already depend on this
     # one, and a module-level import would make the dependency circular.
+    from app.cobranza import cola
     from app.cobranza.models import Comprobante, Recibo
     from app.condominios.models import Condominio
 
@@ -44,13 +45,15 @@ def panel_inicio(request):
     en_cola = Comprobante.objects.para_usuario(request.user).en_cola()
     recibos = Recibo.objects.para_usuario(request.user)
 
+    # The same rows as the queue: the owner on the upload date (the one the
+    # validation form proposes), read in the same query.
     pendientes = list(
-        en_cola.select_related("unidad__condominio").order_by("fecha_subida")[
+        cola.con_datos_de_fila(en_cola).order_by("fecha_subida", "pk")[
             :PENDIENTES_EN_INICIO
         ]
     )
     for comprobante in pendientes:
-        comprobante.condomino = comprobante.unidad.condomino_vigente(hoy)
+        cola.preparar_fila(comprobante)
 
     condominios = (
         Condominio.objects.para_usuario(request.user)

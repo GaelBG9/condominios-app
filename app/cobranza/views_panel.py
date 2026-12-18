@@ -105,20 +105,6 @@ def form_validar_de(comprobante, data=None):
     )
 
 
-def nombre_condomino_de(comprobante, recibos):
-    """The owner name shown at the top of the proof page (task 1B.5).
-
-    Once validated, the name printed on the receipt (the staff may have
-    corrected it); before, the owner of the unit on the upload date, the
-    same one that pre-fills the form. Empty if the unit had none.
-    """
-    if recibos:
-        return recibos[0].nombre_condomino
-    fecha = timezone.localdate(comprobante.fecha_subida)
-    condomino = comprobante.unidad.condomino_vigente(fecha)
-    return condomino.nombre if condomino else ""
-
-
 def render_detalle(
     request, comprobante, form_validar=None, form_rechazo=None, status=200
 ):
@@ -132,7 +118,7 @@ def render_detalle(
         recibo.ultimo_envio = recibo.envios.select_related("enviado_por").first()
     contexto = {
         "comprobante": comprobante,
-        "nombre_condomino": nombre_condomino_de(comprobante, recibos),
+        "nombre_condomino": cola.nombre_condomino_de(comprobante, recibos),
         "duplicados": comprobante.duplicados().order_by("-fecha_subida"),
         "recibos": recibos,
     }
