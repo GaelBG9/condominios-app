@@ -88,6 +88,75 @@
     </div>
   {% endif %}
 
+  {# Payment history (task 1B.11): the months paid come from the receipts issued. #}
+  <h2 id="pagos">Meses pagados</h2>
+  {% if recibos %}
+    <p class="ayuda">
+      {% if total_recibos > recibos|length %}Los {{ recibos|length }} recibos más recientes de {{ total_recibos }}{% else %}{{ total_recibos }} recibo{{ total_recibos|pluralize }}{% endif %}, el más reciente primero.
+    </p>
+    <div class="tabla-contenedor">
+    <table class="tabla-pagos">
+      <thead>
+        <tr><th>Mes pagado</th><th>Recibo</th><th class="numero">Monto</th><th>Concepto</th><th>Emitido</th><th>Comprobante</th></tr>
+      </thead>
+      <tbody>
+        {% for recibo in recibos %}
+          <tr>
+            <td>
+              {{ recibo.meses_texto }}
+              {% if recibo.meses|length > 1 %}<span class="etiqueta">{{ recibo.meses|length }} meses</span>{% endif %}
+            </td>
+            {# The receipt opens first: on a phone this column stays in view. #}
+            <td class="celda-acciones"><a class="boton boton-chico" href="{% url 'validacion:recibo_pdf' recibo.pk %}" target="_blank" rel="noopener">Folio {{ recibo.folio }}<span class="solo-lector"> (abrir el PDF)</span></a></td>
+            <td class="numero">${{ recibo.total }}</td>
+            <td>
+              {% if recibo.tipo == "extraordinaria" %}
+                Cuota extraordinaria {{ recibo.parcialidad }}
+                <span class="etiqueta etiqueta-aviso">Recibo separado</span>
+                <br><span class="ayuda">{{ recibo.cuota_extraordinaria.descripcion }}</span>
+              {% else %}
+                Mantenimiento{% if recibo.extraordinaria %} + cuota extraordinaria ${{ recibo.extraordinaria }}{% endif %}{% if recibo.moratorio %} + moratorio ${{ recibo.moratorio }}{% endif %}
+              {% endif %}
+              {% if recibo.nota %}<br><span class="ayuda">{{ recibo.nota }}</span>{% endif %}
+            </td>
+            <td>{{ recibo.fecha_emision|date:"d/m/Y" }}</td>
+            <td><a class="boton boton-chico" href="{% url 'validacion:detalle' recibo.comprobante_id %}">Ver<span class="solo-lector"> el comprobante del folio {{ recibo.folio }}</span></a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  {% else %}
+    <p class="tarjeta vacio">Esta unidad todavía no tiene recibos emitidos.</p>
+  {% endif %}
+
+  {% if comprobantes_abiertos %}
+    <h3>Comprobantes pendientes o rechazados</h3>
+    <p class="ayuda">
+      {% if total_comprobantes_abiertos > comprobantes_abiertos|length %}Los {{ comprobantes_abiertos|length }} más recientes de {{ total_comprobantes_abiertos }}{% else %}{{ total_comprobantes_abiertos }} comprobante{{ total_comprobantes_abiertos|pluralize }}{% endif %}, el más reciente primero.
+    </p>
+    <div class="tabla-contenedor">
+    <table>
+      <thead>
+        <tr><th>Recibido</th><th>Mes indicado</th><th>Estado</th><th><span class="solo-lector">Abrir</span></th></tr>
+      </thead>
+      <tbody>
+        {% for comprobante in comprobantes_abiertos %}
+          <tr class="fila-enlace">
+            <td><a class="enlace-fila" href="{% url 'validacion:detalle' comprobante.pk %}">{{ comprobante.fecha_subida|date:"d/m/Y H:i" }}</a></td>
+            <td>{{ comprobante.mes_declarado_texto|default:"No indicado" }}</td>
+            <td>
+              <span class="etiqueta estado-{{ comprobante.estado }}">{{ comprobante.get_estado_display }}</span>
+              {% if comprobante.motivo_rechazo %}<br><span class="ayuda">{{ comprobante.motivo_rechazo }}</span>{% endif %}
+            </td>
+            <td class="celda-abrir" aria-hidden="true">›</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  {% endif %}
+
   <h2>Enlace de subida de comprobantes</h2>
   <div class="tarjeta">
     <p>Envíalo al condómino: con él sube su comprobante sin elegir nada.</p>

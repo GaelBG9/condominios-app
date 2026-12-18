@@ -1536,3 +1536,19 @@ tr.fila-enlace:hover .enlace-fila {
   margin: var(--espacio-4) 0 0;
 }
 /* --- End of: validation queue -------------------------------------------- */
+
+/* --- Payment history on the unit page (task 1B.11) ------------------------
+   The receipt button comes right after the month, so on a phone it stays
+   in view; the rest of the table scrolls sideways in .tabla-contenedor. */
+.panel .tabla-pagos td {
+  vertical-align: top;
+}
+
+.panel .tabla-pagos .celda-acciones {
+  white-space: nowrap;
+}
+
+.panel .tabla-pagos .etiqueta {
+  margin-left: var(--espacio-1);
+}
+/* --- End of: payment history --------------------------------------------- */
