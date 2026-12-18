@@ -193,6 +193,191 @@ def test_amounts_without_unit_amounts_use_the_common_one(condominio):
     assert montos.extraordinaria_sumada == Decimal("300.00")
 
 
+# --- Creation form ----------------------------------------------------------
+
+
+def _url(condominio):
+    return reverse("condominios:extraordinaria_crear", args=[condominio.pk])
+
+
+def _datos(unidades, aplica=("101", "102", "103"), **montos):
+    """POST data: common fee data, the checked units and their amounts."""
+    datos = {
+        "descripcion": "Pintura de fachada",
+        "monto_parcialidad": "2000.00",
+        "num_parcialidades": "6",
+        "modo": "recibo_separado",
+        "primer_mes": f"{PRIMER_DIA_DEL_MES:%Y-%m}",
+    }
+    for identificador in aplica:
+        datos[f"aplica_{unidades[identificador].pk}"] = "on"
+    for clave, monto in montos.items():
+        datos[f"monto_{unidades[clave.removeprefix('u')].pk}"] = monto
+    return datos
+
+
+def test_the_form_lists_the_active_units_all_checked(cliente, condominio, unidades):
+    respuesta = cliente.get(_url(condominio))
+
+    form = respuesta.context["form"]
+    assert [u.identificador for u in form.unidades] == ["101", "102", "103"]
+    for unidad in unidades.values():
+        assert form[f"aplica_{unidad.pk}"].value() is True
+        assert not form[f"monto_{unidad.pk}"].value()
+    contenido = respuesta.content.decode()
+    assert "900" not in contenido  # the inactive unit
+    assert "data-monto-comun" in contenido
+    assert contenido.count("data-monto-unidad") == 3
+
+
+def test_every_unit_with_the_common_amount_stores_no_rows(
+    cliente, condominio, unidades
+):
+    """Empty amounts are the common one: the fee applies to every unit."""
+    respuesta = cliente.post(_url(condominio), _datos(unidades))
+
+    assert respuesta.url == condominio.get_absolute_url()
+    cuota = CuotaExtraordinaria.objects.get()
+    assert not cuota.montos_por_unidad.exists()
+    assert cuota.monto_para(unidades["103"]) == Decimal("2000.00")
+
+
+def test_amounts_equal_to_the_common_one_store_no_rows(cliente, condominio, unidades):
+    """What the page script sends: the common amount copied in every row."""
+    cliente.post(
+        _url(condominio),
+        _datos(unidades, u101="2000.00", u102="2000", u103="2000.00"),
+    )
+
+    assert not CuotaExtraordinariaUnidad.objects.exists()
+
+
+def test_a_unit_left_out_does_not_get_the_fee(cliente, condominio, unidades):
+    cliente.post(_url(condominio), _datos(unidades, aplica=("101", "102")))
+
+    cuota = CuotaExtraordinaria.objects.get()
+    filas = {f.unidad.identificador: f.monto for f in cuota.montos_por_unidad.all()}
+    # The empty amounts were filled with the common one.
+    assert filas == {"101": Decimal("2000.00"), "102": Decimal("2000.00")}
+    assert cuota.monto_para(unidades["103"]) is None
+
+
+def test_a_unit_with_its_own_amount(cliente, condominio, unidades):
+    cliente.post(_url(condominio), _datos(unidades, u102="3500.50"))
+
+    cuota = CuotaExtraordinaria.objects.get()
+    assert cuota.monto_para(unidades["101"]) == Decimal("2000.00")
+    assert cuota.monto_para(unidades["102"]) == Decimal("3500.50")
+    assert cuota.monto_para(unidades["103"]) == Decimal("2000.00")
+    assert cuota.montos_por_unidad.count() == 3
+
+
+@pytest.mark.parametrize("monto", ["0", "-5", "abc", "12.345"])
+def test_an_invalid_amount_of_a_checked_unit_is_an_error(
+    cliente, condominio, unidades, monto
+):
+    respuesta = cliente.post(_url(condominio), _datos(unidades, u102=monto))
+
+    assert respuesta.status_code == 200
+    form = respuesta.context["form"]
+    assert f"monto_{unidades['102'].pk}" in form.errors
+    assert not CuotaExtraordinaria.objects.exists()
+
+
+def test_the_amount_of_a_unit_left_out_is_ignored(cliente, condominio, unidades):
+    respuesta = cliente.post(
+        _url(condominio), _datos(unidades, aplica=("101", "102"), u103="abc")
+    )
+
+    assert respuesta.status_code == 302
+    cuota = CuotaExtraordinaria.objects.get()
+    assert cuota.monto_para(unidades["103"]) is None
+
+
+def test_no_unit_checked_is_an_error(cliente, condominio, unidades):
+    respuesta = cliente.post(_url(condominio), _datos(unidades, aplica=()))
+
+    assert respuesta.status_code == 200
+    assert "Marca al menos una unidad." in respuesta.context["form"].non_field_errors()
+    assert not CuotaExtraordinaria.objects.exists()
+
+
+def test_after_an_error_empty_amounts_come_back_with_the_common_one(
+    cliente, condominio, unidades
+):
+    """Pre-filled with the common amount; an amount typed by hand is kept."""
+    datos = _datos(unidades, u102="3500")
+    datos["descripcion"] = ""
+    respuesta = cliente.post(_url(condominio), datos)
+
+    form = respuesta.context["form"]
+    assert "descripcion" in form.errors
+    assert form[f"monto_{unidades['101'].pk}"].value() == "2000.00"
+    assert form[f"monto_{unidades['102'].pk}"].value() == "3500"
+
+
+def test_a_unit_of_another_condominio_sent_by_hand_is_ignored(
+    cliente, alfa, condominio, unidades
+):
+    otro = Condominio.objects.create(
+        administradora=alfa, nombre="Torre Vecina", domicilio="Calle Inventada 2"
+    )
+    ajena = Unidad.objects.create(condominio=otro, identificador="777")
+    datos = _datos(unidades, aplica=("101",))
+    datos[f"aplica_{ajena.pk}"] = "on"
+    datos[f"monto_{ajena.pk}"] = "1"
+
+    cliente.post(_url(condominio), datos)
+
+    cuota = CuotaExtraordinaria.objects.get()
+    assert [f.unidad for f in cuota.montos_por_unidad.all()] == [unidades["101"]]
+
+
+def test_fee_and_units_are_saved_together_or_not_at_all(
+    cliente, condominio, unidades, monkeypatch
+):
+    def fallar(*args, **kwargs):
+        raise IntegrityError("fallo inventado")
+
+    monkeypatch.setattr(CuotaExtraordinariaUnidad.objects, "bulk_create", fallar)
+
+    with pytest.raises(IntegrityError):
+        cliente.post(_url(condominio), _datos(unidades, aplica=("101",)))
+
+    assert not CuotaExtraordinaria.objects.exists()
+
+
+def test_a_condominio_without_active_units_creates_a_fee_for_every_unit(
+    cliente, condominio
+):
+    respuesta = cliente.post(
+        _url(condominio),
+        {
+            "descripcion": "Pintura de fachada",
+            "monto_parcialidad": "2000.00",
+            "num_parcialidades": "6",
+            "modo": "recibo_separado",
+            "primer_mes": "2026-09",
+        },
+    )
+
+    assert respuesta.status_code == 302
+    assert not CuotaExtraordinariaUnidad.objects.exists()
+
+
+def test_the_condominio_page_shows_the_units_of_each_fee(cliente, condominio, unidades):
+    para_todas = _cuota(condominio, descripcion="Cuota para todas")
+    algunas = _cuota(condominio, descripcion="Cuota de algunas")
+    _montos(algunas, u101="3100", u102="500")
+
+    contenido = cliente.get(condominio.get_absolute_url()).content.decode()
+
+    assert para_todas.descripcion in contenido
+    assert "Todas las unidades." in contenido
+    assert "Solo en 2 unidades:" in contenido
+    assert "101 ($3100.00), 102 ($500.00)" in contenido
+
+
 # --- Validation and receipt ------------------------------------------------
 
 

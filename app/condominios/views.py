@@ -12,7 +12,7 @@ from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count, OuterRef, Subquery
+from django.db.models import Count, OuterRef, Prefetch, Subquery
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -38,6 +38,7 @@ from app.condominios.models import (
     Condominio,
     Condomino,
     CuotaExtraordinaria,
+    CuotaExtraordinariaUnidad,
     CuotaUnidad,
     Unidad,
 )
@@ -184,14 +185,24 @@ class CondominioDetalle(DatosDelUsuarioMixin, DetailView):
         contexto["unidades"] = unidades
         contexto["hoy"] = hoy
         contexto["cuotas_de_mantenimiento"] = resumen_de_cuotas(unidades, hoy)
+        # Units of each special fee (task 1B.7): an empty list means "every
+        # unit, common amount".
         contexto["cuotas_extraordinarias"] = [
             {
                 "cuota": cuota,
                 "parcialidad": cuota.parcialidad_texto(hoy),
                 "terminada": cuota.ha_terminado(hoy),
+                "unidades": list(cuota.montos_por_unidad.all()),
             }
             for cuota in self.object.cuotas_extraordinarias.order_by(
                 "-activa", "primer_mes", "descripcion"
+            ).prefetch_related(
+                Prefetch(
+                    "montos_por_unidad",
+                    queryset=CuotaExtraordinariaUnidad.objects.select_related(
+                        "unidad"
+                    ).order_by("unidad__identificador"),
+                )
             )
         ]
         return contexto
@@ -432,13 +443,21 @@ class CuotaVariasUnidades(DatosDelUsuarioMixin, FormularioMixin, FormView):
 class CuotaExtraordinariaCrear(DatosDelUsuarioMixin, FormularioMixin, CreateView):
     """Adds a special fee to an active condominio (R11).
 
+    The form also chooses the units it applies to and the amount of each
+    one (task 1B.7).
+
     There is no edit screen, as with unit fees: a mistake is fixed by
     deactivating the fee and creating a new one (task 2.6).
     """
 
     form_class = CuotaExtraordinariaForm
-    template_name = PLANTILLA_FORMULARIO
+    template_name = "condominios/cuota_extraordinaria_form.html"
     success_message = "Cuota extraordinaria «%(descripcion)s» creada."
+
+    def form_valid(self, form):
+        # The fee and the rows of its units are saved together, or not at all.
+        with transaction.atomic():
+            return super().form_valid(form)
 
     def dispatch(self, request, *args, **kwargs):
         self.condominio = get_object_or_404(

@@ -1,0 +1,67 @@
+{% extends "base_panel.html" %}
+
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+  {# Same column as the other forms. Below the fee, the units it applies to (task 1B.7). #}
+  <div class="pagina-formulario">
+    <nav class="volver" aria-label="Volver"><a class="boton boton-volver" href="{{ url_cancelar }}">← Volver</a></nav>
+    <div class="encabezado-pagina">
+      <h1>{{ titulo }}</h1>
+    </div>
+    <form class="tarjeta formulario" method="post" novalidate>
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for campo in form.campos_de_la_cuota %}
+        {{ campo.errors }}
+        <p>
+          {{ campo.label_tag }}
+          {{ campo }}
+          {% if campo.help_text %}<span class="helptext">{{ campo.help_text }}</span>{% endif %}
+        </p>
+      {% endfor %}
+
+      {% if form.unidades %}
+        <fieldset class="unidades-extraordinaria">
+          <legend>Unidades</legend>
+          <p class="helptext">Desmarca las unidades que no pagan esta cuota. Un monto vacío es el monto común.</p>
+          {# Only useful with JavaScript: panel.js shows them. #}
+          <div class="acciones" data-solo-js hidden>
+            <button class="boton-chico" type="button" data-marcar="todas">Marcar todas</button>
+            <button class="boton-chico" type="button" data-marcar="ninguna">Ninguna</button>
+          </div>
+          <div class="tabla-contenedor">
+            <table>
+              <thead>
+                <tr>
+                  <th>Se aplica a</th>
+                  <th>Monto de cada parcialidad</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for unidad, aplica, monto in form.filas_unidades %}
+                  <tr>
+                    <td>
+                      <label for="{{ aplica.id_for_label }}">{{ aplica }} {{ unidad.identificador }}</label>
+                    </td>
+                    <td>
+                      {{ monto }}
+                      {{ monto.errors }}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </fieldset>
+      {% else %}
+        <p class="helptext">Este condominio no tiene unidades activas: la cuota se aplicará a todas las unidades con el monto común.</p>
+      {% endif %}
+
+      <div class="acciones">
+        <button class="boton-principal" type="submit">Guardar</button>
+        <a class="boton" href="{{ url_cancelar }}">Cancelar</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

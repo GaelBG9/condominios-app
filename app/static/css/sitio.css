@@ -1447,6 +1447,39 @@ tr.fila-enlace:hover .enlace-fila {
 }
 /* --- End of: same fee for several units ---------------------------------- */
 
+/* --- Special fee: units and amounts (task 1B.7) ---------------------------
+   One row per unit: the checkbox with its name, then its own amount. */
+.panel .unidades-extraordinaria {
+  margin: 0 0 var(--espacio-4);
+  padding: 0;
+  border: 0;
+}
+
+.panel .unidades-extraordinaria legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.panel .unidades-extraordinaria .acciones {
+  margin: var(--espacio-2) 0;
+}
+
+.panel .unidades-extraordinaria td {
+  vertical-align: middle;
+}
+
+.panel .unidades-extraordinaria label {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  margin: 0;
+}
+
+.panel .unidades-extraordinaria input[type="number"] {
+  max-width: 12rem;
+}
+/* --- End of: special fee units ------------------------------------------- */
+
 /* --- Validation queue: filters, states and colors (task 1B.4) -------------
    The filters sit side by side on a wide screen and one under the other on
    a phone. Each state has its color, always with its written name. */

@@ -22,6 +22,7 @@ from app.condominios.models import (
     Condominio,
     Condomino,
     CuotaExtraordinaria,
+    CuotaExtraordinariaUnidad,
     CuotaUnidad,
     Unidad,
     validar_telefono_whatsapp,
@@ -292,11 +293,25 @@ class CuotaVariasUnidadesForm(SinDosPuntos, forms.Form):
 
 
 class CuotaExtraordinariaForm(SinDosPuntos, forms.ModelForm):
+    """A new special fee, with the units it applies to (R11, task 1B.7).
+
+    Below the fee, one row per active unit of the condominio: "Se aplica"
+    (checked at first) and the unit's own amount. An empty amount means the
+    common amount (`monto_parcialidad`); the page script copies the common
+    amount into the rows as it is typed.
+
+    Saved as the model expects: if every active unit is checked with the
+    common amount, no row is stored and the fee applies to every unit, as
+    before 1B.7. Otherwise one CuotaExtraordinariaUnidad per checked unit.
+    """
+
     monto_parcialidad = forms.DecimalField(
-        label="Monto de cada parcialidad",
+        label="Monto común de cada parcialidad",
         max_digits=10,
         decimal_places=2,
         min_value=Decimal("0.01"),
+        help_text="Se propone a cada unidad; abajo puedes cambiarlo por unidad.",
+        widget=forms.NumberInput(attrs={"step": "0.01", "data-monto-comun": ""}),
     )
     num_parcialidades = forms.IntegerField(
         label="Número de parcialidades", min_value=1, max_value=120
@@ -322,3 +337,102 @@ class CuotaExtraordinariaForm(SinDosPuntos, forms.ModelForm):
             "primer_mes",
         )
         labels: ClassVar = {"descripcion": "Descripción", "modo": "Cómo se cobra"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Only units of the fee's condominio: a unit of another one sent by
+        # hand has no field here, so it is ignored.
+        self.unidades = list(
+            self.instance.condominio.unidades.filter(activa=True).order_by(
+                "identificador"
+            )
+        )
+        for unidad in self.unidades:
+            self.fields[f"aplica_{unidad.pk}"] = forms.BooleanField(
+                label=unidad.identificador, required=False, initial=True
+            )
+            self.fields[f"monto_{unidad.pk}"] = forms.DecimalField(
+                label=f"Monto de {unidad.identificador}",
+                required=False,
+                max_digits=10,
+                decimal_places=2,
+                min_value=Decimal("0.01"),
+                error_messages={"min_value": "Escribe un monto mayor que cero."},
+                widget=forms.NumberInput(
+                    attrs={
+                        "step": "0.01",
+                        "data-monto-unidad": "",
+                        # The column header is not a <label>: name it here.
+                        "aria-label": f"Monto de {unidad.identificador}",
+                    }
+                ),
+            )
+
+    def campos_de_la_cuota(self):
+        """The fields of the fee itself, in order, for the template."""
+        return [self[nombre] for nombre in self._meta.fields]
+
+    def filas_unidades(self):
+        """(unit, "Se aplica" field, amount field) per active unit."""
+        return [
+            (unidad, self[f"aplica_{unidad.pk}"], self[f"monto_{unidad.pk}"])
+            for unidad in self.unidades
+        ]
+
+    def clean(self):
+        datos = super().clean()
+        if not self.unidades:
+            return datos
+        marcadas = [u for u in self.unidades if datos.get(f"aplica_{u.pk}")]
+        for unidad in self.unidades:
+            if unidad not in marcadas:
+                # The amount of a unit left out is never used.
+                self._errors.pop(f"monto_{unidad.pk}", None)
+                datos[f"monto_{unidad.pk}"] = None
+        if not marcadas:
+            self.add_error(None, "Marca al menos una unidad.")
+        comun = datos.get("monto_parcialidad")
+        if comun is None:
+            return datos
+        # An empty amount is the common one; show it filled if the form
+        # comes back with an error.
+        vacias = [
+            u
+            for u in marcadas
+            if datos.get(f"monto_{u.pk}") is None
+            and f"monto_{u.pk}" not in self._errors
+        ]
+        if vacias:
+            self.data = self.data.copy()
+            for unidad in vacias:
+                datos[f"monto_{unidad.pk}"] = comun
+                self.data[self.add_prefix(f"monto_{unidad.pk}")] = str(comun)
+        return datos
+
+    def montos_por_unidad(self):
+        """{unit: amount} of the checked units, or {} for "every unit".
+
+        Empty when every active unit is checked with the common amount:
+        then no row is stored and the fee applies to every unit.
+        """
+        datos = self.cleaned_data
+        comun = datos["monto_parcialidad"]
+        montos = {
+            unidad: datos[f"monto_{unidad.pk}"]
+            for unidad in self.unidades
+            if datos.get(f"aplica_{unidad.pk}")
+        }
+        if len(montos) == len(self.unidades) and all(
+            monto == comun for monto in montos.values()
+        ):
+            return {}
+        return montos
+
+    def save(self, commit=True):
+        cuota = super().save(commit=commit)
+        if commit:
+            CuotaExtraordinariaUnidad.objects.bulk_create(
+                CuotaExtraordinariaUnidad(cuota=cuota, unidad=unidad, monto=monto)
+                for unidad, monto in self.montos_por_unidad().items()
+            )
+        return cuota
