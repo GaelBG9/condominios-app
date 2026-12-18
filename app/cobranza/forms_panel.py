@@ -7,13 +7,12 @@ since task 1.11 its "Validar" button issues the receipts with
 `datos_validacion()`.
 """
 
-import datetime
-
 from django import forms
 
 from app.administradoras.formularios import SinDosPuntos
 from app.cobranza.emision import DatosValidacion
 from app.cobranza.montos import calcular_montos
+from app.cobranza.periodo import texto_a_mes
 from app.condominios.models import Condominio, CuotaExtraordinaria
 
 PREFIJO_EXTRAORDINARIA = "extraordinaria_"
@@ -280,9 +279,8 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
 
     def clean_mes(self):
         """Reads "2026-12" (the browser month field) as date(2026, 12, 1)."""
-        valor = self.cleaned_data["mes"].strip()
         try:
-            return datetime.datetime.strptime(valor, "%Y-%m").date()
+            return texto_a_mes(self.cleaned_data["mes"])
         except ValueError:
             raise forms.ValidationError(
                 "Escribe el mes como AAAA-MM, por ejemplo 2026-12."

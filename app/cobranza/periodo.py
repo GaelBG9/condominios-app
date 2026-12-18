@@ -57,9 +57,27 @@ def meses_alrededor(fecha, antes, despues):
     return meses_seguidos(primero, antes + 1 + despues)
 
 
+def fin_de_mes(primer_dia):
+    """The last day of the month that starts on `primer_dia`."""
+    siguiente = (primer_dia + datetime.timedelta(days=31)).replace(day=1)
+    return siguiente - datetime.timedelta(days=1)
+
+
 def mes_texto(fecha):
     """The month as "Diciembre de 2026"."""
     return f"{MESES[fecha.month - 1]} de {fecha.year}"
+
+
+def opciones_de_meses(fecha, antes, despues, recientes_primero=False):
+    """Choices of a month drop-down around `fecha` (see `meses_alrededor`).
+
+    Each one is ("2026-12", "Diciembre de 2026"): the value is what
+    `texto_a_mes` reads back. Oldest first, unless `recientes_primero`.
+    """
+    meses = meses_alrededor(fecha, antes, despues)
+    if recientes_primero:
+        meses.reverse()
+    return [(f"{mes:%Y-%m}", mes_texto(mes)) for mes in meses]
 
 
 def periodo_texto(meses):

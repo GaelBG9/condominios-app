@@ -6,8 +6,6 @@ here works from a queryset already limited to the user's Administradora
 (`comprobantes_del_usuario`): the filters only narrow it down.
 """
 
-import datetime
-
 from django import forms
 from django.db.models import Exists, OuterRef, Prefetch, Q, Subquery
 from django.db.models.functions import TruncDate
@@ -15,7 +13,7 @@ from django.utils import timezone
 
 from app.administradoras.formularios import SinDosPuntos
 from app.cobranza.models import Comprobante, Recibo
-from app.cobranza.periodo import mes_texto, meses_alrededor
+from app.cobranza.periodo import opciones_de_meses, texto_a_mes
 from app.condominios.models import Condominio, Condomino
 
 POR_PAGINA = 50
@@ -57,12 +55,6 @@ def colores_de_condominios(usuario):
     return {pk: color_de(i) for i, pk in enumerate(pks.values_list("pk", flat=True))}
 
 
-def texto_a_mes(valor):
-    """ "2026-12" -> date(2026, 12, 1)."""
-    anio, mes = valor.split("-")
-    return datetime.date(int(anio), int(mes), 1)
-
-
 class FiltrosCola(SinDosPuntos, forms.Form):
     """The GET filters of the queue. Every field is optional.
 
@@ -85,9 +77,14 @@ class FiltrosCola(SinDosPuntos, forms.Form):
         self.fields["condominio"].queryset = (
             Condominio.objects.para_usuario(usuario).activos().order_by("nombre")
         )
-        meses = meses_alrededor(timezone.localdate(), MESES_ATRAS, MESES_ADELANTE)
-        self.fields["mes"].choices = [("", "Todos")] + [
-            (f"{mes:%Y-%m}", mes_texto(mes)) for mes in reversed(meses)
+        self.fields["mes"].choices = [
+            ("", "Todos"),
+            *opciones_de_meses(
+                timezone.localdate(),
+                MESES_ATRAS,
+                MESES_ADELANTE,
+                recientes_primero=True,
+            ),
         ]
 
     def valor(self, campo):

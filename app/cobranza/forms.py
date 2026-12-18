@@ -1,13 +1,11 @@
 """Public form to upload a payment proof (H1)."""
 
-import datetime
-
 from django import forms
 from django.utils import timezone
 
 from app.cobranza.archivos import validar_archivo_comprobante
 from app.cobranza.models import Comprobante
-from app.cobranza.periodo import mes_texto, meses_alrededor
+from app.cobranza.periodo import opciones_de_meses, texto_a_mes
 from app.condominios.models import Unidad
 
 # Months offered in "¿Qué mes estás pagando?" around the current one: late
@@ -33,7 +31,7 @@ class SubirComprobanteForm(forms.ModelForm):
     )
     mes_declarado = forms.TypedChoiceField(
         label="¿Qué mes estás pagando?",
-        coerce=lambda valor: datetime.datetime.strptime(valor, "%Y-%m").date(),
+        coerce=texto_a_mes,
         error_messages={
             "required": "Elige el mes que estás pagando.",
             "invalid_choice": "Elige un mes de la lista.",
@@ -48,10 +46,9 @@ class SubirComprobanteForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         # Computed on each request, so the list moves with the calendar.
         hoy = timezone.localdate()
-        self.fields["mes_declarado"].choices = [
-            (f"{mes:%Y-%m}", mes_texto(mes))
-            for mes in meses_alrededor(hoy, MESES_ANTES, MESES_DESPUES)
-        ]
+        self.fields["mes_declarado"].choices = opciones_de_meses(
+            hoy, MESES_ANTES, MESES_DESPUES
+        )
         self.fields["mes_declarado"].initial = f"{hoy:%Y-%m}"
 
     def clean_archivo(self):
