@@ -93,12 +93,19 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
 
         # Special fees: active ones with an installment in the month paid
         # (R11), the one the field starts at. One that has not started or
-        # has finished is not offered.
+        # has finished is not offered, nor one that does not apply to this
+        # unit (task 1B.7). Each one carries the amount of this unit in
+        # `monto_unidad`: its own, or the common one.
         self.extraordinarias = []
-        for cuota_extra in condominio.cuotas_extraordinarias.filter(activa=True):
+        activas = condominio.cuotas_extraordinarias.filter(
+            activa=True
+        ).prefetch_related("montos_por_unidad")
+        for cuota_extra in activas:
             parcialidad = cuota_extra.parcialidad_texto(mes)
-            if not parcialidad:
+            monto = cuota_extra.monto_para(unidad)
+            if not parcialidad or monto is None:
                 continue
+            cuota_extra.monto_unidad = monto
             modo = (
                 "sumada al mensual"
                 if cuota_extra.modo == CuotaExtraordinaria.Modo.SUMADA_AL_MENSUAL
@@ -107,7 +114,7 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
             self.fields[f"{PREFIJO_EXTRAORDINARIA}{cuota_extra.pk}"] = (
                 forms.BooleanField(
                     label=(
-                        f"{cuota_extra.descripcion}: ${cuota_extra.monto_parcialidad}, "
+                        f"{cuota_extra.descripcion}: ${monto}, "
                         f"parcialidad {parcialidad} ({modo})"
                     ),
                     required=False,
@@ -117,7 +124,7 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
                     widget=forms.CheckboxInput(
                         attrs={
                             "data-extraordinaria": cuota_extra.modo,
-                            "data-monto-parcialidad": cuota_extra.monto_parcialidad,
+                            "data-monto-parcialidad": monto,
                         }
                     ),
                 )
@@ -240,6 +247,7 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
             self.extraordinarias_marcadas(datos),
             pago_tardio=bool(datos.get("pago_tardio")),
             moratorio=datos.get("moratorio"),
+            montos_unidad={c.pk: c.monto_unidad for c in self.extraordinarias},
         )
 
     def datos_validacion(self):

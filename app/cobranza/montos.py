@@ -70,11 +70,19 @@ class Montos:
 
 
 def calcular_montos(
-    condominio, mantenimiento, extraordinarias=(), pago_tardio=False, moratorio=None
+    condominio,
+    mantenimiento,
+    extraordinarias=(),
+    pago_tardio=False,
+    moratorio=None,
+    montos_unidad=None,
 ):
     """All the amounts of a validation.
 
     - `extraordinarias`: the special fees the staff kept checked.
+    - `montos_unidad`: the installment of each special fee for the unit of
+      the proof, by fee pk (task 1B.7, `CuotaExtraordinaria.monto_para`).
+      A fee missing from it uses its common amount.
     - `pago_tardio`: without it there is no late fee at all.
     - `moratorio`: the amount the staff typed; None means "use the proposed
       one". It is editable because the staff may forgive or adjust it (H2).
@@ -88,6 +96,11 @@ def calcular_montos(
     else:
         moratorio = a_centavos(moratorio)
 
+    montos_unidad = montos_unidad or {}
+
+    def monto(cuota):
+        return a_centavos(montos_unidad.get(cuota.pk, cuota.monto_parcialidad))
+
     sumadas = [
         cuota
         for cuota in extraordinarias
@@ -98,9 +111,7 @@ def calcular_montos(
         for cuota in extraordinarias
         if cuota.modo == CuotaExtraordinaria.Modo.RECIBO_SEPARADO
     ]
-    extraordinaria_sumada = a_centavos(
-        sum((cuota.monto_parcialidad for cuota in sumadas), CERO)
-    )
+    extraordinaria_sumada = a_centavos(sum((monto(cuota) for cuota in sumadas), CERO))
 
     return Montos(
         mantenimiento=mantenimiento,
@@ -109,7 +120,6 @@ def calcular_montos(
         moratorio_propuesto=propuesto,
         total=mantenimiento + extraordinaria_sumada + moratorio,
         recibos_separados=tuple(
-            ReciboSeparado(cuota, a_centavos(cuota.monto_parcialidad))
-            for cuota in separadas
+            ReciboSeparado(cuota, monto(cuota)) for cuota in separadas
         ),
     )
