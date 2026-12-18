@@ -17,7 +17,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from app.administradoras.models import Administradora, Usuario
-from app.cobranza.historial import LIMITE_RECIBOS
+from app.cobranza.historial import COMPROBANTES_POR_PAGINA, RECIBOS_POR_PAGINA
 from app.cobranza.models import Comprobante, Recibo
 from app.condominios.models import Condominio, CuotaExtraordinaria, Unidad
 
@@ -255,20 +255,67 @@ def test_unidad_de_otra_administradora_da_404(cliente, ana):
     assert ver(cliente, unidad_ajena).status_code == 404
 
 
-def test_lista_limitada_a_los_mas_recientes(cliente, unidad, ana):
-    total = LIMITE_RECIBOS + 4
+def test_recibos_por_paginas(cliente, unidad, ana):
+    total = RECIBOS_POR_PAGINA + 4
     for folio in range(1, total + 1):
         crear_recibo(unidad, ana, folio, [datetime.date(2026, 12, 1)])
 
+    primera = ver(cliente, unidad)
+
+    pagina = primera.context["recibos"]
+    assert len(pagina) == RECIBOS_POR_PAGINA
+    assert pagina.paginator.count == total
+    assert f"{total} recibos, el más reciente primero. Página 1 de 2." in primera.text
+    assert "?pagina_recibos=2#pagos" in primera.text
+    # The most recent (highest folio on the same instant) comes first.
+    assert pagina[0].folio == total
+
+    segunda = cliente.get(unidad.get_absolute_url(), {"pagina_recibos": 2})
+
+    folios = [r.folio for r in segunda.context["recibos"]]
+    assert folios == [4, 3, 2, 1]
+    assert "Página 2 de 2" in segunda.text
+
+
+@pytest.mark.parametrize(("pagina", "esperada"), [("99", 2), ("abc", 1), ("", 1)])
+def test_pagina_de_recibos_invalida(cliente, unidad, ana, pagina, esperada):
+    for folio in range(1, RECIBOS_POR_PAGINA + 2):
+        crear_recibo(unidad, ana, folio, [datetime.date(2026, 12, 1)])
+
+    respuesta = cliente.get(unidad.get_absolute_url(), {"pagina_recibos": pagina})
+
+    assert respuesta.status_code == 200
+    assert respuesta.context["recibos"].number == esperada
+
+
+def test_cada_lista_conserva_la_pagina_de_la_otra(cliente, unidad, ana):
+    for folio in range(1, RECIBOS_POR_PAGINA + 2):
+        crear_recibo(unidad, ana, folio, [datetime.date(2026, 12, 1)])
+    for numero in range(100, 100 + COMPROBANTES_POR_PAGINA + 1):
+        crear_comprobante(unidad, numero, estado=Comprobante.Estado.PENDIENTE)
+
+    respuesta = cliente.get(
+        unidad.get_absolute_url(), {"pagina_recibos": 2, "pagina_comprobantes": 2}
+    )
+
+    assert respuesta.context["recibos"].number == 2
+    assert respuesta.context["comprobantes_abiertos"].number == 2
+    assert len(respuesta.context["comprobantes_abiertos"]) == 1
+    # The buttons of one list keep the page of the other one.
+    assert "?pagina_recibos=1&amp;pagina_comprobantes=2#pagos" in respuesta.text
+    assert (
+        "?pagina_recibos=2&amp;pagina_comprobantes=1#comprobantes-abiertos"
+        in respuesta.text
+    )
+
+
+def test_sin_botones_de_pagina_con_pocos_recibos(cliente, unidad, ana):
+    crear_recibo(unidad, ana, 1, [datetime.date(2026, 12, 1)])
+
     respuesta = ver(cliente, unidad)
 
-    assert len(respuesta.context["recibos"]) == LIMITE_RECIBOS
-    assert respuesta.context["total_recibos"] == total
-    assert f"Los {LIMITE_RECIBOS} recibos más recientes de {total}" in respuesta.text
-    # The most recent (highest folio on the same instant) is listed, the oldest not.
-    folios = [recibo.folio for recibo in respuesta.context["recibos"]]
-    assert folios[0] == total
-    assert 1 not in folios
+    assert "1 recibo, el más reciente primero." in respuesta.text
+    assert "paginacion" not in respuesta.text
 
 
 def test_numero_de_consultas_no_crece_con_los_recibos(
@@ -295,6 +342,6 @@ def test_numero_de_consultas_no_crece_con_los_recibos(
         crear_comprobante(unidad, numero, estado=Comprobante.Estado.PENDIENTE)
 
     # With 80 receipts and 31 proofs, only the two "how many in all" counts
-    # are added (the lists are cut): never one query per row.
+    # of the paginated lists are added: never one query per row.
     with django_assert_max_num_queries(len(referencia) + 2):
         ver(cliente, unidad)

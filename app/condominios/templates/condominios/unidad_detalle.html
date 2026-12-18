@@ -92,7 +92,7 @@
   <h2 id="pagos">Meses pagados</h2>
   {% if recibos %}
     <p class="ayuda">
-      {% if total_recibos > recibos|length %}Los {{ recibos|length }} recibos más recientes de {{ total_recibos }}{% else %}{{ total_recibos }} recibo{{ total_recibos|pluralize }}{% endif %}, el más reciente primero.
+      {{ recibos.paginator.count }} recibo{{ recibos.paginator.count|pluralize }}, el más reciente primero.{% if recibos.has_other_pages %} Página {{ recibos.number }} de {{ recibos.paginator.num_pages }}.{% endif %}
     </p>
     <div class="tabla-contenedor">
     <table class="tabla-pagos">
@@ -126,14 +126,28 @@
       </tbody>
     </table>
     </div>
+    {# Same buttons as the queue; {% querystring %} keeps the page of the other list. #}
+    {% if recibos.has_other_pages %}
+      <nav class="paginacion" aria-label="Páginas de recibos">
+        {% if recibos.has_previous %}
+          <a class="boton boton-chico" href="{% querystring pagina_recibos=1 %}#pagos">« Primera</a>
+          <a class="boton boton-chico" href="{% querystring pagina_recibos=recibos.previous_page_number %}#pagos">‹ Anterior</a>
+        {% endif %}
+        <span>Página {{ recibos.number }} de {{ recibos.paginator.num_pages }}</span>
+        {% if recibos.has_next %}
+          <a class="boton boton-chico" href="{% querystring pagina_recibos=recibos.next_page_number %}#pagos">Siguiente ›</a>
+          <a class="boton boton-chico" href="{% querystring pagina_recibos=recibos.paginator.num_pages %}#pagos">Última »</a>
+        {% endif %}
+      </nav>
+    {% endif %}
   {% else %}
     <p class="tarjeta vacio">Esta unidad todavía no tiene recibos emitidos.</p>
   {% endif %}
 
   {% if comprobantes_abiertos %}
-    <h3>Comprobantes pendientes o rechazados</h3>
+    <h3 id="comprobantes-abiertos">Comprobantes pendientes o rechazados</h3>
     <p class="ayuda">
-      {% if total_comprobantes_abiertos > comprobantes_abiertos|length %}Los {{ comprobantes_abiertos|length }} más recientes de {{ total_comprobantes_abiertos }}{% else %}{{ total_comprobantes_abiertos }} comprobante{{ total_comprobantes_abiertos|pluralize }}{% endif %}, el más reciente primero.
+      {{ comprobantes_abiertos.paginator.count }} comprobante{{ comprobantes_abiertos.paginator.count|pluralize }}, el más reciente primero.{% if comprobantes_abiertos.has_other_pages %} Página {{ comprobantes_abiertos.number }} de {{ comprobantes_abiertos.paginator.num_pages }}.{% endif %}
     </p>
     <div class="tabla-contenedor">
     <table>
@@ -155,6 +169,19 @@
       </tbody>
     </table>
     </div>
+    {% if comprobantes_abiertos.has_other_pages %}
+      <nav class="paginacion" aria-label="Páginas de comprobantes">
+        {% if comprobantes_abiertos.has_previous %}
+          <a class="boton boton-chico" href="{% querystring pagina_comprobantes=1 %}#comprobantes-abiertos">« Primera</a>
+          <a class="boton boton-chico" href="{% querystring pagina_comprobantes=comprobantes_abiertos.previous_page_number %}#comprobantes-abiertos">‹ Anterior</a>
+        {% endif %}
+        <span>Página {{ comprobantes_abiertos.number }} de {{ comprobantes_abiertos.paginator.num_pages }}</span>
+        {% if comprobantes_abiertos.has_next %}
+          <a class="boton boton-chico" href="{% querystring pagina_comprobantes=comprobantes_abiertos.next_page_number %}#comprobantes-abiertos">Siguiente ›</a>
+          <a class="boton boton-chico" href="{% querystring pagina_comprobantes=comprobantes_abiertos.paginator.num_pages %}#comprobantes-abiertos">Última »</a>
+        {% endif %}
+      </nav>
+    {% endif %}
   {% endif %}
 
   <h2>Enlace de subida de comprobantes</h2>
