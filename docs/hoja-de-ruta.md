@@ -85,6 +85,8 @@ Revisión del autor del 16 de diciembre de 2026. Una tarea por conversación, ca
   Criterio: con dos administradoras de prueba en dominios distintos, cada dominio muestra su logo y solo sus condominios; un enlace directo de una unidad sigue funcionando y muestra el logo de su administradora.
 - [x] 1B.11 Historial de pagos en la ficha de la unidad: los meses pagados (de los recibos emitidos), cada uno con su recibo (folio, fecha, monto) y un enlace para abrir el PDF; también los comprobantes pendientes o rechazados de la unidad. Pedido del autor el 18 de diciembre de 2026.
   Criterio: en la ficha de una unidad se ve qué meses están pagados y con qué recibo, y se abre cada recibo en un clic; una unidad sin recibos lo dice; solo se ven unidades de la propia administradora.
+- [ ] 1B.12 Exportar a Excel desde el panel: un botón descarga los recibos de un mes (o de un rango de fechas) de uno o todos los condominios, con las columnas y el orden de los Excel que usa hoy la administradora (ver la estructura en `recibos-dufore/`, solo los nombres de columnas; los tests usan datos inventados). Sirve como copia legible y para la contabilidad; no sustituye los respaldos diarios de la base y los archivos (2.5). Añadir una librería para escribir .xlsx es una dependencia nueva: preguntar antes. Pedido del autor el 18 de diciembre de 2026.
+  Criterio: el archivo se abre en Excel con las mismas columnas que los del cliente y una fila por recibo; los montos son números (no texto) y los folios coinciden con los PDF; solo exporta datos de la propia administradora; un mes sin recibos da un archivo con encabezados y sin filas.
 
 ## Fase 2 — v2 (se detallará al terminar el MVP)
 
