@@ -311,3 +311,19 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 **Por qué**: el caso normal (pagar N cuotas completas) sale bien sin escribir nada, y el personal conserva el control del monto. El campo oculto es la forma más sencilla de saber, sin JavaScript, si el monto enviado es la propuesta o algo escrito a mano.
 
+## 2026-12-18 — Correcciones de la revisión de cierre de la fase 1B
+
+**Decisión**: se corrigen los hallazgos de la revisión de la fase 1B (rama `fase-1B-revision`), cada uno con su test.
+- **Forma de pago recordada (1B.8)**: `CuotaExtraordinaria` guarda `creada` (fecha y hora de creación). Una cuota solo cuenta como "dejada fuera la última vez" si ya existía al emitirse el último recibo (`creada <= fecha_emision`); si se creó después, se propone marcada. Las cuotas que ya existían reciben la fecha de la migración, así que se proponen marcadas: lo seguro. Con **más de una cuota sumada al mensual**, el recibo solo guarda la suma y no dice cuáles se pagaron: no se prellenan (vienen marcadas) y el aviso pide revisarlas. Sin cambio de esquema para esto.
+- **Mes corregido por el personal**: al pulsar "Calcular" o "Validar", el mes enviado (si se puede leer) decide qué cuotas extraordinarias se ofrecen. Una cuota que estaba marcada y ya no tiene parcialidad en el mes nuevo no se deja fuera en silencio: el formulario vuelve con un error. Una cuota que aparece por el mes nuevo llega desmarcada (el formulario enviado no la tenía) y el personal la marca.
+- **Inicio del panel**: los comprobantes por validar muestran el condómino de la fecha de subida, como la cola y el formulario, con las mismas consultas que la cola (`cola.con_datos_de_fila`). Una sola función, `cola.nombre_condomino_de`, da ese nombre en la cola, el inicio y la ficha del comprobante.
+- **Ficha de la unidad**: un condómino que empieza en una fecha futura (una venta ya firmada) ya no aparece en "Condóminos anteriores" sino en "Próximos condóminos".
+- **Excel**: un texto que empieza por `=`, `+`, `-`, `@`, tabulador o retorno se guarda como texto, nunca como fórmula (inyección de fórmulas); se ve igual. El rango de fechas no puede pasar de 366 días.
+- **Cabeceras**: el archivo del comprobante va con `Content-Security-Policy: sandbox` (si un archivo escondiera un script, el navegador lo aísla); se comprobó a mano en Chromium que el PDF se sigue viendo dentro del `<object>` y en una pestaña. Todas las páginas de `/panel/` responden `Cache-Control: private, no-store` (middleware `app/config/middleware.py`). El logo público pasa de `public` a `private, max-age=3600`.
+- **Logo de cualquier administradora**: `/logo/<pk>/` sigue sirviendo el logo de cualquier pk, sea cual sea el dominio. Limitarlo a la administradora del sitio rompería el enlace directo de una unidad en otro dominio (CA27) y la cabecera del panel. El PDF del recibo no usa esa dirección (lee el archivo).
+- **Simplificación sin cambio de aspecto**: una sola plantilla para "Nueva cuota de mantenimiento" (varias unidades) y "Nueva cuota extraordinaria" (`cuota_unidades_form.html`); un mixin para el condominio activo de la dirección; `Unidad.objects.activas()`; `cuotas_vigentes(unidades, fecha)` en una consulta; `texto_a_mes`, `opciones_de_meses` y `fin_de_mes` en `periodo.py`; la etiqueta `{% paginacion %}` para los botones de página; CSS sin reglas repetidas.
+
+**Alternativas**: para las cuotas sumadas, guardar en el recibo qué cuotas incluyó (cambio de esquema, más trabajo para un caso raro); para el logo, filtrar por dominio y servir el logo de la unidad por otra dirección (una URL nueva solo para eso).
+
+**Por qué**: cada corrección quita un caso en que el sistema proponía o hacía algo equivocado sin avisar (montos, cuotas, nombres) o guardaba datos de personas donde no debía (cachés), con el cambio más pequeño posible.
+

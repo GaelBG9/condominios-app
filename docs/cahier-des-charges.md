@@ -140,7 +140,7 @@ Un *modelo de datos* describe qué información guarda el sistema y cómo se rel
 - descripción (ej. "Impermeabilización 2027"), monto común por parcialidad, número total de parcialidades
 - modo: `sumada_al_mensual` (va en el mismo recibo) o `recibo_separado` (folio propio, "n/m")
 - mes de la primera parcialidad: la parcialidad avanza una por mes a partir de ahí (R11)
-- activa sí/no
+- activa sí/no, fecha de creación (para recordar la forma de pago de cada unidad, tarea 1B.8)
 - unidades a las que se aplica, cada una con su monto por parcialidad (**CuotaExtraordinariaUnidad**: cuota, unidad, monto). Sin ninguna fila, la cuota se aplica a todas las unidades con el monto común (R11).
 
 **Comprobante**
