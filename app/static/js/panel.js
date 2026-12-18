@@ -9,6 +9,10 @@
  * 4. Check all / none: a button with data-marcar="todas" or "ninguna"
  *    checks or unchecks every checkbox of its <fieldset> (task 1B.6).
  *    Elements with data-solo-js stay hidden until this file runs.
+ * 5. Common amount: typing in a field with data-monto-comun copies the
+ *    value into the data-monto-unidad fields of its form that are empty
+ *    or still hold the previous common amount (task 1B.7). An amount typed
+ *    by hand for one unit is kept.
  */
 (function () {
   "use strict";
@@ -103,5 +107,24 @@
     grupo.querySelectorAll('input[type="checkbox"]').forEach(function (casilla) {
       casilla.checked = marcar;
     });
+  });
+
+  // 5. Common amount -------------------------------------------------------
+  document.querySelectorAll("[data-monto-comun]").forEach(function (comun) {
+    comun.dataset.anterior = comun.value;
+  });
+
+  document.addEventListener("input", function (evento) {
+    var comun = evento.target;
+    if (!comun.matches("[data-monto-comun]")) {
+      return;
+    }
+    var anterior = comun.dataset.anterior || "";
+    comun.form.querySelectorAll("[data-monto-unidad]").forEach(function (monto) {
+      if (monto.value === "" || monto.value === anterior) {
+        monto.value = comun.value;
+      }
+    });
+    comun.dataset.anterior = comun.value;
   });
 })();

@@ -2,7 +2,14 @@
 
 from django.contrib import admin
 
-from .models import Condominio, Condomino, CuotaExtraordinaria, CuotaUnidad, Unidad
+from .models import (
+    Condominio,
+    Condomino,
+    CuotaExtraordinaria,
+    CuotaExtraordinariaUnidad,
+    CuotaUnidad,
+    Unidad,
+)
 
 
 @admin.register(Condominio)
@@ -39,8 +46,20 @@ class CondominoAdmin(admin.ModelAdmin):
     search_fields = ("nombre",)
 
 
+class CuotaExtraordinariaUnidadInline(admin.TabularInline):
+    """Units of a special fee with their own amount (task 1B.7).
+
+    No rows: the fee applies to every unit with the common amount.
+    """
+
+    model = CuotaExtraordinariaUnidad
+    extra = 0
+    autocomplete_fields = ("unidad",)
+
+
 @admin.register(CuotaExtraordinaria)
 class CuotaExtraordinariaAdmin(admin.ModelAdmin):
+    inlines = (CuotaExtraordinariaUnidadInline,)
     list_display = (
         "descripcion",
         "condominio",

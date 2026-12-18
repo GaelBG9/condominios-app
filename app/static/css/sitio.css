@@ -1439,13 +1439,31 @@ tr.fila-enlace:hover .enlace-fila {
   margin: var(--espacio-2) 0;
 }
 
-.panel .unidades-cuota #id_unidades {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
-  gap: var(--espacio-2) var(--espacio-4);
-  margin-top: var(--espacio-2);
-}
 /* --- End of: same fee for several units ---------------------------------- */
+
+/* --- Units table of a new fee (tasks 1B.6 and 1B.7) ----------------------
+   Maintenance fee and special fee share it: one row per unit, the checkbox
+   with its name, then its current fee or its own amount. */
+.panel .unidades-cuota td {
+  vertical-align: middle;
+}
+
+.panel .unidades-cuota label {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  margin: 0;
+}
+
+.panel .unidades-cuota td .helptext {
+  display: inline;
+  margin-left: var(--espacio-2);
+}
+
+.panel .unidades-cuota input[type="number"] {
+  max-width: 12rem;
+}
+/* --- End of: special fee units ------------------------------------------- */
 
 /* --- Validation queue: filters, states and colors (task 1B.4) -------------
    The filters sit side by side on a wide screen and one under the other on

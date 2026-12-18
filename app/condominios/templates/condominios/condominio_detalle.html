@@ -135,6 +135,12 @@
               <strong>{{ cuota.descripcion }}</strong>:
               ${{ cuota.monto_parcialidad }} × {{ cuota.num_parcialidades }} parcialidades,
               {{ cuota.get_modo_display|lower }}.
+              {% if item.unidades %}
+                Solo en {{ item.unidades|length }} unidad{{ item.unidades|length|pluralize:"es" }}:
+                {% for fila in item.unidades %}{{ fila.unidad.identificador }} (${{ fila.monto }}){% if not forloop.last %}, {% endif %}{% endfor %}.
+              {% else %}
+                Todas las unidades.
+              {% endif %}
               {% if not cuota.activa %}
                 <span class="etiqueta etiqueta-aviso">Desactivada</span>
               {% elif item.parcialidad %}

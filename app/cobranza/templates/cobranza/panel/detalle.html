@@ -150,7 +150,7 @@
             {% for cuota in form_validar.extraordinarias %}
               {% if cuota.modo == "recibo_separado" %}
                 <li data-recibo-separado="{{ cuota.pk }}" {% if cuota.pk not in pks_separados %}hidden{% endif %}>
-                  Recibo separado: {{ cuota.descripcion }}, ${{ cuota.monto_parcialidad|unlocalize }}
+                  Recibo separado: {{ cuota.descripcion }}, ${{ cuota.monto_unidad|unlocalize }}
                 </li>
               {% endif %}
             {% endfor %}

@@ -13,16 +13,15 @@
       <form class="tarjeta formulario" method="post" novalidate>
         {% csrf_token %}
         {{ form.non_field_errors }}
-        {% for campo in form %}
-          {% if campo.name != "unidades" %}
-            {{ campo.errors }}
-            <p>
-              {{ campo.label_tag }}
-              {{ campo }}
-              {% if campo.help_text %}<span class="helptext">{{ campo.help_text }}</span>{% endif %}
-            </p>
-          {% endif %}
+        {% for campo in form.campos_de_la_cuota %}
+          {{ campo.errors }}
+          <p>
+            {{ campo.label_tag }}
+            {{ campo }}
+            {% if campo.help_text %}<span class="helptext">{{ campo.help_text }}</span>{% endif %}
+          </p>
         {% endfor %}
+        {# Same table as a new special fee: one row per unit. #}
         <fieldset class="unidades-cuota">
           <legend>{{ form.unidades.label }}</legend>
           <p class="helptext">{{ form.unidades.help_text }}</p>
@@ -32,7 +31,28 @@
             <button class="boton-chico" type="button" data-marcar="todas">Marcar todas</button>
             <button class="boton-chico" type="button" data-marcar="ninguna">Ninguna</button>
           </div>
-          {{ form.unidades }}
+          <div class="tabla-contenedor">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cambia de cuota</th>
+                  <th>Cuota actual</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for unidad, casilla, actual in form.filas_unidades %}
+                  <tr>
+                    <td>
+                      <label for="{{ casilla.id_for_label }}">{{ casilla.tag }} {{ unidad.identificador }}</label>
+                    </td>
+                    <td>
+                      {% if actual %}${{ actual.monto }} <span class="helptext">desde el {{ actual.vigente_desde|date:"d/m/Y" }}</span>{% else %}<span class="helptext">Sin cuota</span>{% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
         </fieldset>
         <div class="acciones">
           <button class="boton-principal" type="submit">Guardar</button>

@@ -8,6 +8,7 @@ through their relations, so there is a single source of truth, and their
 
 import secrets
 
+from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import Q
@@ -290,6 +291,12 @@ class CuotaExtraordinaria(models.Model):
 
     A condominio may have several active ones at the same time (Montpellier
     has one added to the monthly fee and another one on a separate receipt).
+
+    Units and amounts (task 1B.7): without rows in CuotaExtraordinariaUnidad
+    the fee applies to every unit of the condominio with `monto_parcialidad`
+    (the "common amount"), as before that task, so the fees created earlier
+    keep working unchanged. With rows, it applies only to the units listed
+    there, each with its own amount. Use `monto_para(unidad)`.
     """
 
     class Modo(models.TextChoices):
@@ -354,3 +361,64 @@ class CuotaExtraordinaria(models.Model):
     def ha_terminado(self, fecha):
         """True once the month of `fecha` is after the last installment."""
         return fecha >= self.primer_mes and self.parcialidad(fecha) is None
+
+    def monto_para(self, unidad):
+        """The installment amount of `unidad`, or None if the fee skips it.
+
+        Reads `montos_por_unidad.all()`, so a `prefetch_related` of it
+        avoids one query per fee.
+        """
+        filas = list(self.montos_por_unidad.all())
+        if not filas:
+            return self.monto_parcialidad
+        for fila in filas:
+            if fila.unidad_id == unidad.pk:
+                return fila.monto
+        return None
+
+
+class CuotaExtraordinariaUnidad(models.Model):
+    """One unit a special fee applies to, with its own amount (task 1B.7).
+
+    For example, a unit that owes money pays a different amount. The unit
+    must belong to the condominio of the fee: the creation form only offers
+    those, and `clean()` checks it for /admin/.
+    """
+
+    cuota = models.ForeignKey(
+        CuotaExtraordinaria, on_delete=models.CASCADE, related_name="montos_por_unidad"
+    )
+    unidad = models.ForeignKey(
+        Unidad, on_delete=models.PROTECT, related_name="montos_extraordinarios"
+    )
+    monto = models.DecimalField(
+        max_digits=10, decimal_places=2, help_text="Monto de cada parcialidad."
+    )
+
+    class Meta:
+        ordering = ("cuota", "unidad__identificador")
+        verbose_name = "unidad de cuota extraordinaria"
+        verbose_name_plural = "unidades de cuota extraordinaria"
+        constraints = (
+            models.UniqueConstraint(
+                fields=["cuota", "unidad"],
+                name="cuota_extraordinaria_una_vez_por_unidad",
+            ),
+            models.CheckConstraint(
+                condition=Q(monto__gt=0),
+                name="cuota_extraordinaria_unidad_monto_positivo",
+            ),
+        )
+
+    def __str__(self):
+        return f"{self.cuota.descripcion} – {self.unidad.identificador}: ${self.monto}"
+
+    def clean(self):
+        if (
+            self.cuota_id
+            and self.unidad_id
+            and self.unidad.condominio_id != self.cuota.condominio_id
+        ):
+            raise ValidationError(
+                {"unidad": "La unidad no es del condominio de la cuota."}
+            )
