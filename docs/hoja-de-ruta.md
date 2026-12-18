@@ -83,7 +83,7 @@ Revisión del autor del 16 de diciembre de 2026. Una tarea por conversación, ca
 
 - [x] 1B.10 Una administradora por dominio. Las páginas públicas muestran solo el logo de la administradora, centrado en la barra superior, sin el texto "Comprobantes de pago" (sin logo, la barra queda vacía). La administradora se deduce del dominio de la dirección (campo nuevo `dominio` en Administradora); si hay una sola administradora, se usa esa aunque no tenga dominio. La página general (entrada B) lista solo los condominios de esa administradora. Cambia la entrada B del cahier: actualizarlo.
   Criterio: con dos administradoras de prueba en dominios distintos, cada dominio muestra su logo y solo sus condominios; un enlace directo de una unidad sigue funcionando y muestra el logo de su administradora.
-- [ ] 1B.11 Historial de pagos en la ficha de la unidad: los meses pagados (de los recibos emitidos), cada uno con su recibo (folio, fecha, monto) y un enlace para abrir el PDF; también los comprobantes pendientes o rechazados de la unidad. Pedido del autor el 18 de diciembre de 2026.
+- [x] 1B.11 Historial de pagos en la ficha de la unidad: los meses pagados (de los recibos emitidos), cada uno con su recibo (folio, fecha, monto) y un enlace para abrir el PDF; también los comprobantes pendientes o rechazados de la unidad. Pedido del autor el 18 de diciembre de 2026.
   Criterio: en la ficha de una unidad se ve qué meses están pagados y con qué recibo, y se abre cada recibo en un clic; una unidad sin recibos lo dice; solo se ven unidades de la propia administradora.
 
 ## Fase 2 — v2 (se detallará al terminar el MVP)
