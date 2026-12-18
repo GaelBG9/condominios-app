@@ -327,3 +327,15 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 **Por qué**: cada corrección quita un caso en que el sistema proponía o hacía algo equivocado sin avisar (montos, cuotas, nombres) o guardaba datos de personas donde no debía (cachés), con el cambio más pequeño posible.
 
+
+## 2026-12-18 — Velocidad del panel, total en letra al escribir y animaciones (revisión de la fase 1B)
+
+**Decisión**: tras la prueba de la fase 1B, el autor notó que cada cambio de página tardaba y que el total en letra pedía pulsar Enter.
+- **Base de datos**: cada página tardaba unos 2 segundos de más. En Windows, `localhost` prueba primero IPv6 (`::1`), donde el PostgreSQL de Docker no escucha (`docker-compose.yml` lo publica solo en `127.0.0.1`): cada conexión esperaba 2 s antes de intentar IPv4. `.env.example` usa ahora `127.0.0.1` (0,01 s por conexión) y `CONN_MAX_AGE = 60` (con `CONN_HEALTH_CHECKS`) reutiliza la conexión entre páginas. El inicio del panel pasó de unos 2 s a unos 0,1 s. En producción la base está en el mismo servidor o en una red privada; `CONN_MAX_AGE` sirve igual.
+- **Total en letra**: la vista previa (`montos.js`) pide el texto a `validacion:total_en_letra` (GET, sesión obligatoria, no lee ni guarda nada) cuando el total cambia y se deja de escribir 0,3 s. Así el texto del recibo (R7) solo se escribe en `app/cobranza/letra.py`. Con JavaScript el botón "Calcular" se oculta; sin JavaScript, o si la petición falla, vuelve a aparecer con el aviso de siempre.
+- **Inicio del panel**: se quita el botón "Nuevo condominio" (crear un condominio es raro); sigue en la página Condominios y en el inicio vacío.
+- **Animaciones**: discretas y solo en CSS (sección 10 de `sitio.css`): fundido de 150 ms entre páginas (`@view-transition`, Chrome, Edge y Safari; los demás cambian de página como antes) con la cabecera quieta, colores que cambian suavemente al pasar el ratón, y el menú de usuario y los mensajes que aparecen con un pequeño deslizamiento. Nada para quien pide menos movimiento en su sistema (`prefers-reduced-motion`).
+
+**Alternativas**: copiar `letra.py` en JavaScript (dos copias del texto legal del recibo); una biblioteca de animaciones o de navegación sin recarga (dependencia nueva para un efecto pequeño).
+
+**Por qué**: la lentitud venía de la configuración local, no del código; corregirla en el ejemplo evita que la sufra cualquiera que instale el proyecto. El fundido entre páginas no necesita JavaScript ni dependencias y se apaga solo donde no se admite.
