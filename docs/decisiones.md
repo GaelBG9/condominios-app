@@ -299,3 +299,15 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 **Alternativas**: filtrar por mes pagado (como la cola); ignorar en silencio un condominio ajeno, como los filtros de la cola, o dar 404; exportar a CSV sin librería; una columna CONDOMINIO aparte; el botón en la cola de comprobantes.
 
 **Por qué**: la fecha de emisión es la de la columna FECHA y la que usa la contabilidad del mes; un recibo de varios meses aparecería en varios archivos si se filtrara por mes pagado. En la cola, ignorar un filtro erróneo solo muestra más filas en pantalla; en una exportación entregaría un archivo con datos que no se pidieron, así que es mejor decirlo. Un CSV pierde los formatos y Excel lo abre con los acentos y los montos mal según la configuración regional. Mantener exactamente las columnas del cliente le deja pegar las filas en su Excel o en sus tablas dinámicas sin cambiar nada. La cola es de comprobantes; la exportación es de recibos y de toda la administradora, así que su lugar es el inicio del panel, junto a los indicadores del mes.
+
+## 2026-12-18 — Mantenimiento de varios meses: cuota × meses (revisión de la fase 1B, parte de la tarea 2.11)
+
+**Decisión** (del autor): al prellenar "varios meses" o "anual" con la forma de pago del último recibo (1B.8), el mantenimiento propuesto es la cuota vigente × el número de meses (12 en anual), y sigue siendo editable (R24 del cahier). Antes se proponía el monto de un mes: si nadie lo corregía, salía un recibo de 3 meses por el precio de uno.
+- **Al cambiar los meses**: la vista previa (`app/cobranza/static/cobranza/montos.js`) propone cuota × meses en cuanto cambia "Número de meses" o "Pago anual", pero solo si el campo todavía tiene la propuesta anterior (o está vacío): un monto escrito a mano no se toca. Es el mismo patrón que el monto común de 1B.7 en `panel.js`.
+- **Sin JavaScript** (botón "Calcular" y "Validar"): el formulario lleva la propuesta en un campo oculto, `mantenimiento_propuesto`. Si el mantenimiento enviado es igual a esa propuesta y los meses ya no corresponden, el formulario vuelve (400) con el monto nuevo y el aviso "Cambiaste el número de meses: …". Nunca se emite en silencio el monto de un mes para varios meses; un monto distinto de la propuesta (escrito a mano) se respeta.
+- **Moratorio**: no cambia: se calcula sobre el mantenimiento escrito (R13), o sea sobre el total de los meses. Si eso es lo correcto queda abierto en la tarea 2.11, con el texto del periodo.
+
+**Alternativas**: proponer siempre un mes y dejar que el personal multiplique (el error de la revisión); calcular el mantenimiento en el servidor sin dejarlo editar (quita los descuentos y los casos raros); recalcular siempre al cambiar los meses (pisaría un monto escrito a mano).
+
+**Por qué**: el caso normal (pagar N cuotas completas) sale bien sin escribir nada, y el personal conserva el control del monto. El campo oculto es la forma más sencilla de saber, sin JavaScript, si el monto enviado es la propuesta o algo escrito a mano.
+

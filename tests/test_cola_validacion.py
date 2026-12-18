@@ -412,8 +412,15 @@ def test_monthly_only_condominio_hides_every_other_option(client, ana, unidad):
     response = detalle(client, comprobante)
 
     campos = set(response.context["form_validar"].fields)
-    # "nota" is free text for the receipt (1.11), not a payment option.
-    assert campos == {"condomino", "mantenimiento", "mes", "nota"}
+    # "nota" is free text for the receipt (1.11), not a payment option, and
+    # "mantenimiento_propuesto" is the hidden proposal of R24.
+    assert campos == {
+        "condomino",
+        "mantenimiento",
+        "mantenimiento_propuesto",
+        "mes",
+        "nota",
+    }
     html = contenido(response)
     for texto in ("varios meses", "Pago anual", "Pago parcial", "parcialidad"):
         assert texto not in html

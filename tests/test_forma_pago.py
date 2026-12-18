@@ -192,6 +192,95 @@ def test_the_declared_month_is_still_the_month_proposed(client, ana, alfa):
     assert form["anual"].value() is True
 
 
+# Review of phase 1B (decision of the author, part of task 2.11): N months
+# pre-filled propose the fee in force x N, still editable.
+
+
+def calcular(client, comprobante, datos):
+    return client.post(reverse("validacion:calcular", args=[comprobante.pk]), datos)
+
+
+def test_several_months_propose_the_fee_times_the_months(client, ana, alfa):
+    unidad = crear_unidad(alfa, **TODAS)
+    validar(client, subir(unidad), num_meses="3", mantenimiento="3000")
+
+    form = formulario(client, subir(unidad))
+    assert form["num_meses"].value() == 3
+    assert form["mantenimiento"].value() == Decimal(3000)
+    assert form.montos().mantenimiento == Decimal(3000)
+
+
+def test_annual_proposes_twelve_times_the_fee(client, ana, alfa):
+    unidad = crear_unidad(alfa, **TODAS)
+    validar(client, subir(unidad), anual="on", mantenimiento="12000")
+
+    nuevo = subir(unidad)
+    assert formulario(client, nuevo)["mantenimiento"].value() == Decimal(12000)
+    # Issued as proposed: 12 months for 12 fees, never 12 months for one.
+    validar(client, nuevo)
+    recibo = Recibo.objects.order_by("-folio").first()
+    assert len(recibo.meses) == 12
+    assert recibo.mantenimiento == Decimal(12000)
+
+
+def test_twelve_months_without_annual_propose_twelve_fees(client, ana, alfa):
+    unidad = crear_unidad(alfa, permite_varios_meses=True, permite_anual=True)
+    validar(client, subir(unidad), anual="on", mantenimiento="12000")
+    unidad.condominio.permite_anual = False
+    unidad.condominio.save()
+
+    assert formulario(client, subir(unidad))["mantenimiento"].value() == Decimal(12000)
+
+
+def test_months_no_longer_allowed_propose_one_fee(client, ana, alfa):
+    unidad = crear_unidad(alfa, **TODAS)
+    validar(client, subir(unidad), num_meses="3", mantenimiento="3000")
+    unidad.condominio.permite_varios_meses = False
+    unidad.condominio.permite_anual = False
+    unidad.condominio.save()
+
+    assert formulario(client, subir(unidad))["mantenimiento"].value() == Decimal(1000)
+
+
+def test_changing_the_months_updates_the_proposed_amount_with_a_notice(
+    client, ana, alfa
+):
+    unidad = crear_unidad(alfa, **TODAS)
+    validar(client, subir(unidad), num_meses="3", mantenimiento="3000")
+    nuevo = subir(unidad)
+    datos = valores(formulario(client, nuevo))
+    datos["num_meses"] = "1"  # the amount is still the proposed 3,000
+
+    respuesta = calcular(client, nuevo, datos)
+    assert respuesta.status_code == 400
+    form = respuesta.context["form_validar"]
+    assert form["mantenimiento"].value() == "1000.00"
+    assert "Cambiaste el número de meses" in respuesta.content.decode()
+    # Sent again as shown, it is accepted.
+    respuesta = calcular(client, nuevo, valores(form))
+    assert respuesta.status_code == 200
+
+
+def test_validating_with_changed_months_never_issues_the_old_amount(client, ana, alfa):
+    unidad = crear_unidad(alfa, **TODAS)
+    nuevo = subir(unidad)
+    datos = valores(formulario(client, nuevo))
+    datos["num_meses"] = "3"  # without JavaScript, the amount stays at 1,000
+
+    respuesta = client.post(reverse("validacion:validar", args=[nuevo.pk]), datos)
+    assert respuesta.status_code == 400
+    assert not Recibo.objects.exists()
+    assert respuesta.context["form_validar"]["mantenimiento"].value() == "3000.00"
+
+
+def test_an_amount_typed_by_hand_is_kept_when_the_months_change(client, ana, alfa):
+    unidad = crear_unidad(alfa, **TODAS)
+    nuevo = subir(unidad)
+    validar(client, nuevo, num_meses="3", mantenimiento="2500")
+
+    assert Recibo.objects.get().mantenimiento == Decimal(2500)
+
+
 # --- Partial and complemento ------------------------------------------------
 
 
@@ -321,9 +410,7 @@ def test_a_special_fee_created_after_the_last_receipt_is_proposed_checked(
     assert form[campo_extra(sumada)].value() is True
 
 
-def test_a_fee_left_out_stays_unchecked_even_if_created_just_before(
-    client, ana, alfa
-):
+def test_a_fee_left_out_stays_unchecked_even_if_created_just_before(client, ana, alfa):
     unidad = crear_unidad(alfa)
     separada = extraordinaria(
         unidad, CuotaExtraordinaria.Modo.RECIBO_SEPARADO, "Separada inv."

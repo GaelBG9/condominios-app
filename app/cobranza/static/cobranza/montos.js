@@ -5,6 +5,12 @@
 // "Calcular" button (and, from task 1.11, when validating): those are the
 // amounts that count. Without JavaScript the page still works.
 //
+// It also keeps the proposed maintenance in step with the months (R24):
+// changing "número de meses" or "anual" proposes the fee times the months,
+// but only while the field still holds the previous proposal (the same
+// rule as the common amount of task 1B.7 in panel.js). An amount typed by
+// hand is never changed.
+//
 // Amounts are handled in centavos (whole numbers) to avoid the rounding
 // errors of decimal numbers in JavaScript (0.1 + 0.2 = 0.30000000000000004).
 (function () {
@@ -54,6 +60,41 @@
       return valor;
     }
     return 0;
+  }
+
+  // Months of the form: "anual" is twelve; an invalid number is null.
+  function mesesElegidos() {
+    var anual = form.querySelector('[name="anual"]');
+    if (anual && anual.checked) {
+      return 12;
+    }
+    var numero = form.querySelector('[name="num_meses"]');
+    if (!numero) {
+      return 1;
+    }
+    var meses = Number(numero.value);
+    return Number.isInteger(meses) && meses >= 1 && meses <= 12 ? meses : null;
+  }
+
+  function seguirMeses(evento) {
+    var nombre = evento.target.name;
+    if (nombre !== "num_meses" && nombre !== "anual") {
+      return;
+    }
+    var mantenimiento = campo("mantenimiento");
+    var propuesto = campo("mantenimiento_propuesto");
+    var cuota = aCentavos(mantenimiento.dataset.cuota || "");
+    var meses = mesesElegidos();
+    if (!propuesto || cuota === null || meses === null) {
+      return;
+    }
+    var escrito = mantenimiento.value;
+    if (escrito !== "" && aCentavos(escrito) !== aCentavos(propuesto.value)) {
+      return; // typed by hand: kept as it is
+    }
+    var nuevo = aTexto(cuota * meses);
+    mantenimiento.value = nuevo;
+    propuesto.value = nuevo;
   }
 
   function recalcular() {
@@ -106,6 +147,9 @@
     form.querySelector('[data-desglose="total_letra_pendiente"]').hidden = vigente;
   }
 
+  // Before recalcular, so the preview already uses the new amount.
+  form.addEventListener("input", seguirMeses);
+  form.addEventListener("change", seguirMeses);
   form.addEventListener("input", recalcular);
   form.addEventListener("change", recalcular);
   recalcular();

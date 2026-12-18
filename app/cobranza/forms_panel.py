@@ -19,6 +19,11 @@ from app.condominios.models import Condominio, CuotaExtraordinaria
 PREFIJO_EXTRAORDINARIA = "extraordinaria_"
 
 
+def num_meses_de(datos):
+    """The months a validation covers: "anual" is twelve (task 1.11)."""
+    return 12 if datos.get("anual") else datos.get("num_meses") or 1
+
+
 class ValidarComprobanteForm(SinDosPuntos, forms.Form):
     """Pre-filled validation form of one proof.
 
@@ -32,6 +37,14 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
     1B.8, `app.cobranza.forma_pago`): the payment options start as they
     were then, but only those the condominio still allows (R10). Without
     it, the form starts as a plain monthly payment.
+
+    The maintenance proposed is the fee in force times the number of
+    months (R24): 3 months of a $1,000 fee propose $3,000. The staff can
+    change it. The proposal also travels in the hidden field
+    `mantenimiento_propuesto`: if the months change and the amount is
+    still the old proposal, `clean()` updates it and says so, so an
+    amount for one month is never issued for several by mistake. An
+    amount typed by hand is never changed.
     """
 
     condomino = forms.CharField(label="Condómino", max_length=200)
@@ -41,6 +54,12 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
         decimal_places=2,
         min_value=0,
         widget=forms.NumberInput(attrs={"step": "0.01", "data-monto": "mantenimiento"}),
+    )
+    mantenimiento_propuesto = forms.DecimalField(
+        required=False,
+        max_digits=12,
+        decimal_places=2,
+        widget=forms.HiddenInput(attrs={"data-monto": "mantenimiento_propuesto"}),
     )
     mes = forms.CharField(
         label="Mes que paga", widget=forms.TextInput(attrs={"type": "month"})
@@ -61,7 +80,7 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
         condomino = unidad.condomino_vigente(fecha)
         cuota = unidad.cuota_vigente(fecha)
         self.fields["condomino"].initial = condomino.nombre if condomino else ""
-        self.fields["mantenimiento"].initial = cuota.monto if cuota else None
+        self.cuota = cuota
         mes = mes or fecha.replace(day=1)
         self.fields["mes"].initial = f"{mes:%Y-%m}"
         self.sin_condomino = condomino is None
@@ -90,6 +109,7 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
         self.anterior = anterior
         if anterior:
             self.prellenar_opciones(anterior)
+        self.proponer_mantenimiento()
 
         # Special fees: active ones with an installment in the month paid
         # (R11), the one the field starts at. One that has not started or
@@ -170,6 +190,53 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
         if "complemento_atrasados" in self.fields:
             self.fields["complemento_atrasados"].initial = anterior.complemento
 
+    def proponer_mantenimiento(self):
+        """The fee in force times the months the form starts with (R24)."""
+        if self.cuota is None:
+            return
+        iniciales = {nombre: campo.initial for nombre, campo in self.fields.items()}
+        propuesto = self.cuota.monto * num_meses_de(iniciales)
+        self.fields["mantenimiento"].initial = propuesto
+        self.fields["mantenimiento_propuesto"].initial = propuesto
+        # Read by the preview script, which keeps the proposal in step with
+        # the months while the staff types.
+        self.fields["mantenimiento"].widget.attrs["data-cuota"] = self.cuota.monto
+        if "num_meses" in self.fields or "anual" in self.fields:
+            self.fields["mantenimiento"].help_text = (
+                f"Propuesto: cuota de ${self.cuota.monto} × número de meses. "
+                "Puedes cambiarlo."
+            )
+
+    def revisar_mantenimiento_propuesto(self, datos):
+        """Update a stale proposal after the months changed (R24).
+
+        Without JavaScript nothing follows the months while typing. If the
+        amount sent is still the proposal shown and the months changed, the
+        form comes back with the new proposal and a notice, instead of
+        issuing one month's amount for several months.
+        """
+        enviado = datos.get("mantenimiento_propuesto")
+        if (
+            self.cuota is None
+            or enviado is None
+            or datos.get("mantenimiento") != enviado
+            or "num_meses" in self.errors
+        ):
+            return
+        meses = num_meses_de(datos)
+        nuevo = self.cuota.monto * meses
+        if nuevo == enviado:
+            return
+        self.data = self.data.copy()
+        self.data[self.add_prefix("mantenimiento")] = str(nuevo)
+        self.data[self.add_prefix("mantenimiento_propuesto")] = str(nuevo)
+        self.add_error(
+            "mantenimiento",
+            f"Cambiaste el número de meses: el mantenimiento propuesto pasó de "
+            f"${enviado} a ${nuevo} (cuota de ${self.cuota.monto} × {meses}). "
+            "Revísalo y vuelve a pulsar el botón.",
+        )
+
     @property
     def aviso_prellenado(self):
         """The hint shown above the form, or "" when nothing was pre-filled."""
@@ -201,6 +268,7 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
 
     def clean(self):
         datos = super().clean()
+        self.revisar_mantenimiento_propuesto(datos)
         if datos.get("moratorio") is not None and not datos.get("pago_tardio"):
             self.add_error(
                 "moratorio",
@@ -254,15 +322,11 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
         """What the receipts are issued from; only for a valid form."""
         datos = self.cleaned_data
         mes = datos["mes"]
-        # "Anual" covers twelve months from the month paid. How the fee is
-        # multiplied for several months is still open (task 2.11): the staff
-        # types the total maintenance by hand.
-        num_meses = 12 if datos.get("anual") else datos.get("num_meses") or 1
         return DatosValidacion(
             condomino=datos["condomino"].strip(),
             mes=mes,
             montos=self.montos(),
-            num_meses=num_meses,
+            num_meses=num_meses_de(datos),
             nota=datos.get("nota", "").strip(),
             parcialidades={
                 cuota.pk: cuota.parcialidad_texto(mes)
