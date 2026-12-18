@@ -6,8 +6,6 @@ here works from a queryset already limited to the user's Administradora
 (`comprobantes_del_usuario`): the filters only narrow it down.
 """
 
-import datetime
-
 from django import forms
 from django.db.models import Exists, OuterRef, Prefetch, Q, Subquery
 from django.db.models.functions import TruncDate
@@ -15,7 +13,7 @@ from django.utils import timezone
 
 from app.administradoras.formularios import SinDosPuntos
 from app.cobranza.models import Comprobante, Recibo
-from app.cobranza.periodo import mes_texto, meses_alrededor
+from app.cobranza.periodo import opciones_de_meses, texto_a_mes
 from app.condominios.models import Condominio, Condomino
 
 POR_PAGINA = 50
@@ -57,12 +55,6 @@ def colores_de_condominios(usuario):
     return {pk: color_de(i) for i, pk in enumerate(pks.values_list("pk", flat=True))}
 
 
-def texto_a_mes(valor):
-    """ "2026-12" -> date(2026, 12, 1)."""
-    anio, mes = valor.split("-")
-    return datetime.date(int(anio), int(mes), 1)
-
-
 class FiltrosCola(SinDosPuntos, forms.Form):
     """The GET filters of the queue. Every field is optional.
 
@@ -85,9 +77,14 @@ class FiltrosCola(SinDosPuntos, forms.Form):
         self.fields["condominio"].queryset = (
             Condominio.objects.para_usuario(usuario).activos().order_by("nombre")
         )
-        meses = meses_alrededor(timezone.localdate(), MESES_ATRAS, MESES_ADELANTE)
-        self.fields["mes"].choices = [("", "Todos")] + [
-            (f"{mes:%Y-%m}", mes_texto(mes)) for mes in reversed(meses)
+        self.fields["mes"].choices = [
+            ("", "Todos"),
+            *opciones_de_meses(
+                timezone.localdate(),
+                MESES_ATRAS,
+                MESES_ADELANTE,
+                recientes_primero=True,
+            ),
         ]
 
     def valor(self, campo):
@@ -189,15 +186,35 @@ def con_datos_de_fila(comprobantes):
     )
 
 
-def preparar_fila(comprobante, colores):
-    """Set the texts of one row: owner, month paid and condominio color."""
-    recibo = comprobante.recibos_cola[0] if comprobante.recibos_cola else None
-    if comprobante.estado == Comprobante.Estado.VALIDADO and recibo:
-        # The name printed on the receipt (the staff may have corrected it).
-        comprobante.nombre_condomino = recibo.nombre_condomino
-        comprobante.mes_pagado = recibo.mes_texto
+def nombre_condomino_de(comprobante, recibos):
+    """The owner name shown for a proof, everywhere in the panel.
+
+    Once validated, the name printed on its receipts (`recibos`: the staff
+    may have corrected it). Before, the owner of the unit on the upload
+    date, the same one that pre-fills the validation form (decision of
+    1.7). Empty if the unit had none. A proof read through
+    `con_datos_de_fila` already carries that owner, so no query is made.
+    """
+    if recibos:
+        return recibos[0].nombre_condomino
+    if hasattr(comprobante, "nombre_condomino_subida"):
+        return comprobante.nombre_condomino_subida or ""
+    fecha = timezone.localdate(comprobante.fecha_subida)
+    condomino = comprobante.unidad.condomino_vigente(fecha)
+    return condomino.nombre if condomino else ""
+
+
+def preparar_fila(comprobante, colores=None):
+    """Set the texts of one row: owner, month paid and condominio color.
+
+    `comprobante` comes from `con_datos_de_fila`.
+    """
+    recibos = comprobante.recibos_cola
+    comprobante.nombre_condomino = nombre_condomino_de(comprobante, recibos)
+    if recibos:
+        comprobante.mes_pagado = recibos[0].mes_texto
     else:
-        comprobante.nombre_condomino = comprobante.nombre_condomino_subida or ""
         comprobante.mes_pagado = comprobante.mes_declarado_texto
+    colores = colores or {}
     comprobante.color_condominio = colores.get(comprobante.unidad.condominio_id, 0)
     return comprobante

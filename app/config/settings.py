@@ -55,6 +55,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # "Cache-Control: private, no-store" on every /panel/ page.
+    "app.config.middleware.panel_sin_cache",
 ]
 
 ROOT_URLCONF = "app.config.urls"
@@ -80,9 +82,15 @@ WSGI_APPLICATION = "app.config.wsgi.application"
 
 
 # Database: PostgreSQL, described by a single URL such as
-# postgres://user:password@localhost:5432/condominios
+# postgres://user:password@127.0.0.1:5432/condominios
+#
+# CONN_MAX_AGE keeps the connection open between requests for a minute
+# instead of opening a new one for every page; CONN_HEALTH_CHECKS replaces
+# it if the database restarted meanwhile.
 
-DATABASES = {"default": env.db("DATABASE_URL")}
+DATABASES = {
+    "default": env.db("DATABASE_URL") | {"CONN_MAX_AGE": 60, "CONN_HEALTH_CHECKS": True}
+}
 
 
 # Users: our own model, with Administradora and role (task 0.3).

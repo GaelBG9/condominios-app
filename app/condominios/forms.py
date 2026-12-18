@@ -12,6 +12,7 @@ unit...) is never taken from the submitted data: the view sets it on
 """
 
 import re
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import ClassVar
 
@@ -26,6 +27,7 @@ from app.condominios.models import (
     CuotaExtraordinariaUnidad,
     CuotaUnidad,
     Unidad,
+    cuotas_vigentes,
     validar_telefono_whatsapp,
 )
 
@@ -234,6 +236,22 @@ class CuotaUnidadForm(SinDosPuntos, forms.ModelForm):
         return fecha
 
 
+@dataclass(frozen=True)
+class FilaUnidad:
+    """One row of the units table of a new fee (template cuota_unidades_form).
+
+    `casilla` is the rendered checkbox and `id_casilla` its id, for the
+    label. The second cell shows `monto` (the unit's own amount field of a
+    special fee) or else `actual` (its fee in force, "Sin cuota" if None).
+    """
+
+    unidad: Unidad
+    casilla: str
+    id_casilla: str
+    monto: forms.BoundField | None = None
+    actual: CuotaUnidad | None = None
+
+
 class UnidadesCheckbox(forms.ModelMultipleChoiceField):
     def label_from_instance(self, obj):
         return obj.identificador
@@ -247,6 +265,11 @@ class CuotaVariasUnidadesForm(SinDosPuntos, forms.Form):
     all checked at first; a unit of another condominio sent by hand is not a
     valid choice and is refused.
     """
+
+    # What the shared template shows around the units table.
+    encabezados_unidades = ("Cambia de cuota", "Cuota actual")
+    requiere_unidades = True  # without units there is nothing to save
+    sin_unidades = "Este condominio no tiene unidades activas."
 
     monto = _campo_monto_cuota()
     vigente_desde = forms.DateField(label="Vigente desde", widget=_campo_fecha())
@@ -263,7 +286,7 @@ class CuotaVariasUnidadesForm(SinDosPuntos, forms.Form):
 
     def __init__(self, *args, condominio, **kwargs):
         super().__init__(*args, **kwargs)
-        activas = condominio.unidades.filter(activa=True).order_by("identificador")
+        activas = condominio.unidades.activas()
         self.fields["unidades"].queryset = activas
         if not self.is_bound:
             self.initial.setdefault("unidades", list(activas))
@@ -272,24 +295,34 @@ class CuotaVariasUnidadesForm(SinDosPuntos, forms.Form):
         """The fields above the units, in order, for the template."""
         return [self["monto"], self["vigente_desde"]]
 
-    def filas_unidades(self):
-        """(unit, its checkbox, its fee in force today) per active unit.
+    @property
+    def ayuda_unidades(self):
+        return self.fields["unidades"].help_text
 
-        Laid out as the table of a new special fee: one row per unit. The
-        fees in force are read in one query, not one per unit.
+    @property
+    def errores_unidades(self):
+        return self["unidades"].errors
+
+    def filas_unidades(self):
+        """One FilaUnidad per active unit: checkbox and fee in force today.
+
+        The fees in force are read in one query, not one per unit.
         """
-        hoy = timezone.localdate()
         casillas = {str(c.data["value"]): c for c in self["unidades"]}
         unidades = list(self.fields["unidades"].queryset)
-        actuales = {}
-        for cuota in CuotaUnidad.objects.filter(
-            unidad__in=unidades, vigente_desde__lte=hoy
-        ).order_by("vigente_desde"):
-            actuales[cuota.unidad_id] = cuota  # the latest one stays
-        return [
-            (unidad, casillas[str(unidad.pk)], actuales.get(unidad.pk))
-            for unidad in unidades
-        ]
+        actuales = cuotas_vigentes(unidades, timezone.localdate())
+        filas = []
+        for unidad in unidades:
+            casilla = casillas[str(unidad.pk)]
+            filas.append(
+                FilaUnidad(
+                    unidad=unidad,
+                    casilla=casilla.tag(),
+                    id_casilla=casilla.id_for_label,
+                    actual=actuales.get(unidad.pk),
+                )
+            )
+        return filas
 
     def clean(self):
         datos = super().clean()
@@ -329,6 +362,19 @@ class CuotaExtraordinariaForm(SinDosPuntos, forms.ModelForm):
     before 1B.7. Otherwise one CuotaExtraordinariaUnidad per checked unit.
     """
 
+    # What the shared template shows around the units table.
+    encabezados_unidades = ("Se aplica a", "Monto de cada parcialidad")
+    ayuda_unidades = (
+        "Desmarca las unidades que no pagan esta cuota. "
+        "Un monto vacío es el monto común."
+    )
+    errores_unidades = ""  # a missing unit is a form error, shown above
+    requiere_unidades = False  # without units it applies to all (R11)
+    sin_unidades = (
+        "Este condominio no tiene unidades activas: la cuota se aplicará a "
+        "todas las unidades con el monto común."
+    )
+
     monto_parcialidad = forms.DecimalField(
         label="Monto común de cada parcialidad",
         max_digits=10,
@@ -366,11 +412,7 @@ class CuotaExtraordinariaForm(SinDosPuntos, forms.ModelForm):
         super().__init__(*args, **kwargs)
         # Only units of the fee's condominio: a unit of another one sent by
         # hand has no field here, so it is ignored.
-        self.unidades = list(
-            self.instance.condominio.unidades.filter(activa=True).order_by(
-                "identificador"
-            )
-        )
+        self.unidades = list(self.instance.condominio.unidades.activas())
         for unidad in self.unidades:
             self.fields[f"aplica_{unidad.pk}"] = forms.BooleanField(
                 label=unidad.identificador, required=False, initial=True
@@ -397,11 +439,19 @@ class CuotaExtraordinariaForm(SinDosPuntos, forms.ModelForm):
         return [self[nombre] for nombre in self._meta.fields]
 
     def filas_unidades(self):
-        """(unit, "Se aplica" field, amount field) per active unit."""
-        return [
-            (unidad, self[f"aplica_{unidad.pk}"], self[f"monto_{unidad.pk}"])
-            for unidad in self.unidades
-        ]
+        """One FilaUnidad per active unit: "Se aplica" and its own amount."""
+        filas = []
+        for unidad in self.unidades:
+            aplica = self[f"aplica_{unidad.pk}"]
+            filas.append(
+                FilaUnidad(
+                    unidad=unidad,
+                    casilla=aplica.as_widget(),
+                    id_casilla=aplica.id_for_label,
+                    monto=self[f"monto_{unidad.pk}"],
+                )
+            )
+        return filas
 
     def clean(self):
         datos = super().clean()

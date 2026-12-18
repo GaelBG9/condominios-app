@@ -445,6 +445,46 @@ def test_rango_ignora_el_mes(ana_conectada, rosedal):
     assert folios_de(respuesta) == [1]
 
 
+def test_un_texto_que_parece_formula_se_guarda_como_texto(ana_conectada, rosedal):
+    # Revisión de la fase 1B: un nombre escrito como fórmula no se ejecuta
+    # al abrir el archivo en Excel (inyección de fórmulas).
+    crear_recibo(
+        rosedal,
+        1,
+        datetime.date(2026, 12, 5),
+        nombre_condomino="=1+1",
+        domicilio="@SUMA(A1)",
+        nota="-2+3",
+    )
+    hoja = hoja_de(pedir_mes(ana_conectada, "2026-12"))
+    nombre = hoja.cell(row=2, column=3)
+    assert nombre.value == "=1+1"
+    assert nombre.data_type == "s"
+    assert hoja.cell(row=2, column=5).value == "@SUMA(A1)"
+    assert hoja.cell(row=2, column=5).data_type == "s"
+    mes = hoja.cell(row=2, column=10)
+    assert mes.data_type == "s"
+    # Los montos siguen siendo números.
+    assert hoja.cell(row=2, column=9).data_type == "n"
+
+
+@pytest.mark.parametrize(
+    ("desde", "hasta", "valido"),
+    [
+        ("2026-01-01", "2027-01-01", True),  # 366 días contando los dos extremos
+        ("2026-01-01", "2027-01-02", False),
+        ("2024-01-01", "2026-12-31", False),
+    ],
+)
+def test_el_rango_no_pasa_de_366_dias(ana_conectada, rosedal, desde, hasta, valido):
+    respuesta = pedir_rango(ana_conectada, desde, hasta)
+    if valido:
+        assert respuesta.status_code == 200
+    else:
+        assert respuesta.status_code == 400
+        assert "366 días" in respuesta.content.decode()
+
+
 # --- Page and access ----------------------------------------------------------------
 
 

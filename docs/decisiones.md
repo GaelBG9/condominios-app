@@ -299,3 +299,43 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 **Alternativas**: filtrar por mes pagado (como la cola); ignorar en silencio un condominio ajeno, como los filtros de la cola, o dar 404; exportar a CSV sin librería; una columna CONDOMINIO aparte; el botón en la cola de comprobantes.
 
 **Por qué**: la fecha de emisión es la de la columna FECHA y la que usa la contabilidad del mes; un recibo de varios meses aparecería en varios archivos si se filtrara por mes pagado. En la cola, ignorar un filtro erróneo solo muestra más filas en pantalla; en una exportación entregaría un archivo con datos que no se pidieron, así que es mejor decirlo. Un CSV pierde los formatos y Excel lo abre con los acentos y los montos mal según la configuración regional. Mantener exactamente las columnas del cliente le deja pegar las filas en su Excel o en sus tablas dinámicas sin cambiar nada. La cola es de comprobantes; la exportación es de recibos y de toda la administradora, así que su lugar es el inicio del panel, junto a los indicadores del mes.
+
+## 2026-12-18 — Mantenimiento de varios meses: cuota × meses (revisión de la fase 1B, parte de la tarea 2.11)
+
+**Decisión** (del autor): al prellenar "varios meses" o "anual" con la forma de pago del último recibo (1B.8), el mantenimiento propuesto es la cuota vigente × el número de meses (12 en anual), y sigue siendo editable (R24 del cahier). Antes se proponía el monto de un mes: si nadie lo corregía, salía un recibo de 3 meses por el precio de uno.
+- **Al cambiar los meses**: la vista previa (`app/cobranza/static/cobranza/montos.js`) propone cuota × meses en cuanto cambia "Número de meses" o "Pago anual", pero solo si el campo todavía tiene la propuesta anterior (o está vacío): un monto escrito a mano no se toca. Es el mismo patrón que el monto común de 1B.7 en `panel.js`.
+- **Sin JavaScript** (botón "Calcular" y "Validar"): el formulario lleva la propuesta en un campo oculto, `mantenimiento_propuesto`. Si el mantenimiento enviado es igual a esa propuesta y los meses ya no corresponden, el formulario vuelve (400) con el monto nuevo y el aviso "Cambiaste el número de meses: …". Nunca se emite en silencio el monto de un mes para varios meses; un monto distinto de la propuesta (escrito a mano) se respeta.
+- **Moratorio**: no cambia: se calcula sobre el mantenimiento escrito (R13), o sea sobre el total de los meses. Si eso es lo correcto queda abierto en la tarea 2.11, con el texto del periodo.
+
+**Alternativas**: proponer siempre un mes y dejar que el personal multiplique (el error de la revisión); calcular el mantenimiento en el servidor sin dejarlo editar (quita los descuentos y los casos raros); recalcular siempre al cambiar los meses (pisaría un monto escrito a mano).
+
+**Por qué**: el caso normal (pagar N cuotas completas) sale bien sin escribir nada, y el personal conserva el control del monto. El campo oculto es la forma más sencilla de saber, sin JavaScript, si el monto enviado es la propuesta o algo escrito a mano.
+
+## 2026-12-18 — Correcciones de la revisión de cierre de la fase 1B
+
+**Decisión**: se corrigen los hallazgos de la revisión de la fase 1B (rama `fase-1B-revision`), cada uno con su test.
+- **Forma de pago recordada (1B.8)**: `CuotaExtraordinaria` guarda `creada` (fecha y hora de creación). Una cuota solo cuenta como "dejada fuera la última vez" si ya existía al emitirse el último recibo (`creada <= fecha_emision`); si se creó después, se propone marcada. Las cuotas que ya existían reciben la fecha de la migración, así que se proponen marcadas: lo seguro. Con **más de una cuota sumada al mensual**, el recibo solo guarda la suma y no dice cuáles se pagaron: no se prellenan (vienen marcadas) y el aviso pide revisarlas. Sin cambio de esquema para esto.
+- **Mes corregido por el personal**: al pulsar "Calcular" o "Validar", el mes enviado (si se puede leer) decide qué cuotas extraordinarias se ofrecen. Una cuota que estaba marcada y ya no tiene parcialidad en el mes nuevo no se deja fuera en silencio: el formulario vuelve con un error. Una cuota que aparece por el mes nuevo llega desmarcada (el formulario enviado no la tenía) y el personal la marca.
+- **Inicio del panel**: los comprobantes por validar muestran el condómino de la fecha de subida, como la cola y el formulario, con las mismas consultas que la cola (`cola.con_datos_de_fila`). Una sola función, `cola.nombre_condomino_de`, da ese nombre en la cola, el inicio y la ficha del comprobante.
+- **Ficha de la unidad**: un condómino que empieza en una fecha futura (una venta ya firmada) ya no aparece en "Condóminos anteriores" sino en "Próximos condóminos".
+- **Excel**: un texto que empieza por `=`, `+`, `-`, `@`, tabulador o retorno se guarda como texto, nunca como fórmula (inyección de fórmulas); se ve igual. El rango de fechas no puede pasar de 366 días.
+- **Cabeceras**: el archivo del comprobante va con `Content-Security-Policy: sandbox` (si un archivo escondiera un script, el navegador lo aísla); se comprobó a mano en Chromium que el PDF se sigue viendo dentro del `<object>` y en una pestaña. Todas las páginas de `/panel/` responden `Cache-Control: private, no-store` (middleware `app/config/middleware.py`). El logo público pasa de `public` a `private, max-age=3600`.
+- **Logo de cualquier administradora**: `/logo/<pk>/` sigue sirviendo el logo de cualquier pk, sea cual sea el dominio. Limitarlo a la administradora del sitio rompería el enlace directo de una unidad en otro dominio (CA27) y la cabecera del panel. El PDF del recibo no usa esa dirección (lee el archivo).
+- **Simplificación sin cambio de aspecto**: una sola plantilla para "Nueva cuota de mantenimiento" (varias unidades) y "Nueva cuota extraordinaria" (`cuota_unidades_form.html`); un mixin para el condominio activo de la dirección; `Unidad.objects.activas()`; `cuotas_vigentes(unidades, fecha)` en una consulta; `texto_a_mes`, `opciones_de_meses` y `fin_de_mes` en `periodo.py`; la etiqueta `{% paginacion %}` para los botones de página; CSS sin reglas repetidas.
+
+**Alternativas**: para las cuotas sumadas, guardar en el recibo qué cuotas incluyó (cambio de esquema, más trabajo para un caso raro); para el logo, filtrar por dominio y servir el logo de la unidad por otra dirección (una URL nueva solo para eso).
+
+**Por qué**: cada corrección quita un caso en que el sistema proponía o hacía algo equivocado sin avisar (montos, cuotas, nombres) o guardaba datos de personas donde no debía (cachés), con el cambio más pequeño posible.
+
+
+## 2026-12-18 — Velocidad del panel, total en letra al escribir y animaciones (revisión de la fase 1B)
+
+**Decisión**: tras la prueba de la fase 1B, el autor notó que cada cambio de página tardaba y que el total en letra pedía pulsar Enter.
+- **Base de datos**: cada página tardaba unos 2 segundos de más. En Windows, `localhost` prueba primero IPv6 (`::1`), donde el PostgreSQL de Docker no escucha (`docker-compose.yml` lo publica solo en `127.0.0.1`): cada conexión esperaba 2 s antes de intentar IPv4. `.env.example` usa ahora `127.0.0.1` (0,01 s por conexión) y `CONN_MAX_AGE = 60` (con `CONN_HEALTH_CHECKS`) reutiliza la conexión entre páginas. El inicio del panel pasó de unos 2 s a unos 0,1 s. En producción la base está en el mismo servidor o en una red privada; `CONN_MAX_AGE` sirve igual.
+- **Total en letra**: la vista previa (`montos.js`) pide el texto a `validacion:total_en_letra` (GET, sesión obligatoria, no lee ni guarda nada) cuando el total cambia y se deja de escribir 0,3 s. Así el texto del recibo (R7) solo se escribe en `app/cobranza/letra.py`. Con JavaScript el botón "Calcular" se oculta; sin JavaScript, o si la petición falla, vuelve a aparecer con el aviso de siempre.
+- **Inicio del panel**: se quita el botón "Nuevo condominio" (crear un condominio es raro); sigue en la página Condominios y en el inicio vacío.
+- **Animaciones**: discretas y solo en CSS (sección 10 de `sitio.css`): fundido de 150 ms entre páginas (`@view-transition`, Chrome, Edge y Safari; los demás cambian de página como antes) con la cabecera quieta, colores que cambian suavemente al pasar el ratón, y el menú de usuario y los mensajes que aparecen con un pequeño deslizamiento. Nada para quien pide menos movimiento en su sistema (`prefers-reduced-motion`).
+
+**Alternativas**: copiar `letra.py` en JavaScript (dos copias del texto legal del recibo); una biblioteca de animaciones o de navegación sin recarga (dependencia nueva para un efecto pequeño).
+
+**Por qué**: la lentitud venía de la configuración local, no del código; corregirla en el ejemplo evita que la sufra cualquiera que instale el proyecto. El fundido entre páginas no necesita JavaScript ni dependencias y se apaga solo donde no se admite.

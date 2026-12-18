@@ -418,7 +418,9 @@ input[type="file"]::file-selector-button {
   white-space: nowrap;
 }
 
-.etiqueta-aviso {
+/* Yellow: a notice, and the "pendiente" state of a proof (task 1B.4). */
+.etiqueta-aviso,
+.panel .estado-pendiente {
   background: var(--fondo-aviso);
   color: var(--texto-aviso);
 }
@@ -522,14 +524,6 @@ tr.fila-aviso:hover {
 
 /* 7. Public pages: phone first, large text (many owners are older) --------- */
 
-.publico {
-  font-size: 1.125rem;
-}
-
-.publico .contenedor {
-  max-width: 32rem;
-}
-
 .publico h1 {
   font-size: 1.75rem;
 }
@@ -588,6 +582,7 @@ tr.fila-aviso:hover {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  font-size: 1.125rem;
 }
 
 /* Task 1B.10: the public header carries only the administradora's logo,
@@ -948,7 +943,9 @@ tr.fila-aviso:hover {
 }
 
 /* Data (<dl>) inside a card on the panel. */
+/* Values line up in one column: each value is centered on its label's line. */
 .panel .datos {
+  align-items: center;
   margin: 0;
   gap: var(--espacio-2) var(--espacio-4);
 }
@@ -965,11 +962,6 @@ tr.fila-aviso:hover {
 
 .panel .etiqueta {
   padding: var(--espacio-1) var(--espacio-3);
-}
-
-.etiqueta-exito {
-  background: var(--fondo-exito);
-  color: var(--texto-exito);
 }
 
 /* Forms of the panel: each field is a block of the grid. Django writes a
@@ -1379,14 +1371,9 @@ tr.fila-enlace:hover .enlace-fila {
   margin-bottom: var(--espacio-5);
 }
 
-/* Values line up in one column: the labels list loses the indent of
-   ordinary lists, and each value is centered on its label's line. */
+/* Labels inside data lose the indent of ordinary lists. */
 .datos .etiquetas {
   padding: 0;
-}
-
-.panel .datos {
-  align-items: center;
 }
 
 /* Fields fill their card: the validation form and the edit forms share
@@ -1455,7 +1442,7 @@ tr.fila-enlace:hover .enlace-fila {
   margin: 0;
 }
 
-.panel .unidades-cuota td .helptext {
+.panel .unidades-cuota td .ayuda {
   display: inline;
   margin-left: var(--espacio-2);
 }
@@ -1482,11 +1469,6 @@ tr.fila-enlace:hover .enlace-fila {
 
 .panel .filtros-cola .acciones {
   margin: 0;
-}
-
-.panel .estado-pendiente {
-  background: var(--fondo-aviso);
-  color: var(--texto-aviso);
 }
 
 .panel .estado-validado {
@@ -1566,3 +1548,76 @@ tr.fila-enlace:hover .enlace-fila {
   font-weight: 600;
 }
 /* --- End of: export to Excel --------------------------------------------- */
+
+/* 10. Motion ---------------------------------------------------------------- */
+
+/* Small and quick, never in the way: a soft fade between pages, colors that
+   change smoothly on hover, and menus and messages that slide in a little.
+   People who ask their system for less motion get none of it. */
+
+/* Fade from one page of the site to the next instead of a blank flash
+   (Chrome, Edge and Safari; other browsers simply change page as before).
+   The header is its own layer, so it stays still while the content fades. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 150ms;
+}
+
+.cabecera {
+  view-transition-name: cabecera;
+}
+
+a,
+button,
+.boton,
+input,
+select,
+textarea,
+summary,
+tr {
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+/* The total in words while the server writes the new one (montos.js). */
+.actualizando {
+  opacity: 0.5;
+  transition: opacity 120ms ease;
+}
+
+.menu-usuario[open] .menu-usuario-panel,
+.mensajes li {
+  animation: aparecer 180ms ease-out;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -7,10 +7,12 @@ Administradora answers 404.
 All names, addresses and phone numbers are invented test data.
 """
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 
@@ -790,6 +792,40 @@ def test_unit_page_shows_earlier_owners_as_history(cliente_a, unidad_a):
     assert "Cambio de dueño" in contenido
 
 
+def test_a_future_owner_is_not_listed_as_an_earlier_one(cliente_a, unidad_a):
+    # Review of phase 1B: an owner registered from a later date (a sale
+    # already signed) is not "anterior"; it gets its own list.
+    hoy = timezone.localdate()
+    Condomino.objects.create(
+        unidad=unidad_a,
+        nombre="Dueña Anterior",
+        fecha_inicio=date(2020, 1, 1),
+        fecha_fin=date(2024, 12, 31),
+    )
+    Condomino.objects.create(
+        unidad=unidad_a,
+        nombre="Dueño Actual",
+        fecha_inicio=date(2025, 1, 1),
+        fecha_fin=hoy + timedelta(days=9),
+    )
+    Condomino.objects.create(
+        unidad=unidad_a,
+        nombre="Dueño Futuro",
+        fecha_inicio=hoy + timedelta(days=10),
+    )
+
+    response = cliente_a.get(unidad_a.get_absolute_url())
+
+    anteriores = [c.nombre for c in response.context["condominos_anteriores"]]
+    assert anteriores == ["Dueña Anterior"]
+    assert [c.nombre for c in response.context["condominos_proximos"]] == [
+        "Dueño Futuro"
+    ]
+    contenido = response.content.decode()
+    assert contenido.index("Próximos condóminos") < contenido.index("Dueño Futuro")
+    assert contenido.index("Dueño Futuro") < contenido.index("Condóminos anteriores")
+
+
 def test_panel_form_labels_have_no_colon(cliente_a, condominio_a):
     contenido = cliente_a.get(
         reverse("condominios:unidad_crear", args=[condominio_a.pk])
@@ -797,3 +833,29 @@ def test_panel_form_labels_have_no_colon(cliente_a, condominio_a):
 
     assert ">Identificador</label>" in contenido
     assert ">Identificador:</label>" not in contenido
+
+
+def test_condominio_page_reads_the_fees_in_one_query(cliente_a, condominio_a):
+    # Review of phase 1B: cuotas_vigentes() reads the fee in force of every
+    # unit at once, so more units do not mean more queries.
+    def agregar(desde, hasta):
+        for numero in range(desde, hasta):
+            unidad = Unidad.objects.create(
+                condominio=condominio_a, identificador=f"{numero:03}"
+            )
+            CuotaUnidad.objects.create(
+                unidad=unidad, monto=Decimal(1500), vigente_desde=date(2020, 1, 1)
+            )
+
+    agregar(1, 3)
+    cliente_a.get(condominio_a.get_absolute_url())
+    with CaptureQueriesContext(connection) as con_dos:
+        cliente_a.get(condominio_a.get_absolute_url())
+    agregar(3, 12)
+    with CaptureQueriesContext(connection) as con_once:
+        respuesta = cliente_a.get(condominio_a.get_absolute_url())
+
+    assert len(con_once) == len(con_dos)
+    assert respuesta.context["cuotas_de_mantenimiento"] == [
+        {"monto": Decimal(1500), "unidades": [f"{n:03}" for n in range(1, 12)]}
+    ]

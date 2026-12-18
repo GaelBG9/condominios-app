@@ -167,3 +167,32 @@ def test_logout_by_get_is_refused(client, usuario_a):
 
     assert response.status_code == 405
     assert "_auth_user_id" in client.session
+
+
+# --- No copies of panel pages in caches (review of phase 1B) -------------------
+
+
+@pytest.mark.parametrize(
+    "nombre",
+    ["panel_inicio", "condominios:lista", "validacion:cola", "exportar_recibos"],
+)
+def test_panel_pages_are_never_stored_by_caches(client, usuario_a, nombre):
+    client.force_login(usuario_a)
+
+    response = client.get(reverse(nombre))
+
+    assert response.status_code == 200
+    assert "private" in response["Cache-Control"]
+    assert "no-store" in response["Cache-Control"]
+
+
+def test_panel_redirect_to_login_is_not_stored_either(client):
+    response = client.get(reverse("panel_inicio"))
+
+    assert "no-store" in response["Cache-Control"]
+
+
+def test_public_pages_keep_their_own_cache_rules(client):
+    response = client.get(reverse("inicio"))
+
+    assert "no-store" not in response.get("Cache-Control", "")

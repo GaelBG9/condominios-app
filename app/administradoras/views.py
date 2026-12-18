@@ -37,6 +37,7 @@ def panel_inicio(request):
 
     # Imported here: the cobranza and condominios apps already depend on this
     # one, and a module-level import would make the dependency circular.
+    from app.cobranza import cola
     from app.cobranza.models import Comprobante, Recibo
     from app.condominios.models import Condominio
 
@@ -44,13 +45,15 @@ def panel_inicio(request):
     en_cola = Comprobante.objects.para_usuario(request.user).en_cola()
     recibos = Recibo.objects.para_usuario(request.user)
 
+    # The same rows as the queue: the owner on the upload date (the one the
+    # validation form proposes), read in the same query.
     pendientes = list(
-        en_cola.select_related("unidad__condominio").order_by("fecha_subida")[
+        cola.con_datos_de_fila(en_cola).order_by("fecha_subida", "pk")[
             :PENDIENTES_EN_INICIO
         ]
     )
     for comprobante in pendientes:
-        comprobante.condomino = comprobante.unidad.condomino_vigente(hoy)
+        cola.preparar_fila(comprobante)
 
     condominios = (
         Condominio.objects.para_usuario(request.user)
@@ -92,6 +95,11 @@ def logo(request, pk):
     of a condominio show it too. Each client uploads its own logo (white
     label), so no logo is ever part of the code. Only the logo is served:
     the signature stays private.
+
+    Any pk is served, whatever the domain of the site (R23): the direct
+    upload link of a unit shows the logo of its own administradora on any
+    domain (CA27), and so does the panel header. Limiting it to the site's
+    administradora would break both.
     """
     administradora = get_object_or_404(Administradora, pk=pk)
     if not administradora.logo:
@@ -106,5 +114,6 @@ def logo(request, pk):
 
     respuesta = FileResponse(abierto, content_type=tipo)
     # Browsers may keep it for an hour: a new logo shows up within that time.
-    respuesta["Cache-Control"] = "public, max-age=3600"
+    # Only the browser ("private"), never a shared cache (review of 1B).
+    respuesta["Cache-Control"] = "private, max-age=3600"
     return respuesta

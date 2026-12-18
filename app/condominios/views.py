@@ -42,9 +42,12 @@ from app.condominios.models import (
     CuotaExtraordinariaUnidad,
     CuotaUnidad,
     Unidad,
+    cuotas_vigentes,
 )
 
 PLANTILLA_FORMULARIO = "condominios/formulario.html"
+# A fee with its table of units: maintenance for several units and special fee.
+PLANTILLA_CUOTA_UNIDADES = "condominios/cuota_unidades_form.html"
 
 
 class DatosDelUsuarioMixin:
@@ -67,6 +70,23 @@ class DatosDelUsuarioMixin:
         return CuotaExtraordinaria.objects.para_usuario(
             self.request.user
         ).select_related("condominio")
+
+
+class DeCondominioActivoMixin(DatosDelUsuarioMixin):
+    """A screen that creates something in the condominio of the URL.
+
+    Only an active condominio of the user's Administradora: one of another
+    Administradora or deactivated answers 404. "Cancel" goes back to it.
+    """
+
+    def dispatch(self, request, *args, **kwargs):
+        self.condominio = get_object_or_404(
+            self.condominios().activos(), pk=kwargs["condominio_pk"]
+        )
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_url_cancelar(self):
+        return self.condominio.get_absolute_url()
 
 
 class FormularioMixin(SuccessMessageMixin):
@@ -152,11 +172,11 @@ def resumen_de_cuotas(unidades, fecha):
     one line per unit. Units without a fee come last (monto None). Units
     that were deactivated are left out.
     """
+    activas = [unidad for unidad in unidades if unidad.activa]
+    vigentes = cuotas_vigentes(activas, fecha)
     grupos = {}
-    for unidad in unidades:
-        if not unidad.activa:
-            continue
-        cuota = unidad.cuota_vigente(fecha)
+    for unidad in activas:
+        cuota = vigentes.get(unidad.pk)
         monto = cuota.monto if cuota else None
         grupos.setdefault(monto, []).append(unidad.identificador)
     return [
@@ -236,7 +256,7 @@ class CondominioReactivar(DatosDelUsuarioMixin, View):
 # --- Unidades ---------------------------------------------------------------
 
 
-class UnidadCrear(DatosDelUsuarioMixin, FormularioMixin, CreateView):
+class UnidadCrear(DeCondominioActivoMixin, FormularioMixin, CreateView):
     """Adds a unit to an active condominio (a deactivated one gets 404).
 
     The same form takes the current owner (name and WhatsApp): the unit and
@@ -261,12 +281,6 @@ class UnidadCrear(DatosDelUsuarioMixin, FormularioMixin, CreateView):
     template_name = PLANTILLA_FORMULARIO
     success_message = "Unidad «%(identificador)s» creada."
 
-    def dispatch(self, request, *args, **kwargs):
-        self.condominio = get_object_or_404(
-            self.condominios().activos(), pk=kwargs["condominio_pk"]
-        )
-        return super().dispatch(request, *args, **kwargs)
-
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs["instance"] = Unidad(condominio=self.condominio)
@@ -275,9 +289,6 @@ class UnidadCrear(DatosDelUsuarioMixin, FormularioMixin, CreateView):
     @property
     def titulo(self):
         return f"Nueva unidad en {self.condominio}"
-
-    def get_url_cancelar(self):
-        return self.condominio.get_absolute_url()
 
 
 class UnidadEditar(DatosDelUsuarioMixin, FormularioMixin, UpdateView):
@@ -309,8 +320,16 @@ class UnidadDetalle(DatosDelUsuarioMixin, DetailView):
         actual = self.object.condomino_vigente(hoy)
         contexto["condomino_actual"] = actual
         # The owner is edited from the unit; the earlier ones stay as history.
-        contexto["condominos_anteriores"] = self.object.condominos.exclude(
-            pk=getattr(actual, "pk", None)
+        # One registered from a later date (a sale already signed) is not an
+        # earlier one: it has its own list, so it can still be edited.
+        otros = self.object.condominos.exclude(pk=getattr(actual, "pk", None))
+        contexto["condominos_proximos"] = otros.filter(fecha_inicio__gt=hoy).order_by(
+            "fecha_inicio"
+        )
+        contexto["condominos_anteriores"] = otros.filter(fecha_inicio__lte=hoy)
+        contexto["listas_de_condominos"] = (
+            ("Próximos condóminos", contexto["condominos_proximos"]),
+            ("Condóminos anteriores", contexto["condominos_anteriores"]),
         )
         contexto["cuotas"] = self.object.cuotas.all()
         contexto["cuota_vigente"] = self.object.cuota_vigente(hoy)
@@ -400,7 +419,7 @@ class CuotaCrear(DeUnaUnidadMixin, CreateView):
         return f"Nueva cuota de {self.unidad}"
 
 
-class CuotaVariasUnidades(DatosDelUsuarioMixin, FormularioMixin, FormView):
+class CuotaVariasUnidades(DeCondominioActivoMixin, FormularioMixin, FormView):
     """The same fee for several units of an active condominio (task 1B.6).
 
     Saves one CuotaUnidad per checked unit (R14 does not change), all in one
@@ -408,13 +427,7 @@ class CuotaVariasUnidades(DatosDelUsuarioMixin, FormularioMixin, FormView):
     """
 
     form_class = CuotaVariasUnidadesForm
-    template_name = "condominios/cuota_varias_unidades.html"
-
-    def dispatch(self, request, *args, **kwargs):
-        self.condominio = get_object_or_404(
-            self.condominios().activos(), pk=kwargs["condominio_pk"]
-        )
-        return super().dispatch(request, *args, **kwargs)
+    template_name = PLANTILLA_CUOTA_UNIDADES
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
@@ -442,14 +455,11 @@ class CuotaVariasUnidades(DatosDelUsuarioMixin, FormularioMixin, FormView):
         )
         return redirect(self.condominio)
 
-    def get_url_cancelar(self):
-        return self.condominio.get_absolute_url()
-
 
 # --- Cuotas extraordinarias (hang from a condominio) -------------------------
 
 
-class CuotaExtraordinariaCrear(DatosDelUsuarioMixin, FormularioMixin, CreateView):
+class CuotaExtraordinariaCrear(DeCondominioActivoMixin, FormularioMixin, CreateView):
     """Adds a special fee to an active condominio (R11).
 
     The form also chooses the units it applies to and the amount of each
@@ -460,19 +470,13 @@ class CuotaExtraordinariaCrear(DatosDelUsuarioMixin, FormularioMixin, CreateView
     """
 
     form_class = CuotaExtraordinariaForm
-    template_name = "condominios/cuota_extraordinaria_form.html"
+    template_name = PLANTILLA_CUOTA_UNIDADES
     success_message = "Cuota extraordinaria «%(descripcion)s» creada."
 
     def form_valid(self, form):
         # The fee and the rows of its units are saved together, or not at all.
         with transaction.atomic():
             return super().form_valid(form)
-
-    def dispatch(self, request, *args, **kwargs):
-        self.condominio = get_object_or_404(
-            self.condominios().activos(), pk=kwargs["condominio_pk"]
-        )
-        return super().dispatch(request, *args, **kwargs)
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
@@ -484,9 +488,6 @@ class CuotaExtraordinariaCrear(DatosDelUsuarioMixin, FormularioMixin, CreateView
         return f"Nueva cuota extraordinaria en {self.condominio}"
 
     def get_success_url(self):
-        return self.condominio.get_absolute_url()
-
-    def get_url_cancelar(self):
         return self.condominio.get_absolute_url()
 
 

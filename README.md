@@ -1,10 +1,20 @@
 # condominios-app
 
-Web application for a condominium management company. Residents upload their payment proofs without an account; staff validate them, the system generates the payment receipt as a PDF (sequential receipt number, amount in words) and sends it by WhatsApp. Staff can also see which units have not paid for the month.
+Web application for a condominium management company. Residents upload their payment proofs without an account; staff validate them, the system generates the payment receipt as a PDF (sequential receipt number, amount in words) and sends it by WhatsApp. A list of the units that have not paid the month is planned for v2.
 
 The full specification (in Spanish) is in `docs/cahier-des-charges.md`, and the roadmap in `docs/hoja-de-ruta.md`.
 
-Status: Django project with PostgreSQL (roadmap tasks 0.1 and 0.2). Features are not built yet.
+Status: MVP built (phases 0, 1 and 1B of the roadmap); next step is the pilot (task 1.15). Not in production yet.
+
+What works today:
+
+- **Public pages** (no account): a resident uploads a proof from the direct link of their unit or by choosing their condominio and unit, and says which month they pay. Each administradora has its own domain and logo. No names or amounts are shown.
+- **Staff panel** (`/panel/`): home with counters and pending proofs; validation queue with filters (condominio, state, month), colors and pages; proof shown next to the validation form, pre-filled with the unit's last payment pattern; receipt PDF with sequential folio and amount in words; sending by WhatsApp with a button.
+- **Condominios**: units and owners, maintenance fees (also the same fee for several units at once), special fees with their own amount per unit, payment history of each unit.
+- **Excel export** (`/panel/exportar/`): the receipts of a month or a date range, with the columns of the client's Excel. It is a readable copy, not a backup.
+- **Import** of the client's Excel: `python manage.py importar_excel` (see `docs/piloto.md`).
+
+To try it locally, create a staff user with `python manage.py createsuperuser` and link it to an administradora in `/admin/`.
 
 ## Stack
 

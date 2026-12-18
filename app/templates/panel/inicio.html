@@ -7,7 +7,6 @@
     <div class="encabezado-pagina">
       <h1>{{ administradora.nombre }}</h1>
       <div class="acciones">
-        <a class="boton" href="{% url 'condominios:crear' %}">Nuevo condominio</a>
         <a class="boton" href="{% url 'exportar_recibos' %}">Exportar a Excel</a>
         <a class="boton boton-principal" href="{% url 'validacion:cola' %}">Validar comprobantes</a>
       </div>
@@ -58,7 +57,7 @@
                   <tr class="fila-enlace">
                     <td><a class="enlace-fila" href="{% url 'validacion:detalle' comprobante.pk %}">{{ comprobante.unidad.condominio.nombre }}</a></td>
                     <td>{{ comprobante.unidad.identificador }}</td>
-                    <td>{{ comprobante.condomino.nombre|default:"—" }}</td>
+                    <td>{{ comprobante.nombre_condomino|default:"—" }}</td>
                     <td>{{ comprobante.fecha_subida|date:"d/m H:i" }}</td>
                     <td class="celda-abrir" aria-hidden="true">›</td>
                   </tr>

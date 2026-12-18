@@ -12,7 +12,6 @@ The rows come from what each receipt copied when it was issued (CA18), so
 the file says exactly what the PDF says: same folio, names and amounts.
 """
 
-import datetime
 from io import BytesIO
 
 from django import forms
@@ -24,7 +23,7 @@ from openpyxl.utils import get_column_letter
 
 from app.administradoras.formularios import SinDosPuntos
 from app.cobranza.models import Recibo
-from app.cobranza.periodo import mes_texto, meses_alrededor
+from app.cobranza.periodo import fin_de_mes, opciones_de_meses, texto_a_mes
 from app.condominios.models import Condominio
 
 # The sheet and the headers of the client's Excel, in its order.
@@ -60,16 +59,14 @@ MESES_ATRAS = 24
 MES = "mes"
 RANGO = "rango"
 
+# Longest range, both ends included: a year, also a leap one. One file
+# stays light, and a longer period is exported in several files.
+MAXIMO_DIAS = 366
 
-def _a_mes(valor):
-    """ "2026-12" -> date(2026, 12, 1)."""
-    anio, mes = valor.split("-")
-    return datetime.date(int(anio), int(mes), 1)
-
-
-def _fin_de_mes(primer_dia):
-    siguiente = (primer_dia + datetime.timedelta(days=31)).replace(day=1)
-    return siguiente - datetime.timedelta(days=1)
+# A text starting with one of these may be read as a formula by Excel or
+# another spreadsheet ("formula injection"): a name typed "=1+1" by the
+# staff must stay a name. Such cells are stored as plain text.
+INICIOS_DE_FORMULA = ("=", "+", "-", "@", "\t", "\r")
 
 
 class CondominioConBaja(forms.ModelChoiceField):
@@ -119,10 +116,9 @@ class ExportarRecibosForm(SinDosPuntos, forms.Form):
             usuario
         ).order_by("nombre")
         hoy = timezone.localdate()
-        meses = meses_alrededor(hoy, MESES_ATRAS, 0)
-        self.fields["mes"].choices = [
-            (f"{mes:%Y-%m}", mes_texto(mes)) for mes in reversed(meses)
-        ]
+        self.fields["mes"].choices = opciones_de_meses(
+            hoy, MESES_ATRAS, 0, recientes_primero=True
+        )
         self.fields["mes"].initial = f"{hoy:%Y-%m}"
 
     def clean(self):
@@ -137,6 +133,12 @@ class ExportarRecibosForm(SinDosPuntos, forms.Form):
                 self.add_error(
                     "hasta", "La fecha de fin no puede ser anterior a la de inicio."
                 )
+            elif desde and hasta and (hasta - desde).days + 1 > MAXIMO_DIAS:
+                self.add_error(
+                    "hasta",
+                    f"El rango no puede pasar de {MAXIMO_DIAS} días (un año): "
+                    "exporta un periodo más largo en varios archivos.",
+                )
         elif datos.get("periodo") == MES and not datos.get("mes"):
             self.add_error("mes", "Elige un mes.")
         return datos
@@ -147,8 +149,8 @@ class ExportarRecibosForm(SinDosPuntos, forms.Form):
         datos = self.cleaned_data
         if datos["periodo"] == RANGO:
             return datos["desde"], datos["hasta"]
-        primero = _a_mes(datos["mes"])
-        return primero, _fin_de_mes(primero)
+        primero = texto_a_mes(datos["mes"])
+        return primero, fin_de_mes(primero)
 
     def nombre_archivo(self):
         """recibos-2026-12.xlsx, recibos-2026-12-01-a-2026-12-15.xlsx, and the
@@ -227,6 +229,12 @@ def libro_de_recibos(recibos):
 
     for numero, recibo in enumerate(recibos, start=2):
         hoja.append(fila_de(recibo))
+        for celda in hoja[numero]:
+            if isinstance(celda.value, str) and celda.value.startswith(
+                INICIOS_DE_FORMULA
+            ):
+                # Same text on screen, but a string, never a formula.
+                celda.data_type = "s"
         hoja.cell(row=numero, column=1).number_format = FORMATO_FECHA
         for columna in COLUMNAS_MONEDA:
             hoja.cell(row=numero, column=columna).number_format = FORMATO_MONEDA

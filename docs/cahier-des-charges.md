@@ -140,7 +140,7 @@ Un *modelo de datos* describe qué información guarda el sistema y cómo se rel
 - descripción (ej. "Impermeabilización 2027"), monto común por parcialidad, número total de parcialidades
 - modo: `sumada_al_mensual` (va en el mismo recibo) o `recibo_separado` (folio propio, "n/m")
 - mes de la primera parcialidad: la parcialidad avanza una por mes a partir de ahí (R11)
-- activa sí/no
+- activa sí/no, fecha de creación (para recordar la forma de pago de cada unidad, tarea 1B.8)
 - unidades a las que se aplica, cada una con su monto por parcialidad (**CuotaExtraordinariaUnidad**: cuota, unidad, monto). Sin ninguna fila, la cuota se aplica a todas las unidades con el monto común (R11).
 
 **Comprobante**
@@ -181,6 +181,7 @@ Fuente única de verdad: la cuota vigente vive solo en CuotaUnidad; las opciones
 - R7. El total en letra lo genera el sistema con el formato "<MONTO EN LETRA> PESOS <centavos>/100 M.N.", en mayúsculas y con acentos (VEINTIDÓS, MILLÓN). Se usan las formas cortas delante del sustantivo: "UN PESO", "VEINTIÚN PESOS", "CIENTO UN MIL", y "UN MILLÓN DE PESOS" en millones exactos.
 - R8. El recibo reproduce el formato actual: logo, fecha, folio, importe, condómino, condominio, depto., mantenimiento, mes, cuota extraordinaria, penalidad moratoria, total en letra, firma y marca "PAGADO". **Decidido.**
 - R9. Las cuotas las cambia el personal de administración cuando lo decide la asamblea del condominio. **Decidido.**
+- R24. Varios meses y anual: el mantenimiento propuesto en la validación es la cuota vigente de la unidad × el número de meses (12 en "anual"), y el personal puede cambiarlo. Si cambia el número de meses, el monto propuesto se actualiza solo mientras el personal no haya escrito otro a mano; un monto escrito a mano nunca se cambia sin avisar. **Decidido** por el autor (revisión de la fase 1B, 18 de diciembre de 2026). Siguen por definir (tarea 2.11): el moratorio de un pago de varios meses (hoy se calcula sobre el mantenimiento escrito, R13) y el texto del periodo en el recibo.
 
 ### 7.3 Opciones de pago por condominio (decidido para la versión 1)
 Las opciones se configuran por condominio y no están fijas en el código. Configuración inicial, obtenida del Excel y validada por el autor:

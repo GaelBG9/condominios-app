@@ -13,6 +13,7 @@ from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import Q
 from django.urls import reverse
+from django.utils import timezone
 
 from app.administradoras.models import (
     PerteneceAAdministradora,
@@ -112,6 +113,10 @@ class Condominio(PerteneceAAdministradora):
 class UnidadQuerySet(PerteneceAAdministradoraQuerySet):
     ruta_administradora = "condominio__administradora"
 
+    def activas(self):
+        """Active units, by identifier: the lists of the fee forms."""
+        return self.filter(activa=True).order_by("identificador")
+
 
 class Unidad(models.Model):
     """A unit (apartment, office...) of a Condominio.
@@ -207,6 +212,19 @@ class CuotaUnidad(models.Model):
 
     def __str__(self):
         return f"{self.unidad}: ${self.monto} desde {self.vigente_desde}"
+
+
+def cuotas_vigentes(unidades, fecha):
+    """{unit pk: CuotaUnidad in force on `fecha`} for `unidades`, in one query.
+
+    A unit without a fee on that date is missing from the result.
+    """
+    vigentes = {}
+    for cuota in CuotaUnidad.objects.filter(
+        unidad__in=unidades, vigente_desde__lte=fecha
+    ).order_by("vigente_desde"):
+        vigentes[cuota.unidad_id] = cuota  # the latest one stays
+    return vigentes
 
 
 validar_telefono_whatsapp = RegexValidator(
@@ -316,6 +334,11 @@ class CuotaExtraordinaria(models.Model):
         help_text="Mes de la parcialidad 1, guardado como el día 1 de ese mes."
     )
     activa = models.BooleanField(default=True)
+    # When the staff created it. Remembering the payment shape of a unit
+    # (task 1B.8) needs it: a fee created after the last receipt was not a
+    # choice of the staff then. Fees that existed before this field got the
+    # date of its migration, so they count as new: proposed checked.
+    creada = models.DateTimeField(default=timezone.now, editable=False)
 
     objects = CuotaExtraordinariaQuerySet.as_manager()
 

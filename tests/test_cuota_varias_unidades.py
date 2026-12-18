@@ -305,4 +305,4 @@ def test_the_units_are_a_table_with_their_current_fee(
     assert html.count("Sin cuota") == 2
     with django_assert_max_num_queries(2):
         filas = response.context["form"].filas_unidades()
-    assert [u.identificador for u, _, _ in filas] == ["101", "102", "103"]
+    assert [fila.unidad.identificador for fila in filas] == ["101", "102", "103"]

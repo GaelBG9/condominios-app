@@ -13,18 +13,20 @@ import mimetypes
 from pathlib import PurePath
 
 from django.contrib import messages
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.clickjacking import xframe_options_sameorigin
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import ListView
 
 from app.cobranza import cola, exportacion
 from app.cobranza.emision import ComprobanteNoPendiente, emitir_recibos
 from app.cobranza.forma_pago import forma_de_pago_anterior
 from app.cobranza.forms_panel import RechazarComprobanteForm, ValidarComprobanteForm
+from app.cobranza.letra import total_en_letra
 from app.cobranza.models import Comprobante, Recibo
+from app.cobranza.periodo import texto_a_mes
 from app.comunicacion import whatsapp
 
 
@@ -78,33 +80,30 @@ class ColaValidacion(ListView):
 def form_validar_de(comprobante, data=None):
     """The validation form of a proof.
 
-    The owner, the fee and the special fees come from the upload date
-    (decision of 1.7). The month starts at the one the owner declared (task
-    1B.1); proofs uploaded before that question use the upload month. The
-    payment options start as in the last receipt of the unit (task 1B.8).
+    The owner and the fee come from the upload date (decision of 1.7). The
+    month starts at the one the owner declared (task 1B.1); proofs uploaded
+    before that question use the upload month. The payment options start
+    as in the last receipt of the unit (task 1B.8).
+
+    The special fees offered are those with an installment in the month
+    paid: once the staff corrects "Mes que paga" and presses a button, the
+    month sent is the one that counts (review of phase 1B). A month that
+    cannot be read leaves the declared one, and the form shows its error.
     """
     fecha = timezone.localdate(comprobante.fecha_subida)
+    mes = comprobante.mes_declarado
+    if data is not None:
+        try:
+            mes = texto_a_mes(data.get("mes", ""))
+        except ValueError:
+            pass
     return ValidarComprobanteForm(
         data,
         comprobante=comprobante,
         fecha=fecha,
-        mes=comprobante.mes_declarado,
+        mes=mes,
         anterior=forma_de_pago_anterior(comprobante.unidad),
     )
-
-
-def nombre_condomino_de(comprobante, recibos):
-    """The owner name shown at the top of the proof page (task 1B.5).
-
-    Once validated, the name printed on the receipt (the staff may have
-    corrected it); before, the owner of the unit on the upload date, the
-    same one that pre-fills the form. Empty if the unit had none.
-    """
-    if recibos:
-        return recibos[0].nombre_condomino
-    fecha = timezone.localdate(comprobante.fecha_subida)
-    condomino = comprobante.unidad.condomino_vigente(fecha)
-    return condomino.nombre if condomino else ""
 
 
 def render_detalle(
@@ -120,7 +119,7 @@ def render_detalle(
         recibo.ultimo_envio = recibo.envios.select_related("enviado_por").first()
     contexto = {
         "comprobante": comprobante,
-        "nombre_condomino": nombre_condomino_de(comprobante, recibos),
+        "nombre_condomino": cola.nombre_condomino_de(comprobante, recibos),
         "duplicados": comprobante.duplicados().order_by("-fecha_subida"),
         "recibos": recibos,
     }
@@ -170,6 +169,11 @@ def archivo(request, pk):
     )
     # Bank data: no shared cache (a proxy) may keep a copy.
     respuesta["Cache-Control"] = "private, no-store"
+    # Uploaded by anyone with a link: if a file hid a script, the browser
+    # runs it in a sandbox (no scripts, no access to this site), never as a
+    # page of the panel. The <object> of the detail page still shows the
+    # PDF, and images are not affected.
+    respuesta["Content-Security-Policy"] = "sandbox"
     return respuesta
 
 
@@ -189,6 +193,21 @@ def calcular(request, pk):
     form = form_validar_de(comprobante, request.POST)
     status = 200 if form.is_valid() else 400
     return render_detalle(request, comprobante, form_validar=form, status=status)
+
+
+@require_GET
+def total_en_letra_vista(request):
+    """The total in words of `?total=`, for the preview while typing.
+
+    The words of the receipt (R7) are written only by app/cobranza/letra.py:
+    the page script asks here instead of repeating that code. It reads and
+    saves nothing, so it needs no proof; the session check still applies.
+    """
+    try:
+        letra = total_en_letra(request.GET.get("total", ""))
+    except (ArithmeticError, ValueError):
+        return JsonResponse({"error": "Total no válido."}, status=400)
+    return JsonResponse({"letra": letra})
 
 
 @require_POST

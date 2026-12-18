@@ -1,0 +1,13 @@
+{% comment %}Page buttons of a list: see app/administradoras/templatetags/paginacion.py.{% endcomment %}{% if pagina %}
+<nav class="paginacion" aria-label="{{ etiqueta }}">
+  {% if pagina.has_previous %}
+    <a class="boton boton-chico" href="{{ primera }}">« Primera</a>
+    <a class="boton boton-chico" href="{{ anterior }}">‹ Anterior</a>
+  {% endif %}
+  <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  {% if pagina.has_next %}
+    <a class="boton boton-chico" href="{{ siguiente }}">Siguiente ›</a>
+    <a class="boton boton-chico" href="{{ ultima }}">Última »</a>
+  {% endif %}
+</nav>
+{% endif %}

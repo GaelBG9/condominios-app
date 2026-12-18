@@ -50,6 +50,13 @@ def test_the_logo_is_served_without_login(client, con_logo):
     assert b"".join(response.streaming_content) == PNG_MINIMO
 
 
+def test_the_logo_is_kept_only_by_the_browser(client, con_logo):
+    # Review of phase 1B: no shared cache (a proxy) keeps it.
+    response = client.get(reverse("logo_administradora", args=[con_logo.pk]))
+
+    assert response["Cache-Control"] == "private, max-age=3600"
+
+
 def test_an_administradora_without_logo_gives_404(client, sin_logo):
     response = client.get(reverse("logo_administradora", args=[sin_logo.pk]))
 
@@ -80,6 +87,17 @@ def test_the_panel_header_shows_the_logo_of_the_users_administradora(
 
     assert reverse("logo_administradora", args=[con_logo.pk]) in contenido
     assert reverse("logo_administradora", args=[sin_logo.pk]) not in contenido
+
+
+def test_a_user_without_administradora_sees_the_logo_of_the_site(client, con_logo):
+    # A superuser has no administradora; with a lone administradora (the
+    # pilot) the header shows its logo instead of the product name.
+    Usuario.objects.create_superuser(username="admin", password=CLAVE)
+    client.login(username="admin", password=CLAVE)
+
+    contenido = client.get(reverse("panel_inicio")).content.decode()
+
+    assert reverse("logo_administradora", args=[con_logo.pk]) in contenido
 
 
 def test_without_logo_the_panel_header_shows_the_name(client, sin_logo):
