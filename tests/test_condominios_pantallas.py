@@ -7,7 +7,7 @@ Administradora answers 404.
 All names, addresses and phone numbers are invented test data.
 """
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -788,6 +788,40 @@ def test_unit_page_shows_earlier_owners_as_history(cliente_a, unidad_a):
     assert "Condóminos anteriores" in contenido
     assert contenido.index("Dueño Actual") < contenido.index("Dueña Anterior")
     assert "Cambio de dueño" in contenido
+
+
+def test_a_future_owner_is_not_listed_as_an_earlier_one(cliente_a, unidad_a):
+    # Review of phase 1B: an owner registered from a later date (a sale
+    # already signed) is not "anterior"; it gets its own list.
+    hoy = timezone.localdate()
+    Condomino.objects.create(
+        unidad=unidad_a,
+        nombre="Dueña Anterior",
+        fecha_inicio=date(2020, 1, 1),
+        fecha_fin=date(2024, 12, 31),
+    )
+    Condomino.objects.create(
+        unidad=unidad_a,
+        nombre="Dueño Actual",
+        fecha_inicio=date(2025, 1, 1),
+        fecha_fin=hoy + timedelta(days=9),
+    )
+    Condomino.objects.create(
+        unidad=unidad_a,
+        nombre="Dueño Futuro",
+        fecha_inicio=hoy + timedelta(days=10),
+    )
+
+    response = cliente_a.get(unidad_a.get_absolute_url())
+
+    anteriores = [c.nombre for c in response.context["condominos_anteriores"]]
+    assert anteriores == ["Dueña Anterior"]
+    assert [c.nombre for c in response.context["condominos_proximos"]] == [
+        "Dueño Futuro"
+    ]
+    contenido = response.content.decode()
+    assert contenido.index("Próximos condóminos") < contenido.index("Dueño Futuro")
+    assert contenido.index("Dueño Futuro") < contenido.index("Condóminos anteriores")
 
 
 def test_panel_form_labels_have_no_colon(cliente_a, condominio_a):

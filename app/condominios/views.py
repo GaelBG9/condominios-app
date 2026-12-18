@@ -309,8 +309,16 @@ class UnidadDetalle(DatosDelUsuarioMixin, DetailView):
         actual = self.object.condomino_vigente(hoy)
         contexto["condomino_actual"] = actual
         # The owner is edited from the unit; the earlier ones stay as history.
-        contexto["condominos_anteriores"] = self.object.condominos.exclude(
-            pk=getattr(actual, "pk", None)
+        # One registered from a later date (a sale already signed) is not an
+        # earlier one: it has its own list, so it can still be edited.
+        otros = self.object.condominos.exclude(pk=getattr(actual, "pk", None))
+        contexto["condominos_proximos"] = otros.filter(fecha_inicio__gt=hoy).order_by(
+            "fecha_inicio"
+        )
+        contexto["condominos_anteriores"] = otros.filter(fecha_inicio__lte=hoy)
+        contexto["listas_de_condominos"] = (
+            ("Próximos condóminos", contexto["condominos_proximos"]),
+            ("Condóminos anteriores", contexto["condominos_anteriores"]),
         )
         contexto["cuotas"] = self.object.cuotas.all()
         contexto["cuota_vigente"] = self.object.cuota_vigente(hoy)

@@ -38,15 +38,15 @@
     </div>
   {% endif %}
 
-  {% if condominos_anteriores %}
-    <h3>Condóminos anteriores</h3>
+  {% for titulo_lista, condominos in listas_de_condominos %}{% if condominos %}
+    <h3>{{ titulo_lista }}</h3>
     <div class="tabla-contenedor">
     <table>
       <thead>
         <tr><th>Nombre</th><th>WhatsApp</th><th>Desde</th><th>Hasta</th><th><span class="solo-lector">Editar</span></th></tr>
       </thead>
       <tbody>
-        {% for condomino in condominos_anteriores %}
+        {% for condomino in condominos %}
           <tr class="fila-enlace">
             <td><a class="enlace-fila" href="{% url 'condominios:condomino_editar' condomino.pk %}">{{ condomino.nombre }}</a></td>
             <td>{{ condomino.telefono_whatsapp|default:"—" }}</td>
@@ -58,7 +58,7 @@
       </tbody>
     </table>
     </div>
-  {% endif %}
+  {% endif %}{% endfor %}
 
   <div class="encabezado-bloque">
     <h2>Cuota de mantenimiento</h2>
