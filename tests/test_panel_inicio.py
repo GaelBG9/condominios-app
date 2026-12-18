@@ -201,6 +201,17 @@ def test_home_without_condominios_offers_to_create_one(client, ana):
     assert f'href="{reverse("condominios:crear")}"' in contenido
 
 
+def test_home_with_condominios_has_no_create_button(client, ana, alfa):
+    # Creating a condominio is rare: it lives on the Condominios page only.
+    crear_unidad(alfa, "Torre Prueba", "101")
+    client.force_login(ana)
+
+    contenido = client.get(reverse("panel_inicio")).content.decode()
+
+    assert "Torre Prueba" in contenido
+    assert f'href="{reverse("condominios:crear")}"' not in contenido
+
+
 def test_static_urls_carry_a_version_so_browsers_reload_new_styles():
     # Without it the browser kept the old CSS after task 1B.2.
     html = Template("{% load estaticos %}{% static_v 'css/sitio.css' %}").render(
