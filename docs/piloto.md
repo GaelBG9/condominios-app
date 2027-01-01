@@ -18,6 +18,8 @@ Antes de empezar, en cada terminal: activar el `.venv` y `docker compose up -d`.
 
 ## 3. Corregir en el panel (`/panel/condominios/`)
 
+Apunta cada cambio en un archivo dentro de `recibos-dufore/` (no se sube al repo): la base local no pasa a producción y habrá que rehacerlos allí (tarea 2.5).
+
 1. Renombrar cada condominio con el nombre de la tabla 7.3 del cahier (por ejemplo "Chartres, Edificio K1" → "Chartres K1") y revisar su domicilio, que es el que sale en el recibo.
 2. Revisar las unidades que señaló el informe de la importación.
 3. Cargar el teléfono de WhatsApp de los condóminos de los condominios del piloto. **Para la primera prueba, usar tu propio teléfono** en una unidad, para que el primer mensaje te llegue a ti.
