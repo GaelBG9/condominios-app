@@ -7,15 +7,37 @@ since task 1.11 its "Validar" button issues the receipts with
 `datos_validacion()`.
 """
 
+from typing import ClassVar
+
 from django import forms
 
 from app.administradoras.formularios import SinDosPuntos
 from app.cobranza.emision import DatosValidacion
 from app.cobranza.montos import calcular_montos
 from app.cobranza.periodo import texto_a_mes
-from app.condominios.models import Condominio, CuotaExtraordinaria
+from app.condominios.models import CuotaExtraordinaria
 
 PREFIJO_EXTRAORDINARIA = "extraordinaria_"
+A_TIEMPO = "a_tiempo"
+# The surcharges of a condominio (R25) as the staff chooses them.
+ETIQUETAS_RECARGO = {
+    "recargo_mes": "Tarde en el mes",
+    "recargo_mes_siguiente": "A partir del mes siguiente",
+}
+
+
+class PuntualidadSelect(forms.RadioSelect):
+    """Radio buttons that carry each surcharge for the preview script."""
+
+    recargos: ClassVar = {}
+
+    def create_option(self, name, value, *args, **kwargs):
+        opcion = super().create_option(name, value, *args, **kwargs)
+        recargo = self.recargos.get(value)
+        if recargo:
+            opcion["attrs"]["data-recargo-tipo"] = recargo.tipo
+            opcion["attrs"]["data-recargo-valor"] = str(recargo.valor)
+        return opcion
 
 
 def num_meses_de(datos):
@@ -172,24 +194,39 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
                 )
             )
 
-        # Late fee (H2): only where the condominio has a rule. Most of
-        # table 7.3 still says "Por definir": they have no late fee for now.
-        self.tiene_moratorio = (
-            condominio.moratorio_tipo != Condominio.TipoMoratorio.NINGUNO
-        )
+        # Surcharges (R25): only those turned on in the condominio; without
+        # any, nothing is asked. The staff chooses: the day from which a
+        # payment is late is not known yet (open question 3).
+        recargos = condominio.recargos
+        self.tiene_moratorio = bool(recargos)
         if self.tiene_moratorio:
-            self.fields["pago_tardio"] = forms.BooleanField(
-                label=f"Pago tardío (moratorio: {self.regla_moratorio()})",
-                required=False,
-                widget=forms.CheckboxInput(attrs={"data-monto": "pago_tardio"}),
+            # With a single surcharge there is nothing to tell apart.
+            etiquetas = (
+                ETIQUETAS_RECARGO
+                if len(recargos) > 1
+                else dict.fromkeys(recargos, "Tarde")
             )
+            self.fields["puntualidad"] = forms.ChoiceField(
+                label="¿Cuándo pagó?",
+                choices=[
+                    (A_TIEMPO, "A tiempo"),
+                    *(
+                        (campo, f"{etiquetas[campo]} (recargo: {recargo})")
+                        for campo, recargo in recargos.items()
+                    ),
+                ],
+                initial=A_TIEMPO,
+                widget=PuntualidadSelect,
+            )
+            # After the field exists: Django copies the widget.
+            self.fields["puntualidad"].widget.recargos = recargos
             self.fields["moratorio"] = forms.DecimalField(
-                label="Moratorio",
+                label="Recargo",
                 required=False,
                 max_digits=10,
                 decimal_places=2,
                 min_value=0,
-                help_text="Vacío: se usa el moratorio propuesto. Escribe 0 para no cobrarlo.",
+                help_text="Vacío: se usa el recargo propuesto. Escribe 0 para no cobrarlo.",
                 widget=forms.NumberInput(
                     attrs={"step": "0.01", "data-monto": "moratorio"}
                 ),
@@ -277,12 +314,11 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
             )
         return aviso
 
-    def regla_moratorio(self):
-        """The rule in words, e.g. "20 % del mantenimiento" or "$400.00"."""
-        valor = self.condominio.moratorio_valor
-        if self.condominio.moratorio_tipo == Condominio.TipoMoratorio.PORCENTAJE:
-            return f"{valor.normalize():f} % del mantenimiento"
-        return f"${valor} fijo"
+    @staticmethod
+    def recargo_elegido(datos):
+        """The surcharge chosen, or None for a payment on time."""
+        puntualidad = datos.get("puntualidad") or A_TIEMPO
+        return None if puntualidad == A_TIEMPO else puntualidad
 
     def clean_mes(self):
         """Reads "2026-12" (the browser month field) as date(2026, 12, 1)."""
@@ -296,10 +332,14 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
     def clean(self):
         datos = super().clean()
         self.revisar_mantenimiento_propuesto(datos)
-        if datos.get("moratorio") is not None and not datos.get("pago_tardio"):
+        if (
+            datos.get("moratorio") is not None
+            and "puntualidad" not in self.errors
+            and self.recargo_elegido(datos) is None
+        ):
             self.add_error(
                 "moratorio",
-                "Marca «Pago tardío» para cobrar un moratorio, o deja el campo vacío.",
+                "Elige cuándo pagó para cobrar un recargo, o deja el campo vacío.",
             )
         # The staff changed the month of a form where a fee was checked, and
         # that fee has no installment in the new month: it is no longer
@@ -353,7 +393,7 @@ class ValidarComprobanteForm(SinDosPuntos, forms.Form):
             self.condominio,
             datos["mantenimiento"],
             self.extraordinarias_marcadas(datos),
-            pago_tardio=bool(datos.get("pago_tardio")),
+            recargo=self.recargo_elegido(datos),
             moratorio=datos.get("moratorio"),
             montos_unidad={c.pk: c.monto_unidad for c in self.extraordinarias},
         )

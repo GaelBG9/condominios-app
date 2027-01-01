@@ -207,7 +207,10 @@ def test_the_proof_page_shows_the_full_private_link(client, ana, recibo):
 @pytest.mark.django_db(transaction=True)
 def test_the_migration_gives_each_old_receipt_its_own_code():
     executor = MigrationExecutor(connection)
-    antes = [("cobranza", "0004_recibo")]
+    antes = [
+        ("cobranza", "0004_recibo"),
+        ("condominios", "0004_cuota_extraordinaria_creada"),
+    ]
     despues = [("cobranza", "0005_recibo_codigo_descarga")]
     executor.migrate(antes)
     apps = executor.loader.project_state(antes).apps

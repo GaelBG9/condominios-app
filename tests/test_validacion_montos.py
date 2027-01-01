@@ -1,7 +1,7 @@
 """Tests for the amounts on the validation page (task 1.8, H2).
 
-Criteria: CA7 and CA8 seen from the page, the "pago tardío" checkbox only
-where the condominio has a late-fee rule, the editable late fee, and the
+Criteria: CA7 and CA8 seen from the page, the surcharges offered only
+where the condominio has them turned on (CA28), the editable late fee, and the
 "Calcular" button, which saves nothing. All names, amounts and files are
 invented test data, except the amounts of CA7 and CA8.
 """
@@ -90,8 +90,8 @@ def tecamachalco(client, alfa):
         alfa,
         "Tecamachalco Prueba",
         "4754",
-        moratorio_tipo="porcentaje",
-        moratorio_valor=Decimal(10),
+        recargo_mes=Decimal(10),
+        recargo_mes_tipo="porcentaje",
     )
 
 
@@ -103,8 +103,8 @@ def montpellier(client, alfa):
         alfa,
         "Montpellier Prueba",
         "2200",
-        moratorio_tipo="porcentaje",
-        moratorio_valor=Decimal(20),
+        recargo_mes=Decimal(20),
+        recargo_mes_tipo="porcentaje",
     )
     extraordinaria(
         comprobante, "300", CuotaExtraordinaria.Modo.SUMADA_AL_MENSUAL, "Sumada inv."
@@ -146,16 +146,16 @@ def test_page_shows_the_prefilled_amounts(client, ana, tecamachalco):
     montos = response.context["montos"]
     assert montos.total == Decimal("4754.00")
     assert montos.moratorio == Decimal("0.00")
-    assert montos.moratorio_propuesto == Decimal("475.40")
+    assert montos.moratorio_propuesto == Decimal("0.00")
     html = response.content.decode()
     assert 'data-desglose="total">4754.00<' in html
-    assert "Pago tardío (moratorio: 10 % del mantenimiento)" in html
+    assert "Tarde (recargo: 10 % del mantenimiento)" in html
 
 
 def test_ca7_late_payment_in_tecamachalco(client, ana, tecamachalco):
     client.force_login(ana)
 
-    response = calcular(client, tecamachalco, pago_tardio="on")
+    response = calcular(client, tecamachalco, puntualidad="recargo_mes")
 
     assert response.status_code == 200
     montos = response.context["montos"]
@@ -167,7 +167,7 @@ def test_ca7_late_payment_in_tecamachalco(client, ana, tecamachalco):
 def test_ca8_late_payment_in_montpellier(client, ana, montpellier):
     client.force_login(ana)
 
-    response = calcular(client, montpellier, pago_tardio="on")
+    response = calcular(client, montpellier, puntualidad="recargo_mes")
 
     montos = response.context["montos"]
     assert montos.extraordinaria_sumada == Decimal("300.00")
@@ -198,7 +198,9 @@ def test_unchecked_special_fees_are_left_out(client, ana, montpellier):
 def test_staff_can_edit_the_late_fee(client, ana, tecamachalco):
     client.force_login(ana)
 
-    response = calcular(client, tecamachalco, pago_tardio="on", moratorio="100")
+    response = calcular(
+        client, tecamachalco, puntualidad="recargo_mes", moratorio="100"
+    )
 
     montos = response.context["montos"]
     assert montos.moratorio == Decimal("100.00")
@@ -208,27 +210,29 @@ def test_staff_can_edit_the_late_fee(client, ana, tecamachalco):
 def test_staff_can_forgive_the_late_fee_with_zero(client, ana, tecamachalco):
     client.force_login(ana)
 
-    response = calcular(client, tecamachalco, pago_tardio="on", moratorio="0")
+    response = calcular(client, tecamachalco, puntualidad="recargo_mes", moratorio="0")
 
     assert response.context["montos"].total == Decimal("4754.00")
 
 
 def test_typed_late_fee_without_late_payment_is_an_error(client, ana, tecamachalco):
-    # Typing a late fee and forgetting the checkbox must not drop it silently.
+    # Typing a late fee and leaving «A tiempo» must not drop it silently.
     client.force_login(ana)
 
     response = calcular(client, tecamachalco, moratorio="100")
 
     assert response.status_code == 400
     assert response.context["montos"] is None
-    assert "Marca «Pago tardío»" in response.content.decode()
+    assert "Elige cuándo pagó" in response.content.decode()
 
 
 def test_staff_can_change_the_maintenance_fee(client, ana, tecamachalco):
     # The late fee follows the amount typed, not the stored fee.
     client.force_login(ana)
 
-    response = calcular(client, tecamachalco, mantenimiento="9508.00", pago_tardio="on")
+    response = calcular(
+        client, tecamachalco, mantenimiento="9508.00", puntualidad="recargo_mes"
+    )
 
     assert response.context["montos"].moratorio == Decimal("950.80")
 
@@ -242,15 +246,14 @@ def test_invalid_maintenance_fee_shows_no_amounts(client, ana, tecamachalco):
     assert response.context["montos"] is None
 
 
-def test_condominio_without_late_fee_rule_has_no_checkbox(client, ana, alfa):
-    # Most of table 7.3 still says "Por definir": no late fee for now.
+def test_condominio_without_late_fee_rule_offers_no_surcharge(client, ana, alfa):
     comprobante = crear_comprobante(client, alfa, "Rosedal Prueba", "1500")
     client.force_login(ana)
 
     response = detalle(client, comprobante)
 
     campos = set(response.context["form_validar"].fields)
-    assert "pago_tardio" not in campos
+    assert "puntualidad" not in campos
     assert "moratorio" not in campos
     assert response.context["montos"].total == Decimal("1500.00")
 
@@ -261,15 +264,84 @@ def test_fixed_late_fee_is_described_and_applied(client, ana, alfa):
         alfa,
         "Diagonal Prueba",
         "1800",
-        moratorio_tipo="monto_fijo",
-        moratorio_valor=Decimal(400),
+        recargo_mes=Decimal(400),
+        recargo_mes_tipo="monto_fijo",
     )
     client.force_login(ana)
 
-    response = calcular(client, comprobante, pago_tardio="on")
+    response = calcular(client, comprobante, puntualidad="recargo_mes")
 
-    assert "Pago tardío (moratorio: $400.00 fijo)" in response.content.decode()
+    assert "Tarde (recargo: $400.00)" in response.content.decode()
     assert response.context["montos"].total == Decimal("2200.00")
+
+
+@pytest.fixture
+def con_dos_recargos(client, alfa):
+    """CA28: 440 late in the month, 600 from the next month on."""
+    return crear_comprobante(
+        client,
+        alfa,
+        "Dos Recargos Prueba",
+        "2200",
+        recargo_mes=Decimal(440),
+        recargo_mes_siguiente=Decimal(600),
+    )
+
+
+@pytest.mark.parametrize(
+    ("puntualidad", "total"),
+    [
+        ("a_tiempo", "2200"),
+        ("recargo_mes", "2640"),
+        ("recargo_mes_siguiente", "2800"),
+    ],
+)
+def test_ca28_only_the_chosen_surcharge_is_charged(
+    client, ana, con_dos_recargos, puntualidad, total
+):
+    client.force_login(ana)
+
+    response = calcular(client, con_dos_recargos, puntualidad=puntualidad)
+
+    assert response.context["montos"].total == Decimal(total)
+
+
+@pytest.mark.parametrize("activo", ["recargo_mes", "recargo_mes_siguiente"])
+def test_only_the_surcharge_turned_on_is_offered(client, ana, alfa, activo):
+    comprobante = crear_comprobante(
+        client, alfa, "Un Recargo Prueba", "2200", **{activo: Decimal(440)}
+    )
+    client.force_login(ana)
+
+    campo = detalle(client, comprobante).context["form_validar"].fields["puntualidad"]
+
+    assert campo.choices == [
+        ("a_tiempo", "A tiempo"),
+        (activo, "Tarde (recargo: $440.00)"),
+    ]
+
+
+def test_two_surcharges_say_when_each_one_applies(client, ana, con_dos_recargos):
+    client.force_login(ana)
+
+    form = detalle(client, con_dos_recargos).context["form_validar"]
+
+    assert [texto for _, texto in form.fields["puntualidad"].choices] == [
+        "A tiempo",
+        "Tarde en el mes (recargo: $440.00)",
+        "A partir del mes siguiente (recargo: $600.00)",
+    ]
+
+
+def test_a_surcharge_turned_off_meanwhile_is_refused(client, ana, con_dos_recargos):
+    """The form was open while someone turned it off: it is not dropped."""
+    client.force_login(ana)
+    Condominio.objects.update(recargo_mes_siguiente=None)
+
+    response = calcular(client, con_dos_recargos, puntualidad="recargo_mes_siguiente")
+
+    assert response.status_code == 400
+    assert response.context["montos"] is None
 
 
 def test_unit_without_fee_shows_no_amounts(client, ana, alfa):
@@ -286,7 +358,7 @@ def test_unit_without_fee_shows_no_amounts(client, ana, alfa):
 def test_calculating_saves_nothing(client, ana, tecamachalco):
     client.force_login(ana)
 
-    calcular(client, tecamachalco, pago_tardio="on")
+    calcular(client, tecamachalco, puntualidad="recargo_mes")
 
     tecamachalco.refresh_from_db()
     assert tecamachalco.estado == Comprobante.Estado.PENDIENTE
@@ -335,8 +407,8 @@ def test_page_loads_the_preview_script(client, ana, tecamachalco):
     html = detalle(client, tecamachalco).content.decode()
 
     assert "cobranza/montos.js" in html
-    assert 'data-moratorio-tipo="porcentaje"' in html
-    assert 'data-moratorio-valor="10.00"' in html
+    assert 'data-recargo-tipo="porcentaje"' in html
+    assert 'data-recargo-valor="10.00"' in html
 
 
 def test_page_shows_the_total_in_words(client, ana, tecamachalco):
@@ -354,7 +426,7 @@ def test_calcular_updates_the_total_in_words(client, ana, tecamachalco):
     """Task 1.10: CA15 after "Calcular" with the late fee of CA7."""
     client.force_login(ana)
 
-    response = calcular(client, tecamachalco, pago_tardio="on")
+    response = calcular(client, tecamachalco, puntualidad="recargo_mes")
 
     assert response.context["montos"].total_en_letra == (
         "CINCO MIL DOSCIENTOS VEINTINUEVE PESOS 40/100 M.N."

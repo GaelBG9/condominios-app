@@ -14,7 +14,7 @@ from .models import (
 
 @admin.register(Condominio)
 class CondominioAdmin(admin.ModelAdmin):
-    list_display = ("nombre", "administradora", "fecha_baja", "moratorio_tipo")
+    list_display = ("nombre", "administradora", "fecha_baja")
     list_filter = ("administradora",)
     search_fields = ("nombre",)
 

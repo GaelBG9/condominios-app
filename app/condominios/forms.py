@@ -42,8 +42,10 @@ class CondominioForm(SinDosPuntos, forms.ModelForm):
             "permite_anual",
             "permite_parcial",
             "permite_complemento_atrasados",
-            "moratorio_tipo",
-            "moratorio_valor",
+            "recargo_mes",
+            "recargo_mes_tipo",
+            "recargo_mes_siguiente",
+            "recargo_mes_siguiente_tipo",
         )
         labels: ClassVar = {
             "nombre": "Nombre",
@@ -52,8 +54,16 @@ class CondominioForm(SinDosPuntos, forms.ModelForm):
             "permite_anual": "Permite pago anual",
             "permite_parcial": "Permite pago parcial",
             "permite_complemento_atrasados": "Permite complemento o cuotas atrasadas",
-            "moratorio_tipo": "Moratorio",
-            "moratorio_valor": "Valor del moratorio",
+            "recargo_mes": "Recargo por pagar tarde en el mes",
+            "recargo_mes_tipo": "Tipo de recargo (tarde en el mes)",
+            "recargo_mes_siguiente": "Recargo por pagar a partir del mes siguiente",
+            "recargo_mes_siguiente_tipo": "Tipo de recargo (mes siguiente)",
+        }
+        help_texts: ClassVar = {
+            "recargo_mes": "Vacío: no se cobra.",
+            "recargo_mes_siguiente": (
+                "Vacío: no se cobra. Reemplaza al recargo anterior, no se suman."
+            ),
         }
 
     def clean_nombre(self):
@@ -67,18 +77,20 @@ class CondominioForm(SinDosPuntos, forms.ModelForm):
 
     def clean(self):
         datos = super().clean()
-        tipo = datos.get("moratorio_tipo")
-        valor = datos.get("moratorio_valor")
-        if tipo is None or valor is None:
-            return datos
-        if tipo == Condominio.TipoMoratorio.NINGUNO:
-            # Without late fee the value means nothing: store 0, as the
-            # database requires, whatever was typed.
-            datos["moratorio_valor"] = Decimal(0)
-        elif valor <= 0:
-            self.add_error("moratorio_valor", "Escribe un valor mayor que cero.")
-        elif tipo == Condominio.TipoMoratorio.PORCENTAJE and valor > 100:
-            self.add_error("moratorio_valor", "Un porcentaje no puede pasar de 100.")
+        for campo in ("recargo_mes", "recargo_mes_siguiente"):
+            valor = datos.get(campo)
+            if valor is None:
+                continue
+            if valor <= 0:
+                self.add_error(
+                    campo,
+                    "Escribe un valor mayor que cero, o déjalo vacío para no cobrarlo.",
+                )
+            elif (
+                datos.get(f"{campo}_tipo") == Condominio.TipoRecargo.PORCENTAJE
+                and valor > 100
+            ):
+                self.add_error(campo, "Un porcentaje no puede pasar de 100.")
         return datos
 
 

@@ -351,3 +351,14 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 **Alternativas**: borrar el código de varios meses; un recibo por cada mes atrasado; un solo moratorio, como hasta ahora.
 
 **Por qué**: el Excel de diciembre de 2026 tiene pagos de varios meses y anuales en tres condominios; el autor los considera excepciones, probablemente atrasos. Desactivar las opciones impide los pagos adelantados sin perder lo que hace falta para los atrasos. Con una cifra, el personal ve exactamente lo que se cobra, a cambio de actualizarla si cambia la cuota.
+
+## 2027-01-01 — Dos recargos por condominio, en pesos o en porcentaje (tarea 2.15)
+
+**Decisión**: `Condominio` guarda dos recargos, `recargo_mes` (tarde en el mes) y `recargo_mes_siguiente`, cada uno con su tipo: pesos (predeterminado) o porcentaje del mantenimiento. Un valor vacío es un recargo desactivado; no hay una casilla aparte que pueda contradecirlo. Al validar, el personal responde "¿Cuándo pagó?" y solo se cobra el recargo elegido. Cambia la decisión anterior de quitar el porcentaje.
+- **Migración**: la regla única se copia a los dos recargos, porque antes se cobraba igual sin importar cuánto se atrasara el pago. Así ningún condominio cambia lo que cobra.
+- **`configurar_opciones_pago`** solo rellena los recargos de un condominio que no tiene ninguno, para no pisar los montos capturados en el panel.
+- **Recibos**: no cambian. El importe cobrado se sigue guardando en `Recibo.moratorio` y el PDF conserva su texto (R8).
+
+**Alternativas**: solo pesos; un solo tipo para los dos recargos; elegir el recargo automáticamente según la fecha.
+
+**Por qué**: el porcentaje sirve donde cada departamento paga distinto (Tecamachalco) y evita dejar condominios sin recargo mientras la clienta manda los montos. La elección automática espera a saber desde qué día un pago es tardío (pregunta 3 del cahier).

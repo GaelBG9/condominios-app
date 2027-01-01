@@ -40,16 +40,10 @@
         {% if condominio.permite_complemento_atrasados %}<li class="etiqueta">Complemento o cuotas atrasadas</li>{% endif %}
       </ul>
     </dd>
-    <dt>Moratorio</dt>
-    <dd>
-      {% if condominio.moratorio_tipo == "porcentaje" %}
-        {{ condominio.moratorio_valor }} % del mantenimiento
-      {% elif condominio.moratorio_tipo == "monto_fijo" %}
-        ${{ condominio.moratorio_valor }} fijos
-      {% else %}
-        Ninguno
-      {% endif %}
-    </dd>
+    <dt>Recargo por pagar tarde en el mes</dt>
+    <dd>{{ condominio.recargos.recargo_mes|default:"No se cobra" }}</dd>
+    <dt>Recargo a partir del mes siguiente</dt>
+    <dd>{{ condominio.recargos.recargo_mes_siguiente|default:"No se cobra" }}</dd>
   </dl>
 
   <div class="encabezado-bloque">

@@ -84,8 +84,10 @@ def _datos_condominio(**cambios):
     datos = {
         "nombre": "Residencial Ejemplo",
         "domicilio": "Avenida Falsa 123, Col. Prueba",
-        "moratorio_tipo": "ninguno",
-        "moratorio_valor": "0",
+        "recargo_mes": "",
+        "recargo_mes_tipo": "monto_fijo",
+        "recargo_mes_siguiente": "",
+        "recargo_mes_siguiente_tipo": "monto_fijo",
     }
     datos.update(cambios)
     return datos
@@ -194,8 +196,9 @@ def test_create_condominio_for_own_administradora(cliente_a, administradora_a):
         reverse("condominios:crear"),
         _datos_condominio(
             permite_varios_meses="on",
-            moratorio_tipo="porcentaje",
-            moratorio_valor="20",
+            recargo_mes="440",
+            recargo_mes_siguiente="20",
+            recargo_mes_siguiente_tipo="porcentaje",
         ),
     )
 
@@ -204,8 +207,17 @@ def test_create_condominio_for_own_administradora(cliente_a, administradora_a):
     assert condominio.administradora == administradora_a
     assert condominio.permite_varios_meses
     assert not condominio.permite_anual
-    assert condominio.moratorio_valor == 20
     assert condominio.activo
+    html = cliente_a.get(condominio.get_absolute_url()).content.decode()
+    assert "<dd>$440.00</dd>" in html
+    assert "<dd>20 % del mantenimiento</dd>" in html
+
+
+def test_surcharges_are_in_pesos_by_default(cliente_a):
+    form = cliente_a.get(reverse("condominios:crear")).context["form"]
+
+    assert form["recargo_mes_tipo"].value() == "monto_fijo"
+    assert form["recargo_mes_siguiente_tipo"].value() == "monto_fijo"
 
 
 def test_administradora_sent_in_the_form_is_ignored(
@@ -246,12 +258,13 @@ def test_same_name_is_allowed_in_another_administradora(cliente_a, condominio_b)
         ("monto_fijo", "-5", "mayor que cero"),
     ],
 )
-def test_incoherent_late_fee_is_rejected_with_a_message(
-    cliente_a, tipo, valor, mensaje
+@pytest.mark.parametrize("campo", ["recargo_mes", "recargo_mes_siguiente"])
+def test_incoherent_surcharge_is_rejected_with_a_message(
+    cliente_a, campo, tipo, valor, mensaje
 ):
     response = cliente_a.post(
         reverse("condominios:crear"),
-        _datos_condominio(moratorio_tipo=tipo, moratorio_valor=valor),
+        _datos_condominio(**{campo: valor, f"{campo}_tipo": tipo}),
     )
 
     assert response.status_code == 200
@@ -259,13 +272,18 @@ def test_incoherent_late_fee_is_rejected_with_a_message(
     assert not Condominio.objects.exists()
 
 
-def test_late_fee_value_is_ignored_when_there_is_no_late_fee(cliente_a):
+def test_emptying_a_surcharge_turns_it_off(cliente_a, condominio_a):
+    condominio_a.recargo_mes = Decimal(400)
+    condominio_a.recargo_mes_siguiente = Decimal(600)
+    condominio_a.save()
+
     cliente_a.post(
-        reverse("condominios:crear"),
-        _datos_condominio(moratorio_tipo="ninguno", moratorio_valor="400"),
+        reverse("condominios:editar", args=[condominio_a.pk]),
+        _datos_condominio(recargo_mes_siguiente="600"),
     )
 
-    assert Condominio.objects.get().moratorio_valor == 0
+    condominio_a.refresh_from_db()
+    assert list(condominio_a.recargos) == ["recargo_mes_siguiente"]
 
 
 def test_edit_condominio_keeps_its_administradora(
@@ -679,9 +697,7 @@ def test_ca25_create_a_condominio_with_its_units_from_the_screens(
 ):
     cliente_a.post(
         reverse("condominios:crear"),
-        _datos_condominio(
-            permite_anual="on", moratorio_tipo="monto_fijo", moratorio_valor="400"
-        ),
+        _datos_condominio(permite_anual="on", recargo_mes="400"),
     )
     condominio = Condominio.objects.get()
     for identificador in ("101", "102", "PHC"):
@@ -704,7 +720,7 @@ def test_ca25_create_a_condominio_with_its_units_from_the_screens(
     )
 
     assert condominio.administradora == administradora_a
-    assert condominio.moratorio_valor == 400
+    assert condominio.recargo_mes == 400
     assert sorted(condominio.unidades.values_list("identificador", flat=True)) == [
         "101",
         "102",

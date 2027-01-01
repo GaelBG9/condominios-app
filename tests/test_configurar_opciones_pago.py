@@ -48,9 +48,12 @@ def opciones(nombre):
         c.permite_anual,
         c.permite_parcial,
         c.permite_complemento_atrasados,
-        c.moratorio_tipo,
-        c.moratorio_valor,
+        {campo: str(recargo) for campo, recargo in c.recargos.items()},
     )
+
+
+def ambos(recargo):
+    return {"recargo_mes": recargo, "recargo_mes_siguiente": recargo}
 
 
 def test_la_tabla_tiene_los_13_condominios():
@@ -71,24 +74,21 @@ def test_aplica_cada_fila_de_la_tabla_7_3(alfa):
         False,
         True,
         True,
-        "ninguno",
-        Decimal(0),
+        {},
     )
     assert opciones("Obrero Mundial 530") == (
         False,
         False,
         False,
         False,
-        "ninguno",
-        Decimal(0),
+        {},
     )
     assert opciones("Tecamachalco 109") == (
         False,
         False,
         False,
         True,
-        "porcentaje",
-        Decimal(10),
+        ambos("10 % del mantenimiento"),
     )
     for montpellier in ("Montpellier J1", "Montpellier J2"):
         assert opciones(montpellier) == (
@@ -96,11 +96,16 @@ def test_aplica_cada_fila_de_la_tabla_7_3(alfa):
             False,
             False,
             True,
-            "porcentaje",
-            Decimal(20),
+            ambos("20 % del mantenimiento"),
         )
     for nombre in ("Amsterdam 316", "Torreón 5", "Chartres K1", "Chartres K2"):
-        assert opciones(nombre) == (False, False, False, False, "ninguno", Decimal(0))
+        assert opciones(nombre) == (
+            False,
+            False,
+            False,
+            False,
+            {},
+        )
 
 
 @pytest.mark.parametrize("nombre", TABLA_7_3)
@@ -118,8 +123,6 @@ def test_corrige_valores_que_no_coinciden_con_la_tabla(alfa):
         alfa,
         "Amsterdam 316",
         permite_anual=True,
-        moratorio_tipo="monto_fijo",
-        moratorio_valor=Decimal(400),
     )
 
     salida = configurar()
@@ -130,9 +133,19 @@ def test_corrige_valores_que_no_coinciden_con_la_tabla(alfa):
         False,
         False,
         False,
-        "ninguno",
-        Decimal(0),
+        {},
     )
+
+
+def test_no_pisa_los_recargos_capturados_en_el_panel(alfa):
+    """R25: the amounts the client sends are typed in the panel."""
+    crear(alfa, "Montpellier J1", recargo_mes=Decimal(440))
+    crear(alfa, "Amsterdam 316", recargo_mes_siguiente=Decimal(300))
+
+    configurar()
+
+    assert opciones("Montpellier J1")[3:] == (True, {"recargo_mes": "$440.00"})
+    assert opciones("Amsterdam 316")[4] == {"recargo_mes_siguiente": "$300.00"}
 
 
 def test_busca_el_nombre_sin_importar_mayusculas(alfa):
@@ -161,7 +174,7 @@ def test_simular_no_guarda_nada(alfa):
 
     assert "SIMULACIÓN" in salida
     assert "Montpellier J1: " in salida  # the change is shown...
-    assert opciones("Montpellier J1")[4] == "ninguno"  # ...but not saved
+    assert opciones("Montpellier J1")[4] == {}  # ...but not saved
 
 
 def test_avisa_de_los_condominios_no_encontrados_y_de_los_que_sobran(alfa):
@@ -179,7 +192,7 @@ def test_no_toca_los_condominios_de_otra_administradora(alfa):
 
     configurar()
 
-    assert opciones("Montpellier J1")[4] == "ninguno"
+    assert opciones("Montpellier J1")[4] == {}
 
 
 def test_administradora_inexistente(alfa):

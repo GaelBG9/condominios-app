@@ -79,8 +79,10 @@ def test_new_condominio_is_active_with_no_options_and_no_late_fee(condominio_a):
     assert not condominio_a.permite_anual
     assert not condominio_a.permite_parcial
     assert not condominio_a.permite_complemento_atrasados
-    assert condominio_a.moratorio_tipo == Condominio.TipoMoratorio.NINGUNO
-    assert condominio_a.moratorio_valor == 0
+    assert condominio_a.recargos == {}
+    # Pesos unless the staff chooses a percentage (R25).
+    assert condominio_a.recargo_mes_tipo == Condominio.TipoRecargo.MONTO_FIJO
+    assert condominio_a.recargo_mes_siguiente_tipo == Condominio.TipoRecargo.MONTO_FIJO
 
 
 def test_condominio_with_fecha_baja_is_not_listed_as_active(
@@ -97,46 +99,41 @@ def test_condominio_with_fecha_baja_is_not_listed_as_active(
     assert list(Condominio.objects.activos()) == [condominio_a]
 
 
-def test_late_fee_rules_that_are_valid_can_be_saved(administradora_a):
-    porcentaje = Condominio.objects.create(
+def test_each_surcharge_is_saved_with_its_own_type(administradora_a):
+    condominio = Condominio.objects.create(
         administradora=administradora_a,
-        nombre="Torre Porcentaje",
+        nombre="Torre Recargos",
         domicilio="Calle 4",
-        moratorio_tipo=Condominio.TipoMoratorio.PORCENTAJE,
-        moratorio_valor=Decimal(20),
-    )
-    fijo = Condominio.objects.create(
-        administradora=administradora_a,
-        nombre="Torre Fijo",
-        domicilio="Calle 5",
-        moratorio_tipo=Condominio.TipoMoratorio.MONTO_FIJO,
-        moratorio_valor=Decimal("400.00"),
+        recargo_mes=Decimal(400),
+        recargo_mes_siguiente=Decimal(20),
+        recargo_mes_siguiente_tipo=Condominio.TipoRecargo.PORCENTAJE,
     )
 
-    porcentaje.refresh_from_db()
-    fijo.refresh_from_db()
-    assert porcentaje.moratorio_valor == Decimal("20.00")
-    assert fijo.moratorio_valor == Decimal("400.00")
+    condominio.refresh_from_db()
+    assert {campo: str(r) for campo, r in condominio.recargos.items()} == {
+        "recargo_mes": "$400.00",
+        "recargo_mes_siguiente": "20 % del mantenimiento",
+    }
 
 
+@pytest.mark.parametrize("campo", ["recargo_mes", "recargo_mes_siguiente"])
 @pytest.mark.parametrize(
     ("tipo", "valor"),
     [
-        ("ninguno", Decimal(10)),
         ("porcentaje", Decimal(0)),
         ("porcentaje", Decimal("100.01")),
         ("monto_fijo", Decimal(0)),
         ("monto_fijo", Decimal(-5)),
+        ("inventado", Decimal(5)),
     ],
 )
-def test_invalid_late_fee_rule_is_rejected(administradora_a, tipo, valor):
+def test_invalid_surcharge_is_rejected(administradora_a, campo, tipo, valor):
     with pytest.raises(IntegrityError):
         Condominio.objects.create(
             administradora=administradora_a,
             nombre="Torre Mala",
             domicilio="Calle 6",
-            moratorio_tipo=tipo,
-            moratorio_valor=valor,
+            **{campo: valor, f"{campo}_tipo": tipo},
         )
 
 
