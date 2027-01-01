@@ -26,14 +26,11 @@ PORCENTAJE = Condominio.TipoMoratorio.PORCENTAJE
 class Opciones:
     """One row of table 7.3.
 
-    The table has a single column "Varios meses / anual": it sets both
-    `permite_varios_meses` and `permite_anual`. The monthly payment is
-    always allowed, so it has no field. "Por definir" late fees are
-    "ninguno" (decided on 2026-12-16): staff can still type the amount by
-    hand when validating.
+    Every condominio only takes monthly payments (R24), so "varios meses"
+    and "anual" have no field: they are always turned off. Unknown late
+    fees are "ninguno" (decided on 2026-12-16).
     """
 
-    varios_meses_anual: bool = False
     parcial: bool = False
     complemento_atrasados: bool = False
     moratorio_tipo: str = NINGUNO
@@ -41,8 +38,8 @@ class Opciones:
 
     def campos(self):
         return {
-            "permite_varios_meses": self.varios_meses_anual,
-            "permite_anual": self.varios_meses_anual,
+            "permite_varios_meses": False,
+            "permite_anual": False,
             "permite_parcial": self.parcial,
             "permite_complemento_atrasados": self.complemento_atrasados,
             "moratorio_tipo": self.moratorio_tipo,
@@ -57,12 +54,9 @@ TABLA_7_3 = {
     "Torreón 5": Opciones(),
     "Iztaccihuatl 12": Opciones(),
     "Gabriel Mancera 332": Opciones(),
-    "Diagonal San Antonio 914": Opciones(
-        varios_meses_anual=True, parcial=True, complemento_atrasados=True
-    ),
-    "Obrero Mundial 530": Opciones(varios_meses_anual=True),
+    "Diagonal San Antonio 914": Opciones(parcial=True, complemento_atrasados=True),
+    "Obrero Mundial 530": Opciones(),
     "Tecamachalco 109": Opciones(
-        varios_meses_anual=True,
         complemento_atrasados=True,
         moratorio_tipo=PORCENTAJE,
         moratorio_valor=Decimal(10),

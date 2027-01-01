@@ -63,29 +63,28 @@ def test_aplica_cada_fila_de_la_tabla_7_3(alfa):
 
     salida = configurar()
 
-    assert "Condominios actualizados: 5" in salida  # the other 8 keep defaults
-    assert "Ya estaban bien: 8" in salida
+    assert "Condominios actualizados: 4" in salida  # the other 9 keep defaults
+    assert "Ya estaban bien: 9" in salida
     assert "No encontrado" not in salida
-    # One column "Varios meses / anual" sets both options.
     assert opciones("Diagonal San Antonio 914") == (
-        True,
-        True,
+        False,
+        False,
         True,
         True,
         "ninguno",
         Decimal(0),
     )
     assert opciones("Obrero Mundial 530") == (
-        True,
-        True,
+        False,
+        False,
         False,
         False,
         "ninguno",
         Decimal(0),
     )
     assert opciones("Tecamachalco 109") == (
-        True,
-        True,
+        False,
+        False,
         False,
         True,
         "porcentaje",
@@ -102,6 +101,16 @@ def test_aplica_cada_fila_de_la_tabla_7_3(alfa):
         )
     for nombre in ("Amsterdam 316", "Torreón 5", "Chartres K1", "Chartres K2"):
         assert opciones(nombre) == (False, False, False, False, "ninguno", Decimal(0))
+
+
+@pytest.mark.parametrize("nombre", TABLA_7_3)
+def test_todos_los_condominios_son_solo_mensuales(alfa, nombre):
+    """R24: the options are turned off even where they were on before."""
+    crear(alfa, nombre, permite_varios_meses=True, permite_anual=True)
+
+    configurar()
+
+    assert opciones(nombre)[:2] == (False, False)
 
 
 def test_corrige_valores_que_no_coinciden_con_la_tabla(alfa):

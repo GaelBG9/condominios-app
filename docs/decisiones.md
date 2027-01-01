@@ -339,3 +339,15 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 **Alternativas**: copiar `letra.py` en JavaScript (dos copias del texto legal del recibo); una biblioteca de animaciones o de navegación sin recarga (dependencia nueva para un efecto pequeño).
 
 **Por qué**: la lentitud venía de la configuración local, no del código; corregirla en el ejemplo evita que la sufra cualquiera que instale el proyecto. El fundido entre páginas no necesita JavaScript ni dependencias y se apaga solo donde no se admite.
+
+## 2027-01-01 — Solo pagos mensuales, dos recargos y producción aprobada (respuestas de la clienta)
+
+**Decisión**: tras la junta con la clienta:
+- **Solo mensual (R24)**: `configurar_opciones_pago` desactiva "varios meses" y "anual" en los 13 condominios. Si alguien debe varios meses y los paga juntos, se hace un solo recibo: por eso el código de "varios meses" no se borra, sino que la tarea 2.16 lo convierte en "meses atrasados" y quita "anual".
+- **Dos recargos (R25)**: uno para quien paga tarde dentro del mes y otro desde el mes siguiente, activables por condominio y en pesos, no en porcentaje: la clienta prefiere escribir la cifra. Solo queda escrita la regla; se desarrolla en la tarea 2.15.
+- **Producción**: DigitalOcean con Dokploy y respaldos diarios en Backblaze B2, a nombre de la empresa. Sustituye la idea de Oracle Cloud y Caddy.
+- **WhatsApp automático**: aprobado, pero se deja para el final, a la espera de la cuenta de Meta Business. Se arranca con el botón.
+
+**Alternativas**: borrar el código de varios meses; un recibo por cada mes atrasado; un solo moratorio, como hasta ahora.
+
+**Por qué**: el Excel de diciembre de 2026 tiene pagos de varios meses y anuales en tres condominios; el autor los considera excepciones, probablemente atrasos. Desactivar las opciones impide los pagos adelantados sin perder lo que hace falta para los atrasos. Con una cifra, el personal ve exactamente lo que se cobra, a cambio de actualizarla si cambia la cuota.

@@ -1,6 +1,6 @@
 # Cahier des charges — Gestión de comprobantes y recibos de condominios
 
-Versión 0.2 — 13 de diciembre de 2026
+Versión 0.3 — 1 de enero de 2027 (respuestas de la clienta y propuesta de producción aprobada)
 Autor: Gaël Boënnec
 Cliente: empresa administradora de condominios (Du Foré)
 
@@ -32,7 +32,7 @@ Problemas observados en el Excel de diciembre de 2026:
 
 Una aplicación web en la que:
 - el condómino sube su comprobante sin crear cuenta;
-- la administración lo valida, indicando excepciones (pago tardío, varios meses, cuota extraordinaria);
+- la administración lo valida, indicando excepciones (pago tardío, cuota extraordinaria);
 - el sistema genera el recibo con folio correcto y total en letra automático, idéntico al recibo actual;
 - el recibo se envía por WhatsApp desde la línea de la empresa;
 - la administración ve qué departamentos no han pagado el mes.
@@ -72,7 +72,7 @@ Resultado esperado: cero captura en Excel, cero envíos uno por uno, cero folios
 
 **Decidido**: todo el personal de la empresa puede tener acceso de administración, a criterio de la directora.
 **Decidido**: cada usuario pertenece a una empresa administradora y solo ve los datos de esa empresa.
-**Por definir**: si algún permiso debe quedar reservado a la directora (por ejemplo, dar de baja un condominio o cambiar cuotas). Ver sección 12.
+**Decidido** (respuesta de la clienta, diciembre de 2026): en la operación diaria no hay acciones reservadas a la directora; el personal tiene los mismos permisos (cambiar cuotas, dar de baja un condominio). La gestión de accesos (H9) sigue siendo de la directora.
 
 ## 5. Funcionalidades
 
@@ -89,7 +89,7 @@ Como condómino, quiero subir la foto o PDF de mi comprobante desde el celular, 
 Como personal de administración, quiero ver cada comprobante pendiente junto a un formulario prellenado (condómino, cuota de la unidad, mes que indicó el condómino) para validarlo o rechazarlo en pocos segundos.
 - El mes propuesto es el que eligió quien subió el comprobante; el personal puede corregirlo. Los comprobantes subidos antes de esa pregunta proponen el mes de la fecha de subida.
 - El formulario solo muestra las opciones activas en ese condominio (sección 7.3).
-- Casilla "pago tardío" que agrega el moratorio según la regla del condominio, con monto editable.
+- Casilla "pago tardío" que agrega el moratorio según la regla del condominio, con monto editable. Pasará a distinguir dos recargos (R25, tarea 2.15).
 - Un comprobante puede generar varios recibos (por ejemplo, mantenimiento + cuota extraordinaria en recibo separado).
 
 **H3 — Generar el recibo**
@@ -108,7 +108,9 @@ Como personal de administración, quiero dar de alta un condominio con sus unida
 - **H7 — Corregir un recibo**: como personal de administración, quiero corregir un recibo emitido conservando su folio, para arreglar errores sin romper la numeración.
 - **H8 — Exportar a Excel**: como personal de administración, quiero exportar los recibos de un mes, para seguir usando mis reportes. **Adelantada** a la fase 1B (tarea 1B.12, pedido del autor del 18 de diciembre de 2026): el panel descarga un `.xlsx` con los recibos de un mes o de un rango de fechas de emisión, de un condominio o de todos, con las columnas y el orden del Excel actual (hoja "Base de Datos"). Es una copia legible para la contabilidad; no sustituye los respaldos.
 - **H9 — Gestionar usuarios**: como directora, quiero dar acceso a un empleado o quitárselo.
-- **H10 — Envío automático**: como personal de administración, quiero que al validar el recibo se envíe solo desde la línea de la empresa, con el PDF adjunto, y ver si se entregó.
+- **H10 — Envío automático**: como personal de administración, quiero que al validar el recibo se envíe solo desde la línea de la empresa, con el PDF adjunto, y ver si se entregó. **Aprobado** por la clienta (diciembre de 2026); depende de que la empresa tenga o cree una cuenta de Meta Business verificada (lo está revisando). **Se deja para el final**: la aplicación arranca en producción con el botón (H4).
+- **H11 — Estado de cuenta por correo** (pedido de la clienta, **por definir**): enviar automáticamente el estado de cuenta por correo. Falta saber qué contiene, a quién se envía y cada cuándo.
+- **H12 — Columna "caja chica" en el Excel** (pedido de la clienta, **por definir**): falta saber qué monto lleva y de dónde sale.
 
 ## 6. Modelo de datos
 
@@ -123,7 +125,7 @@ Un *modelo de datos* describe qué información guarda el sistema y cómo se rel
 - nombre (ej. "Montpellier J1"), domicilio que aparece en el recibo
 - estado: activo / dado de baja (con fecha)
 - opciones de pago: `permite_varios_meses`, `permite_anual`, `permite_parcial`, `permite_complemento_atrasados`
-- regla de moratorio: tipo (ninguno / porcentaje / monto fijo), valor, base (solo mantenimiento)
+- regla de moratorio: tipo (ninguno / porcentaje / monto fijo), valor, base (solo mantenimiento). Pasará a dos recargos en pesos, sin porcentajes (R25, tarea 2.15)
 
 **Unidad** (pertenece a un Condominio)
 - identificador como texto ("101", "001", "PHC", "Oficina C")
@@ -181,12 +183,13 @@ Fuente única de verdad: la cuota vigente vive solo en CuotaUnidad; las opciones
 - R7. El total en letra lo genera el sistema con el formato "<MONTO EN LETRA> PESOS <centavos>/100 M.N.", en mayúsculas y con acentos (VEINTIDÓS, MILLÓN). Se usan las formas cortas delante del sustantivo: "UN PESO", "VEINTIÚN PESOS", "CIENTO UN MIL", y "UN MILLÓN DE PESOS" en millones exactos.
 - R8. El recibo reproduce el formato actual: logo, fecha, folio, importe, condómino, condominio, depto., mantenimiento, mes, cuota extraordinaria, penalidad moratoria, total en letra, firma y marca "PAGADO". **Decidido.**
 - R9. Las cuotas las cambia el personal de administración cuando lo decide la asamblea del condominio. **Decidido.**
-- R24. Varios meses y anual: el mantenimiento propuesto en la validación es la cuota vigente de la unidad × el número de meses (12 en "anual"), y el personal puede cambiarlo. Si cambia el número de meses, el monto propuesto se actualiza solo mientras el personal no haya escrito otro a mano; un monto escrito a mano nunca se cambia sin avisar. **Decidido** por el autor (revisión de la fase 1B, 18 de diciembre de 2026). Siguen por definir (tarea 2.11): el moratorio de un pago de varios meses (hoy se calcula sobre el mantenimiento escrito, R13) y el texto del periodo en el recibo.
+- R24. **Solo pagos mensuales, salvo atrasos**: ningún condominio acepta pagos adelantados de varios meses, bimestrales ni anuales. **Decidido** (autor, tras la junta con la clienta, diciembre de 2026). **Excepción**: si alguien debe varios meses y los paga juntos, se hace **un solo recibo** que dice qué meses cubre. **Decidido** por el autor (1 de enero de 2027). Las opciones "varios meses" y "anual" quedan desactivadas en todos los condominios; la tarea 2.16 quita "anual" y convierte "varios meses" en "meses atrasados". Hasta entonces, para un recibo de atrasos hay que activar "varios meses" en ese condominio. Los recibos ya emitidos no cambian.
+- R25. **Dos recargos por pago tardío**, que se activan o desactivan por separado en cada condominio: (A) pago tarde dentro del mismo mes; (B) pago a partir del mes siguiente. Cada uno se configura como **un monto fijo en pesos, nunca como porcentaje** (preferencia de la clienta), se suma al mantenimiento, y el B reemplaza al A (no se acumulan). El personal puede corregir el monto al validar. **Decidido** (1 de enero de 2027), **por desarrollar** (tarea 2.15). Hasta entonces sigue el moratorio único por condominio, en porcentaje o monto fijo. La clienta debe enviar qué condominios cobran cada recargo, el monto y desde qué día.
 
 ### 7.3 Opciones de pago por condominio (decidido para la versión 1)
 Las opciones se configuran por condominio y no están fijas en el código. Configuración inicial, obtenida del Excel y validada por el autor:
 
-| Condominio | Mensual | Varios meses / anual | Parcial | Complemento / atrasados | Moratorio |
+| Condominio | Mensual | Varios meses / anual (R24) | Parcial | Complemento / atrasados | Moratorio |
 |---|---|---|---|---|---|
 | Amsterdam 316 | Sí | No | No | No | Ninguno |
 | Francisco Covarrubias 100 | Sí | No | No | No | Ninguno |
@@ -194,11 +197,11 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
 | Torreón 5 | Sí | No | No | No | Ninguno |
 | Iztaccihuatl 12 | Sí | No | No | No | Ninguno |
 | Gabriel Mancera 332 | Sí | No | No | No | Ninguno |
-| Diagonal San Antonio 914 | Sí | Sí | Sí | Sí | Ninguno ($400 observado, por confirmar) |
-| Obrero Mundial 530 | Sí | Sí | No | No | Ninguno |
-| Tecamachalco 109 | Sí | Sí | No | Sí | 10 % del mantenimiento |
-| Montpellier J1 | Sí | No | No | Sí | 20 % del mantenimiento |
-| Montpellier J2 | Sí | No | No | Sí | 20 % del mantenimiento |
+| Diagonal San Antonio 914 | Sí | No | Sí | Sí | Ninguno ($400 observado, por confirmar) |
+| Obrero Mundial 530 | Sí | No | No | No | Ninguno |
+| Tecamachalco 109 | Sí | No | No | Sí | 10 % del mantenimiento (pasará a pesos, R25) |
+| Montpellier J1 | Sí | No | No | Sí | 20 % del mantenimiento (pasará a pesos, R25) |
+| Montpellier J2 | Sí | No | No | Sí | 20 % del mantenimiento (pasará a pesos, R25) |
 | Chartres K1 | Sí | No | No | No | Ninguno |
 | Chartres K2 | Sí | No | No | No | Ninguno |
 
@@ -208,15 +211,15 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
 - R11. Cualquier condominio puede tener una o varias cuotas extraordinarias activas (por ejemplo, para un proyecto mayor). **Decidido.** Cuando hay una activa, su opción aparece en la validación. Las parcialidades siguen el calendario: la parcialidad 1 corresponde al mes de la primera parcialidad, la 2 al mes siguiente, y así hasta la última; después la cuota queda terminada. Un pago atrasado usa la parcialidad del mes pagado. **Decidido.**
   Una cuota extraordinaria puede aplicarse solo a algunas unidades y cada unidad puede tener su propio monto por parcialidad (por ejemplo, una unidad que debe dinero paga otra cantidad). Al crearla, el personal elige las unidades activas a las que se aplica (todas marcadas al inicio) y el monto de cada una, prellenado con el monto común. La validación propone el monto de la unidad del comprobante, y una unidad a la que no se aplica no ve esa opción. Si se marcan todas las unidades activas con el monto común, la cuota se aplica a todas las unidades, también a las que se den de alta después; si no, solo a las elegidas. Las cuotas creadas antes de esta regla se aplican a todas las unidades con su monto. **Decidido** (tarea 1B.7).
 - R12. Cuotas extraordinarias vigentes al iniciar: Montpellier J1/J2 ($300 sumados al mensual + 3,100 en recibo separado, parcialidad 2/5), Chartres K1/K2 (2,000 en recibo separado, parcialidad 4/6), Tecamachalco 109 (recibo separado, parcialidad 1/3).
-- R13. El moratorio se calcula sobre el mantenimiento únicamente, nunca sobre la cuota extraordinaria (observado en Montpellier: 20 % de 2,200 = 440).
+- R13. El moratorio se calcula sobre el mantenimiento únicamente, nunca sobre la cuota extraordinaria (observado en Montpellier: 20 % de 2,200 = 440). Dejará de aplicarse con los recargos en pesos (R25, tarea 2.15).
 - R14. La cuota de mantenimiento es por unidad, no por condominio.
 
 ### 7.4 Condominios
 - R15. Se puede dar de alta un condominio nuevo en cualquier momento. **Decidido.**
-- R16. Un condominio que deja la empresa debe poder darse de baja. **Decidido.** Lo que se hace con sus datos (archivar o borrar) está por definir.
+- R16. Un condominio que deja la empresa debe poder darse de baja. **Decidido.** La clienta pide eliminar todo (comprobantes, personas y cuotas) sin guardar nada. **Por confirmar por escrito** antes de desarrollarlo (tarea 2.17): es irreversible y contradice R5 (un recibo nunca se borra) y CA26 (los recibos siguen consultables). Hasta entonces, la baja conserva los datos.
 
 ### 7.5 Comprobantes y envío
-- R17. El recibo se envía a la persona que paga (normalmente el propietario). **Decidido.** Los teléfonos los proporciona la administración.
+- R17. El recibo se envía a la persona que paga (normalmente el propietario). **Decidido.** Se envía a un solo número por unidad, el del dueño, que registra la administración. **Decidido** (1 de enero de 2027).
 - R18. La página pública nunca muestra nombres, montos ni adeudos; como mucho "Condominio – Depto". Tampoco el nombre de la administradora: su barra superior solo lleva el logo de la administradora, centrado, y queda vacía si no hay logo (tarea 1B.10).
 - R19. Solo se aceptan imágenes (JPG, PNG, HEIC) y PDF, de hasta 10 MB por archivo. **Decidido** (límite de tamaño: 14 de diciembre de 2026).
 - R20. El PDF del recibo se comparte por un enlace privado difícil de adivinar (el envío por botón no permite adjuntar archivos).
@@ -238,8 +241,9 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
 
 **H2 — Validar**
 - CA6. Al validar un comprobante de Rosedal 7, el formulario no muestra las opciones "varios meses", "anual", "parcial" ni "cuota extraordinaria" (mientras no haya una activa).
-- CA7. Al validar Tecamachalco 109 con cuota 4,754 y "pago tardío" marcado, el moratorio propuesto es 475.40 y el total es 5,229.40.
-- CA8. Al validar Montpellier J1 con mantenimiento 2,200 + extraordinaria sumada 300 y "pago tardío", el moratorio es 440 y el total 2,940.
+- CA7. Al validar Tecamachalco 109 con cuota 4,754 y "pago tardío" marcado, el moratorio propuesto es 475.40 y el total es 5,229.40. (Regla del 10 %: se sustituye por CA28 al terminar la tarea 2.15.)
+- CA8. Al validar Montpellier J1 con mantenimiento 2,200 + extraordinaria sumada 300 y "pago tardío", el moratorio es 440 y el total 2,940. (Regla del 20 %: se sustituye por CA28 al terminar la tarea 2.15.)
+- CA28. En un condominio con recargo A de 440 y B de 600, un mantenimiento de 2,200 da 2,640 si se paga tarde en el mes y 2,800 si se paga a partir del mes siguiente; con los dos desactivados, el formulario no ofrece ningún recargo (R25, tarea 2.15; montos de ejemplo).
 - CA9. Si se activa una cuota extraordinaria en Amsterdam 316, su opción aparece en la siguiente validación de ese condominio.
 - CA10. Un comprobante rechazado guarda el motivo y no consume folio.
 - CA11. Si se sube dos veces el mismo archivo, el sistema avisa del duplicado: el personal ve los comprobantes anteriores de ese archivo, y quien lo sube de nuevo para la misma unidad ve que ya se había recibido (R22).
@@ -277,8 +281,8 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
 - **Desarrollo**: con datos de prueba; los datos reales no se suben a un repositorio público.
 - **Plataforma (decidido)**: Python con Django + PostgreSQL, desplegado con Docker Compose.
   - Desarrollo: en la PC del autor; demos mediante un túnel (Cloudflare Tunnel o ngrok).
-  - Piloto: VPS gratuito (Oracle Cloud Always Free).
-  - Producción: VPS pagado por la administradora (~5–10 USD/mes), con Caddy para HTTPS y respaldos diarios fuera del servidor.
+  - Piloto: en la base local del autor (tarea 1.15).
+  - Producción (**aprobada por la clienta**, diciembre de 2026): servidor DigitalOcean de 2 GB de RAM y 50 GB de disco en EE. UU. (≈ 12 USD/mes), administrado con Dokploy (HTTPS automático con Let's Encrypt), con copia diaria y cifrada de la base de datos y los comprobantes en Backblaze B2, otra empresa, y una prueba de restauración antes de arrancar. Las cuentas y el dominio van a nombre de la empresa, que paga con su tarjeta. Dominio propuesto: `dufore.com.mx`, con la aplicación en `pagos.dufore.com.mx` (por confirmar).
 - **Arquitectura (decidido)**: *monolito modular*, un solo proyecto Django desplegado como una sola aplicación, dividido en módulos (*apps* de Django) con fronteras claras:
   - `administradoras`: empresas, usuarios, roles
   - `condominios`: condominios, unidades, condóminos, cuotas, opciones de pago
@@ -298,11 +302,11 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
 | Corrección con el mismo folio | Es como funciona hoy; no rompe la numeración. |
 | Recibo idéntico al actual | Continuidad para los condóminos. |
 | Sin CFDI | No se necesita. |
-| Opciones de pago configurables por condominio | Algunos condominios solo pagan mensualidades; las asambleas pueden cambiar las reglas. |
+| Opciones de pago configurables por condominio | Las asambleas pueden cambiar las reglas; hoy todos los condominios pagan solo mensualidades (R24). |
 | Cuotas extraordinarias posibles en cualquier condominio | Pueden aparecer con cualquier proyecto mayor. |
 | Meses cubiertos guardados como datos, no como texto | Permite la lista de no pagados. |
 | Solo recibos, sin saldos, en esta versión | Los saldos requieren cuentas; se dejan para una fase posterior. |
-| Django + PostgreSQL en VPS (en lugar de Next.js + Vercel + Supabase) | Panel de administración incluido; Python ya conocido; PDF y transacciones de folio sencillos en un servidor normal; producción ~5–10 USD/mes contra ~45 USD/mes, porque el plan gratuito de Vercel no permite uso comercial y Supabase gratuito se pausa sin actividad y no tiene respaldos. |
+| Django + PostgreSQL en VPS (en lugar de Next.js + Vercel + Supabase) | Panel de administración incluido; Python ya conocido; PDF y transacciones de folio sencillos en un servidor normal; producción ~12 USD/mes contra ~45 USD/mes, porque el plan gratuito de Vercel no permite uso comercial y Supabase gratuito se pausa sin actividad y no tiene respaldos. |
 | Monolito modular, sin Kubernetes ni microservicios | Una sola persona desarrolla y mantiene; un solo despliegue es mucho más simple. Los módulos con fronteras claras permiten crecer hacia una app completa de gestión de condominios y, si algún día hace falta, extraer una parte. |
 | Entidad Administradora desde el inicio (multi-tenant) | Existe la posibilidad de vender el sistema a otras administradoras. Agregarla ahora cuesta poco; agregarla después, con datos reales cargados, sería una migración costosa. |
 | Envío por botón en el MVP | No depende de los trámites de Meta (verificación, plantillas, coexistence), es gratis y funciona desde el primer día. La persona de administración decide cada envío. |
@@ -321,22 +325,23 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
 ## 12. Preguntas abiertas
 
 **Producto**
-1. Nombre del proyecto.
-2. ¿Cuándo pasar al envío automático (H10)? Depende de cuánto tarden los trámites de Meta y de si la administración lo pide.
+1. Nombre de la aplicación: "Mis Recibos", provisional (1 de enero de 2027); falta confirmarlo.
+2. Envío automático (H10): **aprobado, pero se deja para el final**; falta la cuenta de Meta Business (pregunta 11).
 
 **Reglas de negocio**
-3. Moratorio: ¿Diagonal San Antonio cobra $400 fijos? ¿Los condominios que hoy quedan en "ninguno" (sección 7.3) cobran algún moratorio? Mientras no se confirme, el personal escribe el monto a mano.
+3. Recargos (R25): ¿qué condominios cobran el recargo A, el B o ambos, de cuántos pesos y desde qué día del mes? ¿Diagonal San Antonio cobra $400? En Tecamachalco la cuota cambia según el departamento: ¿un mismo monto para todos o uno por departamento? La clienta quedó en mandar el detalle. Mientras no se confirme, el personal escribe el monto a mano.
+   Si alguien paga varios meses atrasados en un solo recibo (R24), ¿el recargo se cobra una vez o por cada mes atrasado?
 4. Chartres: cuando alguien paga dos parcialidades juntas (por ejemplo 4,000), ¿es un recibo "4/6 y 5/6" o dos recibos?
-5. Baja de un condominio: ¿se archivan sus datos (solo lectura) o se borran tras entregar una exportación? ¿Cuánto tiempo se conservan recibos y comprobantes?
-6. ¿Algún permiso es exclusivo de la directora (cambiar cuotas, dar de baja un condominio)?
+5. Baja de un condominio: confirmar por escrito que se elimina todo, también los recibos (R16).
+6. **Respondida**: el personal tiene los mismos permisos que la directora (sección 4).
 7. Selección manual (entrada B): ¿se pide un dato extra para reducir errores (por ejemplo, el teléfono registrado)?
-8. Si una unidad tiene dueño e inquilino, o varios dueños, ¿a qué número o números se envía?
+8. **Respondida**: a un solo número, el del dueño (R17).
 9. Confirmar el folio inicial (14726) una vez limpiados los duplicados.
 
 **WhatsApp y cuentas externas**
-10. ¿La administración usa WhatsApp Web o de escritorio en la línea de la empresa? (Al conectar la API se desvinculan los dispositivos secundarios.)
-11. ¿La empresa ya tiene una cuenta de Meta Business verificada?
+10. **Respondida**: sí usan WhatsApp Web o de escritorio. Avisarles antes de H10: al conectar la API se desvinculan los dispositivos secundarios.
+11. ¿La empresa ya tiene una cuenta de Meta Business verificada? La clienta lo está revisando.
 
 **Comerciales**
-12. Contrato: precio del desarrollo, mantenimiento mensual, propiedad del código y alcance del soporte.
+12. Contrato: el precio es el de la cotización del 19 de diciembre de 2026, **acordado**. Faltan el mantenimiento mensual (en blanco en la cotización), la propiedad del código y el alcance del soporte.
 13. Texto del aviso de privacidad y responsable de los datos.
