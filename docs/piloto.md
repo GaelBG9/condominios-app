@@ -47,6 +47,6 @@ Con `python manage.py runserver`:
 2. En `/panel/comprobantes/`, abrir el comprobante, revisar que el formulario solo muestra las opciones de ese condominio y validarlo.
 3. Abrir el PDF del recibo: folio 14726 (o el confirmado), total en letra, logo y firma; compararlo con un recibo actual.
 4. Presionar «Enviar por WhatsApp» y comprobar que el mensaje llega a tu teléfono con los dos enlaces y que ambos abren.
-5. Repetir con un pago tardío en Tecamachalco 109 o Montpellier J1 (moratorio 10 % o 20 %) y con una cuota extraordinaria en recibo separado.
+5. Repetir con un pago tardío en Tecamachalco 109 o Montpellier J1 (recargo del 10 % o 20 %, eligiendo «Tarde en el mes» en «¿Cuándo pagó?») y con una cuota extraordinaria en recibo separado.
 
 Cuando todo funcione, la tarea 1.15 queda hecha: marcarla en `docs/hoja-de-ruta.md`.

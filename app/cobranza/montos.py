@@ -25,18 +25,20 @@ def a_centavos(monto):
     return Decimal(monto).quantize(CENTAVO, rounding=ROUND_HALF_UP)
 
 
-def moratorio_propuesto(condominio, mantenimiento):
-    """Late fee proposed by the condominio's rule (section 7.3).
+def moratorio_propuesto(condominio, mantenimiento, recargo):
+    """Amount proposed for one surcharge of the condominio (R25).
 
-    It is computed on the maintenance fee only, never on a special fee
-    (R13): 20 % of 2,200 is 440 even if 300 of special fee are added.
+    `recargo` is "recargo_mes" or "recargo_mes_siguiente"; None, or one that
+    is turned off, is no surcharge. A percentage is computed on the
+    maintenance fee only, never on a special fee (R13): 20 % of 2,200 is 440
+    even if 300 of special fee are added.
     """
-    tipo = condominio.moratorio_tipo
-    if tipo == Condominio.TipoMoratorio.PORCENTAJE:
-        return a_centavos(mantenimiento * condominio.moratorio_valor / 100)
-    if tipo == Condominio.TipoMoratorio.MONTO_FIJO:
-        return a_centavos(condominio.moratorio_valor)
-    return CERO
+    regla = condominio.recargos.get(recargo)
+    if regla is None:
+        return CERO
+    if regla.tipo == Condominio.TipoRecargo.PORCENTAJE:
+        return a_centavos(mantenimiento * regla.valor / 100)
+    return a_centavos(regla.valor)
 
 
 @dataclass(frozen=True)
@@ -73,7 +75,7 @@ def calcular_montos(
     condominio,
     mantenimiento,
     extraordinarias=(),
-    pago_tardio=False,
+    recargo=None,
     moratorio=None,
     montos_unidad=None,
 ):
@@ -83,13 +85,15 @@ def calcular_montos(
     - `montos_unidad`: the installment of each special fee for the unit of
       the proof, by fee pk (task 1B.7, `CuotaExtraordinaria.monto_para`).
       A fee missing from it uses its common amount.
-    - `pago_tardio`: without it there is no late fee at all.
+    - `recargo`: which surcharge applies, "recargo_mes" or
+      "recargo_mes_siguiente" (R25: never both). None is a payment on time,
+      with no late fee at all.
     - `moratorio`: the amount the staff typed; None means "use the proposed
       one". It is editable because the staff may forgive or adjust it (H2).
     """
     mantenimiento = a_centavos(mantenimiento)
-    propuesto = moratorio_propuesto(condominio, mantenimiento)
-    if not pago_tardio:
+    propuesto = moratorio_propuesto(condominio, mantenimiento, recargo)
+    if recargo is None:
         moratorio = CERO
     elif moratorio is None:
         moratorio = propuesto

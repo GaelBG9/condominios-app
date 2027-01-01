@@ -123,8 +123,6 @@
         {% if form_validar.aviso_prellenado %}<p class="ayuda" data-prellenado>{{ form_validar.aviso_prellenado }} Puedes cambiar cualquier opción.</p>{% endif %}
         {% with condominio=comprobante.unidad.condominio %}
         <form method="post" action="{% url 'validacion:calcular' comprobante.pk %}" id="form-validar" novalidate
-              data-moratorio-tipo="{{ condominio.moratorio_tipo }}"
-              data-moratorio-valor="{{ condominio.moratorio_valor|unlocalize }}"
               data-url-letra="{% url 'validacion:total_en_letra' %}">
           {% csrf_token %}
           {{ form_validar.as_p }}
@@ -137,7 +135,7 @@
             <dt>Cuota extraordinaria sumada</dt>
             <dd>$<span data-desglose="extraordinaria_sumada">{{ montos.extraordinaria_sumada|unlocalize }}</span></dd>
             {% if form_validar.tiene_moratorio %}
-              <dt>Moratorio</dt>
+              <dt>Recargo</dt>
               <dd>$<span data-desglose="moratorio">{{ montos.moratorio|unlocalize }}</span>
                 (propuesto: $<span data-desglose="moratorio_propuesto">{{ montos.moratorio_propuesto|unlocalize }}</span>)</dd>
             {% endif %}

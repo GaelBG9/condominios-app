@@ -99,8 +99,8 @@ def sencillo(client, alfa):
         alfa,
         "Condominio Sencillo",
         "4150",
-        moratorio_tipo="porcentaje",
-        moratorio_valor=Decimal(10),
+        recargo_mes=Decimal(10),
+        recargo_mes_tipo="porcentaje",
         permite_varios_meses=True,
         permite_anual=True,
     )
@@ -270,7 +270,7 @@ def test_all_amounts_at_zero_issue_nothing(client, ana, alfa, sencillo):
 
 def test_late_fee_and_note_go_on_the_receipt(client, ana, sencillo):
     client.force_login(ana)
-    validar(client, sencillo, pago_tardio="on", nota="COMPLEMENTO")
+    validar(client, sencillo, puntualidad="recargo_mes", nota="COMPLEMENTO")
 
     recibo = Recibo.objects.get()
     assert recibo.moratorio == Decimal("415.00")

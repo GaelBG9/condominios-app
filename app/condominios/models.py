@@ -7,6 +7,8 @@ through their relations, so there is a single source of truth, and their
 """
 
 import secrets
+from dataclasses import dataclass
+from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
@@ -28,6 +30,37 @@ def generar_codigo_enlace():
     return secrets.token_urlsafe(16)
 
 
+@dataclass(frozen=True)
+class Recargo:
+    """One late-payment surcharge of a condominio, with its rule (R25)."""
+
+    tipo: str
+    valor: Decimal
+
+    def __str__(self):
+        if self.tipo == Condominio.TipoRecargo.PORCENTAJE:
+            return f"{self.valor.normalize():f} % del mantenimiento"
+        return f"${self.valor:.2f}"
+
+
+def _recargo_valido(campo):
+    """Empty (turned off), pesos above zero, or a percentage up to 100."""
+    return models.CheckConstraint(
+        condition=(
+            Q(**{f"{campo}__isnull": True})
+            | Q(**{f"{campo}_tipo": "monto_fijo", f"{campo}__gt": 0})
+            | Q(
+                **{
+                    f"{campo}_tipo": "porcentaje",
+                    f"{campo}__gt": 0,
+                    f"{campo}__lte": 100,
+                }
+            )
+        ),
+        name=f"condominio_{campo}_valido",
+    )
+
+
 class CondominioQuerySet(PerteneceAAdministradoraQuerySet):
     def activos(self):
         return self.filter(fecha_baja__isnull=True)
@@ -39,15 +72,16 @@ class CondominioQuerySet(PerteneceAAdministradoraQuerySet):
 class Condominio(PerteneceAAdministradora):
     """A building or complex managed by an Administradora.
 
-    Holds the payment options and the late-fee rule (section 7.3): they are
-    configured here, never hard-coded. The late fee is always computed on the
-    maintenance fee only (R13), so there is no field for its base.
+    Holds the payment options and the two late-payment surcharges (section
+    7.3, R25): they are configured here, never hard-coded. `recargo_mes` is
+    for a payment late within its month, `recargo_mes_siguiente` for one made
+    from the next month on. An empty one is turned off. Each is in pesos (the
+    default) or a percentage, always of the maintenance fee only (R13).
     """
 
-    class TipoMoratorio(models.TextChoices):
-        NINGUNO = "ninguno", "Ninguno"
-        PORCENTAJE = "porcentaje", "Porcentaje del mantenimiento"
-        MONTO_FIJO = "monto_fijo", "Monto fijo"
+    class TipoRecargo(models.TextChoices):
+        MONTO_FIJO = "monto_fijo", "Pesos ($)"
+        PORCENTAJE = "porcentaje", "Porcentaje del mantenimiento (%)"
 
     nombre = models.CharField(max_length=200)
     domicilio = models.CharField(
@@ -64,14 +98,17 @@ class Condominio(PerteneceAAdministradora):
     permite_parcial = models.BooleanField(default=False)
     permite_complemento_atrasados = models.BooleanField(default=False)
 
-    moratorio_tipo = models.CharField(
-        max_length=20, choices=TipoMoratorio.choices, default=TipoMoratorio.NINGUNO
+    recargo_mes = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True
     )
-    moratorio_valor = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        default=0,
-        help_text="Porcentaje (ej. 20 = 20 %) o monto en pesos, según el tipo.",
+    recargo_mes_tipo = models.CharField(
+        max_length=20, choices=TipoRecargo.choices, default=TipoRecargo.MONTO_FIJO
+    )
+    recargo_mes_siguiente = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True
+    )
+    recargo_mes_siguiente_tipo = models.CharField(
+        max_length=20, choices=TipoRecargo.choices, default=TipoRecargo.MONTO_FIJO
     )
 
     objects = CondominioQuerySet.as_manager()
@@ -85,18 +122,8 @@ class Condominio(PerteneceAAdministradora):
                 fields=["administradora", "nombre"],
                 name="condominio_nombre_unico_por_administradora",
             ),
-            models.CheckConstraint(
-                condition=(
-                    Q(moratorio_tipo="ninguno", moratorio_valor=0)
-                    | Q(
-                        moratorio_tipo="porcentaje",
-                        moratorio_valor__gt=0,
-                        moratorio_valor__lte=100,
-                    )
-                    | Q(moratorio_tipo="monto_fijo", moratorio_valor__gt=0)
-                ),
-                name="condominio_moratorio_valido",
-            ),
+            _recargo_valido("recargo_mes"),
+            _recargo_valido("recargo_mes_siguiente"),
         )
 
     def __str__(self):
@@ -108,6 +135,15 @@ class Condominio(PerteneceAAdministradora):
     @property
     def activo(self):
         return self.fecha_baja is None
+
+    @property
+    def recargos(self):
+        """The surcharges that are turned on, by field name (R25)."""
+        return {
+            campo: Recargo(getattr(self, f"{campo}_tipo"), getattr(self, campo))
+            for campo in ("recargo_mes", "recargo_mes_siguiente")
+            if getattr(self, campo) is not None
+        }
 
 
 class UnidadQuerySet(PerteneceAAdministradoraQuerySet):

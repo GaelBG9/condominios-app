@@ -50,18 +50,23 @@
     }
   }
 
-  // Same rule as moratorio_propuesto(): on the maintenance fee only (R13).
-  function moratorioPropuesto(mantenimiento) {
-    var tipo = form.dataset.moratorioTipo;
-    var valor = aCentavos(form.dataset.moratorioValor) || 0;
-    if (tipo === "porcentaje") {
+  // The surcharge chosen in "¿Cuándo pagó?" (R25), or null if on time.
+  function recargoElegido() {
+    return form.querySelector('[name="puntualidad"][data-recargo-tipo]:checked');
+  }
+
+  // Same rule as moratorio_propuesto(): a percentage is computed on the
+  // maintenance fee only (R13).
+  function moratorioPropuesto(mantenimiento, recargo) {
+    if (!recargo) {
+      return 0;
+    }
+    var valor = aCentavos(recargo.dataset.recargoValor) || 0;
+    if (recargo.dataset.recargoTipo === "porcentaje") {
       // valor is a percentage in hundredths: 20 % -> 2000.
       return Math.round((mantenimiento * valor) / 10000);
     }
-    if (tipo === "monto_fijo") {
-      return valor;
-    }
-    return 0;
+    return valor;
   }
 
   // Months of the form: "anual" is twelve; an invalid number is null.
@@ -125,10 +130,10 @@
       }
     });
 
-    var propuesto = moratorioPropuesto(mantenimiento);
+    var recargo = recargoElegido();
+    var propuesto = moratorioPropuesto(mantenimiento, recargo);
     var moratorio = 0;
-    var pagoTardio = campo("pago_tardio");
-    if (pagoTardio && pagoTardio.checked) {
+    if (recargo) {
       var escrito = aCentavos(campo("moratorio").value);
       moratorio = escrito === null ? propuesto : escrito;
     }
