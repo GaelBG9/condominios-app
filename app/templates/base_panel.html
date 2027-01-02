@@ -19,6 +19,9 @@
             <a href="{% url 'panel_inicio' %}"{% if ruta.url_name == "panel_inicio" %} aria-current="page"{% endif %}>Inicio</a>
             <a href="{% url 'validacion:cola' %}"{% if ruta.namespace == "validacion" %} aria-current="page"{% endif %}>Comprobantes</a>
             <a href="{% url 'condominios:lista' %}"{% if ruta.namespace == "condominios" %} aria-current="page"{% endif %}>Condominios</a>
+            {% if user.puede_gestionar_usuarios %}
+              <a href="{% url 'usuarios:lista' %}"{% if ruta.namespace == "usuarios" %} aria-current="page"{% endif %}>Usuarios</a>
+            {% endif %}
           </nav>
         {% endwith %}
         {# A discreet menu: <details> opens and closes without JavaScript and with the keyboard. #}

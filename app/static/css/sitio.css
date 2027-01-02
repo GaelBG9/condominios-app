@@ -1534,6 +1534,23 @@ tr.fila-enlace:hover .enlace-fila {
 }
 /* --- End of: export to Excel --------------------------------------------- */
 
+/* --- Staff access (task 2.3) ---------------------------------------------- */
+.panel .formulario input[type="password"] {
+  max-width: none;
+}
+
+/* The directora has a fourth section: on a phone they go two by two. */
+@media (max-width: 40rem) {
+  .nav-panel:has(> :nth-child(4)) {
+    flex-wrap: wrap;
+  }
+
+  .nav-panel:has(> :nth-child(4)) a {
+    flex-basis: 40%;
+  }
+}
+/* --- End of: staff access ------------------------------------------------- */
+
 /* 10. Motion ---------------------------------------------------------------- */
 
 /* Small and quick, never in the way: a soft fade between pages, colors that

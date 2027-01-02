@@ -107,7 +107,11 @@ Como personal de administración, quiero dar de alta un condominio con sus unida
 - **H6 — Lista de no pagados** (**decidido** que se quiere): como personal de administración, quiero ver por condominio qué unidades no tienen el mes actual cubierto, para dar seguimiento.
 - **H7 — Corregir un recibo**: como personal de administración, quiero corregir un recibo emitido conservando su folio, para arreglar errores sin romper la numeración.
 - **H8 — Exportar a Excel**: como personal de administración, quiero exportar los recibos de un mes, para seguir usando mis reportes. **Adelantada** a la fase 1B (tarea 1B.12, pedido del autor del 18 de diciembre de 2026): el panel descarga un `.xlsx` con los recibos de un mes o de un rango de fechas de emisión, de un condominio o de todos, con las columnas y el orden del Excel actual (hoja "Base de Datos"). Es una copia legible para la contabilidad; no sustituye los respaldos.
-- **H9 — Gestionar usuarios**: como directora, quiero dar acceso a un empleado o quitárselo.
+- **H9 — Gestionar usuarios**: como directora, quiero dar acceso a un empleado o quitárselo. **Decidido** (2 de enero de 2027, tarea 2.3):
+  - Dar acceso: la directora escribe el nombre, el usuario y una contraseña inicial, y se los pasa al empleado; la aplicación no envía correos. La cuenta creada es siempre de rol Personal y de su propia administradora.
+  - Quitar acceso desactiva la cuenta, con efecto inmediato aunque tenga la sesión abierta. Nunca se borra, porque los recibos guardan quién los emitió, y se puede reactivar.
+  - La directora no puede quitarse el acceso a sí misma. Ve las cuentas de otras directoras, pero esas cuentas y las de soporte técnico solo las cambia el soporte técnico.
+  - El rol Personal no entra a esta pantalla.
 - **H10 — Envío automático**: como personal de administración, quiero que al validar el recibo se envíe solo desde la línea de la empresa, con el PDF adjunto, y ver si se entregó. **Aprobado** por la clienta (diciembre de 2026); depende de que la empresa tenga o cree una cuenta de Meta Business verificada (lo está revisando). **Se deja para el final**: la aplicación arranca en producción con el botón (H4).
 
 ## 6. Modelo de datos

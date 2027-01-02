@@ -46,6 +46,7 @@ urlpatterns = [
     path("panel/", administradoras_views.panel_inicio, name="panel_inicio"),
     path("panel/condominios/", include("app.condominios.urls")),
     path("panel/comprobantes/", include("app.cobranza.urls_panel")),
+    path("panel/usuarios/", include("app.administradoras.urls_usuarios")),
     path(
         "panel/exportar/",
         cobranza_views_panel.exportar_recibos,
