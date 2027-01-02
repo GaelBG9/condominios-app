@@ -1,0 +1,54 @@
+{% extends "base_panel.html" %}
+
+{% block titulo %}Usuarios{% endblock %}
+
+{% block contenido %}
+  <div class="encabezado-pagina">
+    <h1>Usuarios</h1>
+    <div class="acciones">
+      <a class="boton boton-principal" href="{% url 'usuarios:crear' %}">Dar acceso a un empleado</a>
+    </div>
+  </div>
+
+  {# Never empty: the directora herself is in the list. #}
+  <div class="tabla-contenedor">
+    <table>
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Usuario</th>
+          <th>Rol</th>
+          <th>Estado</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for usuario in usuarios %}
+          <tr>
+            <td>{{ usuario.get_full_name|default:"—" }}{% if usuario == user %} (tú){% endif %}</td>
+            <td>{{ usuario.username }}</td>
+            <td>{{ usuario.get_rol_display }}</td>
+            <td>{% if usuario.is_active %}Con acceso{% else %}<span class="etiqueta etiqueta-aviso">Sin acceso</span>{% endif %}</td>
+            <td>
+              {# Only staff accounts change here, never a directora's. #}
+              {% if usuario.es_cuenta_de_personal %}
+                {% if usuario.is_active %}
+                  <form class="en-linea" method="post" action="{% url 'usuarios:desactivar' usuario.pk %}"
+                        onsubmit="return confirm('¿Quitar el acceso a esta persona? Su sesión se cierra de inmediato. Su cuenta se conserva.');">
+                    {% csrf_token %}
+                    <button class="boton-peligro" type="submit" aria-label="Quitar acceso a {{ usuario.username }}">Quitar acceso</button>
+                  </form>
+                {% else %}
+                  <form class="en-linea" method="post" action="{% url 'usuarios:reactivar' usuario.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" aria-label="Reactivar a {{ usuario.username }}">Reactivar</button>
+                  </form>
+                {% endif %}
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}
