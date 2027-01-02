@@ -93,6 +93,30 @@ DATABASES = {
 }
 
 
+# Caches. "default" is Django's usual one (memory of each process).
+# "limites_subida" counts the upload attempts by IP (R26): it is a table, so
+# every server process shares it. Create it once with
+# `python manage.py createcachetable` (the tests do it by themselves).
+# One row per address; above MAX_ENTRIES Django deletes the expired rows.
+
+CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+    "limites_subida": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "cache_limites_subida",
+        "OPTIONS": {"MAX_ENTRIES": 10000},
+    },
+}
+
+# Limits of the public upload pages, per hour (R26). 0 = no limit.
+LIMITE_SUBIDAS_POR_UNIDAD = env.int("DJANGO_LIMITE_SUBIDAS_POR_UNIDAD", default=10)
+LIMITE_SUBIDAS_POR_IP = env.int("DJANGO_LIMITE_SUBIDAS_POR_IP", default=30)
+
+# How many proxies of ours (Traefik = 1) every request goes through. With 0,
+# X-Forwarded-For is ignored, because any visitor can write it.
+PROXIES_DE_CONFIANZA = env.int("DJANGO_PROXIES_DE_CONFIANZA", default=0)
+
+
 # Users: our own model, with Administradora and role (task 0.3).
 
 AUTH_USER_MODEL = "administradoras.Usuario"

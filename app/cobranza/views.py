@@ -12,16 +12,21 @@ The owner's private link to a receipt PDF (/recibo/<codigo>/, R20) is
 public too: the secret code in the URL is the only key.
 """
 
+import math
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
+from django.db import transaction
 from django.db.models import Exists, OuterRef
 from django.http import FileResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.cache import add_never_cache_headers
 from django.utils.decorators import method_decorator
 from django.views import View
 
 from app.administradoras.sitio import administradora_del_sitio
+from app.cobranza import limites
 from app.cobranza.archivos import huella_de
 from app.cobranza.forms import SubirComprobanteEligiendoUnidadForm, SubirComprobanteForm
 from app.cobranza.models import Comprobante, Recibo
@@ -73,6 +78,35 @@ def enlace_invalido(request):
     return render(request, "cobranza/enlace_invalido.html", status=404)
 
 
+def demasiadas_subidas(request, espera):
+    """The 429 page: too many uploads, try again in `espera` seconds (R26)."""
+    respuesta = render(
+        request,
+        "cobranza/demasiadas_subidas.html",
+        {"minutos": math.ceil(espera / 60)},
+        status=429,
+    )
+    respuesta["Retry-After"] = str(espera)
+    add_never_cache_headers(respuesta)
+    return respuesta
+
+
+class ConLimiteDeSubidas:
+    """Applies the upload limits to a view (R26). Only POST counts.
+
+    The IP is checked before the view looks at the form or the file. The
+    limit by unit is checked when saving, in `guardar_comprobante`.
+    """
+
+    def dispatch(self, request, *args, **kwargs):
+        try:
+            if request.method == "POST":
+                limites.registrar_intento(request)
+            return super().dispatch(request, *args, **kwargs)
+        except limites.LimiteSuperado as limite:
+            return demasiadas_subidas(request, limite.espera)
+
+
 MENSAJE_DUPLICADO = (
     "Ya habíamos recibido este mismo archivo para tu departamento. "
     "No hace falta enviarlo otra vez."
@@ -85,12 +119,18 @@ def guardar_comprobante(request, form, unidad, entrada):
     Shared by entries A and B, so both behave the same way. A duplicate is
     saved too, as pending: the staff decides what to do with it (R22). If
     the same unit already sent this file, the next page tells the owner.
+
+    Raises LimiteSuperado, without saving anything, if the unit already has
+    its maximum of uploads in the last hour (R26).
     """
     comprobante = form.save(commit=False)
     comprobante.unidad = unidad
     comprobante.entrada = entrada
     comprobante.huella = huella_de(form.cleaned_data["archivo"])
-    comprobante.save()
+    # One transaction: the unit stays locked from the count to the save.
+    with transaction.atomic():
+        limites.comprobar_unidad(unidad)
+        comprobante.save()
     if comprobante.repite_uno_de_su_unidad():
         # A one-time message: shown on the confirmation page, then forgotten.
         messages.info(request, MENSAJE_DUPLICADO)
@@ -98,7 +138,7 @@ def guardar_comprobante(request, form, unidad, entrada):
 
 
 @method_decorator(login_not_required, name="dispatch")
-class SubirPorEnlace(View):
+class SubirPorEnlace(ConLimiteDeSubidas, View):
     """Entry A: the unit is already known from the code in the link (CA1)."""
 
     plantilla = "cobranza/subir.html"
@@ -167,7 +207,7 @@ def pagina_no_disponible(request):
 
 
 @method_decorator(login_not_required, name="dispatch")
-class SubirEligiendoUnidad(View):
+class SubirEligiendoUnidad(ConLimiteDeSubidas, View):
     """Entry B, step 2: choose the unit and upload, like entry A."""
 
     plantilla = "cobranza/subir_eligiendo_unidad.html"

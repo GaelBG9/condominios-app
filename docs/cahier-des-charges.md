@@ -221,6 +221,7 @@ Todos los condominios pagan solo mensualidades (R24): lo único que cambia de un
 - R19. Solo se aceptan imágenes (JPG, PNG, HEIC) y PDF, de hasta 10 MB por archivo. **Decidido** (límite de tamaño: 14 de diciembre de 2026).
 - R20. El PDF del recibo se comparte por un enlace privado difícil de adivinar (el envío por botón no permite adjuntar archivos).
 - R22. Un comprobante duplicado (mismo archivo, misma huella) se acepta como pendiente y se señala al personal, con los comprobantes anteriores de ese archivo en cualquier unidad de la misma administradora; el sistema no lo rechaza solo. A quien lo sube solo se le avisa si su propia unidad ya había enviado ese archivo y no fue rechazado (R18). **Decidido** (14 de diciembre de 2026). Solo se detecta el mismo archivo: otra foto del mismo comprobante no se reconoce como duplicado.
+- R26. Límite de subidas en las páginas públicas, contra abusos: como máximo 10 comprobantes guardados por hora para una misma unidad y 30 intentos por hora desde una misma dirección IP (más alto, porque varios vecinos pueden compartir red), sumando las dos entradas. Al superarlo no se guarda nada y se muestra un aviso para intentarlo más tarde; ver las páginas nunca se bloquea. Los dos valores son configurables. **Decidido** (2 de enero de 2027, tarea 2.7).
 
 ### 7.6 Empresas administradoras
 - R21. Ningún usuario puede ver ni modificar datos de otra administradora.
