@@ -88,7 +88,7 @@ Como condómino, quiero subir la foto o PDF de mi comprobante desde el celular, 
 **H2 — Validar un comprobante**
 Como personal de administración, quiero ver cada comprobante pendiente junto a un formulario prellenado (condómino, cuota de la unidad, mes que indicó el condómino) para validarlo o rechazarlo en pocos segundos.
 - El mes propuesto es el que eligió quien subió el comprobante; el personal puede corregirlo. Los comprobantes subidos antes de esa pregunta proponen el mes de la fecha de subida.
-- El formulario solo muestra las opciones activas en ese condominio (sección 7.3).
+- El formulario valida un solo mes (R24) y solo muestra los recargos y las cuotas extraordinarias activos en ese condominio (sección 7.3).
 - Pregunta "¿Cuándo pagó?": "a tiempo" (elegido al inicio), "tarde en el mes" o "a partir del mes siguiente". Solo ofrece los recargos activos del condominio (R25); si hay uno solo, la opción dice simplemente "tarde"; propone su monto y el personal puede corregirlo (0 = no cobrarlo). Si el condominio no tiene recargos, no aparece. (Tarea 2.15.)
 - Un comprobante puede generar varios recibos (por ejemplo, mantenimiento + cuota extraordinaria en recibo separado).
 
@@ -124,7 +124,6 @@ Un *modelo de datos* describe qué información guarda el sistema y cómo se rel
 **Condominio** (pertenece a una Administradora)
 - nombre (ej. "Montpellier J1"), domicilio que aparece en el recibo
 - estado: activo / dado de baja (con fecha)
-- opciones de pago: `permite_varios_meses`, `permite_anual`, `permite_parcial`, `permite_complemento_atrasados`
 - dos recargos por pago tardío (R25), cada uno con valor (vacío = desactivado) y tipo: pesos (predeterminado) o porcentaje del mantenimiento
 
 **Unidad** (pertenece a un Condominio)
@@ -183,31 +182,31 @@ Fuente única de verdad: la cuota vigente vive solo en CuotaUnidad; las opciones
 - R7. El total en letra lo genera el sistema con el formato "<MONTO EN LETRA> PESOS <centavos>/100 M.N.", en mayúsculas y con acentos (VEINTIDÓS, MILLÓN). Se usan las formas cortas delante del sustantivo: "UN PESO", "VEINTIÚN PESOS", "CIENTO UN MIL", y "UN MILLÓN DE PESOS" en millones exactos.
 - R8. El recibo reproduce el formato actual: logo, fecha, folio, importe, condómino, condominio, depto., mantenimiento, mes, cuota extraordinaria, penalidad moratoria, total en letra, firma y marca "PAGADO". **Decidido.**
 - R9. Las cuotas las cambia el personal de administración cuando lo decide la asamblea del condominio. **Decidido.**
-- R24. **Solo pagos mensuales, salvo atrasos**: ningún condominio acepta pagos adelantados de varios meses, bimestrales ni anuales. **Decidido** (autor, tras la junta con la clienta, diciembre de 2026). **Excepción**: si alguien debe varios meses y los paga juntos, se hace **un solo recibo** que dice qué meses cubre. **Decidido** por el autor (1 de enero de 2027). Las opciones "varios meses" y "anual" quedan desactivadas en todos los condominios; la tarea 2.16 quita "anual" y convierte "varios meses" en "meses atrasados". Hasta entonces, para un recibo de atrasos hay que activar "varios meses" en ese condominio. Los recibos ya emitidos no cambian.
+- R24. **Solo pagos mensuales**: ningún condominio acepta pagos adelantados de varios meses, bimestrales ni anuales. **Decidido** (autor, tras la junta con la clienta, diciembre de 2026). Cada recibo lleva **un solo mes**. Si alguien debe varios meses y los paga juntos, se hace un solo recibo: el personal escribe el monto total, el recibo lleva el mes en que se pagó y, si hace falta, la nota explica qué meses incluye. **Decidido** por el autor (2 de enero de 2027; sustituye la idea de un recibo que enumera los meses atrasados). La tarea 2.16 quitó las opciones "varios meses", "anual", "parcial" y "complemento o cuotas atrasadas". Los recibos ya emitidos no cambian.
 - R25. **Dos recargos por pago tardío**, que se activan o desactivan por separado en cada condominio: (A) pago tarde dentro del mismo mes; (B) pago a partir del mes siguiente. Cada uno se configura como **un monto fijo en pesos** (predeterminado, preferencia de la clienta) o como un porcentaje del mantenimiento, se suma al mantenimiento, y el B reemplaza al A (no se acumulan). El personal puede corregir el monto al validar. **Decidido** (1 de enero de 2027; ese mismo día el autor decidió conservar el porcentaje como alternativa). Desarrollado en la tarea 2.15. El moratorio único que tenía cada condominio pasó a los dos recargos con el mismo valor. La clienta debe enviar qué condominios cobran cada recargo, el monto y desde qué día.
 
-### 7.3 Opciones de pago por condominio (decidido para la versión 1)
-Las opciones se configuran por condominio y no están fijas en el código. Configuración inicial, obtenida del Excel y validada por el autor:
+### 7.3 Recargos por condominio (decidido para la versión 1)
+Todos los condominios pagan solo mensualidades (R24): lo único que cambia de uno a otro son los recargos y las cuotas extraordinarias (R11, R12). Los recargos se configuran por condominio y no están fijos en el código. Configuración inicial, obtenida del Excel y validada por el autor:
 
-| Condominio | Mensual | Varios meses / anual (R24) | Parcial | Complemento / atrasados | Recargos (R25) |
-|---|---|---|---|---|---|
-| Amsterdam 316 | Sí | No | No | No | Ninguno |
-| Francisco Covarrubias 100 | Sí | No | No | No | Ninguno |
-| Rosedal 7 | Sí | No | No | No | Ninguno |
-| Torreón 5 | Sí | No | No | No | Ninguno |
-| Iztaccihuatl 12 | Sí | No | No | No | Ninguno |
-| Gabriel Mancera 332 | Sí | No | No | No | Ninguno |
-| Diagonal San Antonio 914 | Sí | No | Sí | Sí | Ninguno ($400 observado, por confirmar) |
-| Obrero Mundial 530 | Sí | No | No | No | Ninguno |
-| Tecamachalco 109 | Sí | No | No | Sí | 10 % del mantenimiento en los dos recargos, hasta tener los montos en pesos (R25) |
-| Montpellier J1 | Sí | No | No | Sí | 20 % del mantenimiento en los dos recargos, hasta tener los montos en pesos (R25) |
-| Montpellier J2 | Sí | No | No | Sí | 20 % del mantenimiento en los dos recargos, hasta tener los montos en pesos (R25) |
-| Chartres K1 | Sí | No | No | No | Ninguno |
-| Chartres K2 | Sí | No | No | No | Ninguno |
+| Condominio | Recargos (R25) |
+|---|---|
+| Amsterdam 316 | Ninguno |
+| Francisco Covarrubias 100 | Ninguno |
+| Rosedal 7 | Ninguno |
+| Torreón 5 | Ninguno |
+| Iztaccihuatl 12 | Ninguno |
+| Gabriel Mancera 332 | Ninguno |
+| Diagonal San Antonio 914 | Ninguno ($400 observado, por confirmar) |
+| Obrero Mundial 530 | Ninguno |
+| Tecamachalco 109 | 10 % del mantenimiento en los dos recargos, hasta tener los montos en pesos (R25) |
+| Montpellier J1 | 20 % del mantenimiento en los dos recargos, hasta tener los montos en pesos (R25) |
+| Montpellier J2 | 20 % del mantenimiento en los dos recargos, hasta tener los montos en pesos (R25) |
+| Chartres K1 | Ninguno |
+| Chartres K2 | Ninguno |
 
 - Recargos: donde la regla no se conoce, los dos quedan desactivados y la validación no ofrece ninguno. Cuando la clienta confirme un monto, se escribe en el panel del condominio. El comando de abajo solo rellena los recargos de un condominio que no tiene ninguno: nunca pisa los escritos en el panel.
 - Esta tabla la aplica el comando `python manage.py configurar_opciones_pago --administradora <nombre>` (tarea 1.15).
-- R10. El formulario de validación solo muestra las opciones activas del condominio.
+- R10. El formulario de validación solo muestra los recargos y las cuotas extraordinarias activos del condominio.
 - R11. Cualquier condominio puede tener una o varias cuotas extraordinarias activas (por ejemplo, para un proyecto mayor). **Decidido.** Cuando hay una activa, su opción aparece en la validación. Las parcialidades siguen el calendario: la parcialidad 1 corresponde al mes de la primera parcialidad, la 2 al mes siguiente, y así hasta la última; después la cuota queda terminada. Un pago atrasado usa la parcialidad del mes pagado. **Decidido.**
   Una cuota extraordinaria puede aplicarse solo a algunas unidades y cada unidad puede tener su propio monto por parcialidad (por ejemplo, una unidad que debe dinero paga otra cantidad). Al crearla, el personal elige las unidades activas a las que se aplica (todas marcadas al inicio) y el monto de cada una, prellenado con el monto común. La validación propone el monto de la unidad del comprobante, y una unidad a la que no se aplica no ve esa opción. Si se marcan todas las unidades activas con el monto común, la cuota se aplica a todas las unidades, también a las que se den de alta después; si no, solo a las elegidas. Las cuotas creadas antes de esta regla se aplican a todas las unidades con su monto. **Decidido** (tarea 1B.7).
 - R12. Cuotas extraordinarias vigentes al iniciar: Montpellier J1/J2 ($300 sumados al mensual + 3,100 en recibo separado, parcialidad 2/5), Chartres K1/K2 (2,000 en recibo separado, parcialidad 4/6), Tecamachalco 109 (recibo separado, parcialidad 1/3).
@@ -240,7 +239,7 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
 - CA5. Tras subir, el comprobante aparece como "pendiente" en la cola de validación.
 
 **H2 — Validar**
-- CA6. Al validar un comprobante de Rosedal 7, el formulario no muestra las opciones "varios meses", "anual", "parcial" ni "cuota extraordinaria" (mientras no haya una activa).
+- CA6. Al validar un comprobante de Rosedal 7, el formulario no muestra ningún recargo ni cuota extraordinaria (mientras no haya uno activo). Ningún condominio muestra las opciones "varios meses", "anual" ni "parcial" (R24).
 - CA7. Al validar Tecamachalco 109 con cuota 4,754, un recargo del 10 % y "tarde en el mes" elegido, el recargo propuesto es 475.40 y el total es 5,229.40.
 - CA8. Al validar Montpellier J1 con mantenimiento 2,200 + extraordinaria sumada 300, un recargo del 20 % y "tarde en el mes" elegido, el recargo es 440 y el total 2,940.
 - CA28. En un condominio con recargo A de 440 y B de 600, un mantenimiento de 2,200 da 2,640 si se paga tarde en el mes y 2,800 si se paga a partir del mes siguiente; con los dos desactivados, el formulario no ofrece ningún recargo (R25, tarea 2.15; montos de ejemplo).
@@ -302,7 +301,7 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
 | Corrección con el mismo folio | Es como funciona hoy; no rompe la numeración. |
 | Recibo idéntico al actual | Continuidad para los condóminos. |
 | Sin CFDI | No se necesita. |
-| Opciones de pago configurables por condominio | Las asambleas pueden cambiar las reglas; hoy todos los condominios pagan solo mensualidades (R24). |
+| Recargos configurables por condominio | Las asambleas pueden cambiar las reglas. Todos los condominios pagan solo mensualidades (R24). |
 | Cuotas extraordinarias posibles en cualquier condominio | Pueden aparecer con cualquier proyecto mayor. |
 | Meses cubiertos guardados como datos, no como texto | Permite la lista de no pagados. |
 | Solo recibos, sin saldos, en esta versión | Los saldos requieren cuentas; se dejan para una fase posterior. |
@@ -330,7 +329,7 @@ Las opciones se configuran por condominio y no están fijas en el código. Confi
 
 **Reglas de negocio**
 3. Recargos (R25): ¿qué condominios cobran el recargo A, el B o ambos, de cuántos pesos y desde qué día del mes? ¿Diagonal San Antonio cobra $400? En Tecamachalco la cuota cambia según el departamento: ¿un mismo monto para todos o uno por departamento? La clienta quedó en mandar el detalle. Mientras no se confirme, siguen los porcentajes de la tabla 7.3 y el personal puede corregir el monto al validar.
-   Si alguien paga varios meses atrasados en un solo recibo (R24), ¿el recargo se cobra una vez o por cada mes atrasado?
+   Si alguien paga varios meses atrasados juntos (R24), ¿el recargo se cobra una vez o por cada mes atrasado? Mientras tanto, el personal escribe el monto.
 4. Chartres: cuando alguien paga dos parcialidades juntas (por ejemplo 4,000), ¿es un recibo "4/6 y 5/6" o dos recibos?
 5. Baja de un condominio: confirmar por escrito que se elimina todo, también los recibos (R16).
 6. **Respondida**: el personal tiene los mismos permisos que la directora (sección 4).

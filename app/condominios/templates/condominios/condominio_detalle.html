@@ -29,17 +29,6 @@
   <dl class="datos tarjeta">
     <dt>Domicilio</dt>
     <dd>{{ condominio.domicilio }}</dd>
-    <dt>Opciones de pago</dt>
-    <dd>
-      {# Only the options the condominio accepts, as labels; the monthly payment is always accepted. #}
-      <ul class="etiquetas opciones-pago">
-        <li class="etiqueta">Mensual</li>
-        {% if condominio.permite_varios_meses %}<li class="etiqueta">Varios meses</li>{% endif %}
-        {% if condominio.permite_anual %}<li class="etiqueta">Anual</li>{% endif %}
-        {% if condominio.permite_parcial %}<li class="etiqueta">Parcial</li>{% endif %}
-        {% if condominio.permite_complemento_atrasados %}<li class="etiqueta">Complemento o cuotas atrasadas</li>{% endif %}
-      </ul>
-    </dd>
     <dt>Recargo por pagar tarde en el mes</dt>
     <dd>{{ condominio.recargos.recargo_mes|default:"No se cobra" }}</dd>
     <dt>Recargo a partir del mes siguiente</dt>

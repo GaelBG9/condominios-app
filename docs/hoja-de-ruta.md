@@ -93,6 +93,7 @@ Revisión del autor del 16 de diciembre de 2026. Una tarea por conversación, ca
 Orden propuesto el 1 de enero de 2027, para tener todo listo cuando la clienta contrate el servidor: 2.15 (recargos), 2.16 (meses atrasados), 2.7 (protección contra abusos) y 2.5 (producción). Se arranca con el botón de WhatsApp actual; 2.4 (envío automático) queda para el final, cuando la clienta confirme su cuenta de Meta Business.
 
 - [ ] 2.1 H6 — Lista de unidades que no han pagado el mes.
+  Nota: desde 2.16 un pago de varios meses atrasados genera un recibo con un solo mes, así que los otros meses saldrían como no pagados aunque ya se cobraron. Decidir aquí cómo marcarlos.
 - [ ] 2.2 H7 — Corregir un recibo conservando su folio, con versiones.
 - [ ] 2.3 H9 — La directora da y quita acceso al personal.
 - [ ] 2.4 H10 — Envío automático por la API de WhatsApp. **Aprobado por la clienta**; falta que confirme su cuenta de Meta Business verificada. Se puede desarrollar antes con pruebas simuladas.
@@ -116,9 +117,8 @@ Orden propuesto el 1 de enero de 2027, para tener todo listo cuando la clienta c
 - [x] 2.15 Dos recargos por pago tardío y por condominio (R25): A dentro del mes, B a partir del mes siguiente; cada uno se activa por separado, con un monto fijo en pesos (predeterminado) o un porcentaje del mantenimiento. Al validar se elige "a tiempo", "tarde en el mes" o "mes siguiente".
   Criterio: CA28; un condominio sin recargos no muestra la opción; con A y B activos se cobra solo el que corresponde; los recibos emitidos no cambian.
   Nota: los montos se capturan en el panel cuando la clienta los mande (pregunta 3 del cahier); hasta entonces siguen los porcentajes de la tabla 7.3. Montpellier puede pasar de 20 % a $440 (todas las cuotas son de $2,200); en Tecamachalco cada departamento paga distinto, y el 10 % ya lo resuelve. Queda por actualizar el manual y la guía rápida, que no están en el repo.
-- [ ] 2.16 Meses atrasados en un solo recibo (R24): quitar "anual" y convertir "varios meses" en "meses atrasados", disponible en todos los condominios. El personal indica el primer mes y cuántos debe, y el recibo dice qué meses cubre. Reutiliza el cálculo y el texto del periodo que ya existen (1.11).
-  Criterio: un pago de tres meses atrasados da un solo recibo, con un folio, los tres meses y cuota × 3; no se pueden elegir meses futuros; los recibos ya emitidos se ven igual.
-  Antes: saber si el recargo se cobra una vez o por cada mes atrasado (pregunta 3 del cahier).
+- [x] 2.16 Quitar de cada condominio las opciones "varios meses", "anual", "parcial" y "complemento o cuotas atrasadas" (R24). Alcance reducido por el autor el 2 de enero de 2027: ya no se añade "meses atrasados"; si alguien paga varios meses juntos, el personal escribe el total y el recibo lleva el mes en que se pagó.
+  Criterio: ni la ficha del condominio ni la validación muestran esas opciones; cada recibo nuevo cubre un solo mes; los recibos ya emitidos se ven igual.
 - [ ] 2.17 Eliminar todos los datos de un condominio que se va (R16). No empezar sin la confirmación escrita de la clienta: es irreversible y cambia R5 y CA26.
 - [ ] 2.18 Columna "caja chica" en la exportación a Excel (H12). Falta que la clienta explique qué contiene.
 - [ ] 2.19 Envío automático del estado de cuenta por correo (H11). Falta definir contenido, destinatarios y frecuencia; hoy el correo de los condóminos no se guarda.

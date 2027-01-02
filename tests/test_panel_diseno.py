@@ -100,8 +100,6 @@ def condominio(alfa):
         administradora=alfa,
         nombre="Torre Prueba",
         domicilio="Calle Inventada 1",
-        permite_anual=True,
-        permite_parcial=True,
     )
 
 
@@ -192,29 +190,15 @@ def test_an_empty_queue_shows_a_message_instead_of_a_table(ana_conectada):
 
 
 @pytest.mark.django_db
-def test_payment_options_are_labels(ana_conectada, condominio):
-    contenido = pagina(ana_conectada, condominio.get_absolute_url())
-
-    opciones = re.search(
-        r'<ul class="etiquetas opciones-pago">(.*?)</ul>', contenido, re.DOTALL
-    ).group(1)
-    etiquetas = re.findall(r'<li class="etiqueta">([^<]*)</li>', opciones)
-    # Only the accepted options; monthly payments are always accepted.
-    assert etiquetas == ["Mensual", "Anual", "Parcial"]
-    assert "Varios meses" not in opciones
-    assert ": sí" not in contenido
-    assert ": no" not in contenido
-
-
-@pytest.mark.django_db
-def test_a_condominio_with_only_monthly_payments_shows_one_label(ana_conectada, alfa):
-    solo_mensual = Condominio.objects.create(
-        administradora=alfa, nombre="Rosedal Prueba", domicilio="Calle Inventada 2"
-    )
-
-    contenido = pagina(ana_conectada, solo_mensual.get_absolute_url())
-
-    assert re.findall(r'<li class="etiqueta">([^<]*)</li>', contenido) == ["Mensual"]
+def test_a_condominio_shows_no_payment_options(ana_conectada, condominio):
+    # Every condominio only takes monthly payments (R24).
+    for url in (
+        condominio.get_absolute_url(),
+        reverse("condominios:editar", args=[condominio.pk]),
+    ):
+        contenido = pagina(ana_conectada, url)
+        for texto in ("Opciones de pago", "Varios meses", "varios meses", "anual"):
+            assert texto not in contenido
 
 
 @pytest.mark.django_db

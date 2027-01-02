@@ -41,15 +41,9 @@ def configurar(*opciones, administradora="Administradora Alfa"):
     return salida.getvalue()
 
 
-def opciones(nombre):
-    c = Condominio.objects.get(nombre=nombre)
-    return (
-        c.permite_varios_meses,
-        c.permite_anual,
-        c.permite_parcial,
-        c.permite_complemento_atrasados,
-        {campo: str(recargo) for campo, recargo in c.recargos.items()},
-    )
+def recargos(nombre):
+    condominio = Condominio.objects.get(nombre=nombre)
+    return {campo: str(recargo) for campo, recargo in condominio.recargos.items()}
 
 
 def ambos(recargo):
@@ -66,75 +60,16 @@ def test_aplica_cada_fila_de_la_tabla_7_3(alfa):
 
     salida = configurar()
 
-    assert "Condominios actualizados: 4" in salida  # the other 9 keep defaults
-    assert "Ya estaban bien: 9" in salida
+    assert "Condominios actualizados: 3" in salida  # the other 10 have none
+    assert "Ya estaban bien: 10" in salida
     assert "No encontrado" not in salida
-    assert opciones("Diagonal San Antonio 914") == (
-        False,
-        False,
-        True,
-        True,
-        {},
-    )
-    assert opciones("Obrero Mundial 530") == (
-        False,
-        False,
-        False,
-        False,
-        {},
-    )
-    assert opciones("Tecamachalco 109") == (
-        False,
-        False,
-        False,
-        True,
-        ambos("10 % del mantenimiento"),
-    )
-    for montpellier in ("Montpellier J1", "Montpellier J2"):
-        assert opciones(montpellier) == (
-            False,
-            False,
-            False,
-            True,
-            ambos("20 % del mantenimiento"),
-        )
-    for nombre in ("Amsterdam 316", "Torreón 5", "Chartres K1", "Chartres K2"):
-        assert opciones(nombre) == (
-            False,
-            False,
-            False,
-            False,
-            {},
-        )
-
-
-@pytest.mark.parametrize("nombre", TABLA_7_3)
-def test_todos_los_condominios_son_solo_mensuales(alfa, nombre):
-    """R24: the options are turned off even where they were on before."""
-    crear(alfa, nombre, permite_varios_meses=True, permite_anual=True)
-
-    configurar()
-
-    assert opciones(nombre)[:2] == (False, False)
-
-
-def test_corrige_valores_que_no_coinciden_con_la_tabla(alfa):
-    crear(
-        alfa,
-        "Amsterdam 316",
-        permite_anual=True,
-    )
-
-    salida = configurar()
-
-    assert "Amsterdam 316: permite_anual True -> False" in salida
-    assert opciones("Amsterdam 316") == (
-        False,
-        False,
-        False,
-        False,
-        {},
-    )
+    con_recargo = {
+        "Tecamachalco 109": ambos("10 % del mantenimiento"),
+        "Montpellier J1": ambos("20 % del mantenimiento"),
+        "Montpellier J2": ambos("20 % del mantenimiento"),
+    }
+    for nombre in TABLA_7_3:
+        assert recargos(nombre) == con_recargo.get(nombre, {})
 
 
 def test_no_pisa_los_recargos_capturados_en_el_panel(alfa):
@@ -144,17 +79,17 @@ def test_no_pisa_los_recargos_capturados_en_el_panel(alfa):
 
     configurar()
 
-    assert opciones("Montpellier J1")[3:] == (True, {"recargo_mes": "$440.00"})
-    assert opciones("Amsterdam 316")[4] == {"recargo_mes_siguiente": "$300.00"}
+    assert recargos("Montpellier J1") == {"recargo_mes": "$440.00"}
+    assert recargos("Amsterdam 316") == {"recargo_mes_siguiente": "$300.00"}
 
 
 def test_busca_el_nombre_sin_importar_mayusculas(alfa):
-    crear(alfa, "GABRIEL MANCERA 332", permite_parcial=True)
+    crear(alfa, "MONTPELLIER J1")
 
     salida = configurar()
 
-    assert "No encontrado: 'Gabriel Mancera 332'" not in salida
-    assert opciones("GABRIEL MANCERA 332")[2] is False
+    assert "No encontrado: 'Montpellier J1'" not in salida
+    assert recargos("MONTPELLIER J1") == ambos("20 % del mantenimiento")
 
 
 def test_lanzarlo_dos_veces_no_cambia_nada(alfa):
@@ -174,7 +109,7 @@ def test_simular_no_guarda_nada(alfa):
 
     assert "SIMULACIÓN" in salida
     assert "Montpellier J1: " in salida  # the change is shown...
-    assert opciones("Montpellier J1")[4] == {}  # ...but not saved
+    assert recargos("Montpellier J1") == {}  # ...but not saved
 
 
 def test_avisa_de_los_condominios_no_encontrados_y_de_los_que_sobran(alfa):
@@ -192,7 +127,7 @@ def test_no_toca_los_condominios_de_otra_administradora(alfa):
 
     configurar()
 
-    assert opciones("Montpellier J1")[4] == {}
+    assert recargos("Montpellier J1") == {}
 
 
 def test_administradora_inexistente(alfa):

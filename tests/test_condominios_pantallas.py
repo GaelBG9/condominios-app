@@ -195,7 +195,6 @@ def test_create_condominio_for_own_administradora(cliente_a, administradora_a):
     response = cliente_a.post(
         reverse("condominios:crear"),
         _datos_condominio(
-            permite_varios_meses="on",
             recargo_mes="440",
             recargo_mes_siguiente="20",
             recargo_mes_siguiente_tipo="porcentaje",
@@ -205,8 +204,6 @@ def test_create_condominio_for_own_administradora(cliente_a, administradora_a):
     condominio = Condominio.objects.get(nombre="Residencial Ejemplo")
     assert response.url == condominio.get_absolute_url()
     assert condominio.administradora == administradora_a
-    assert condominio.permite_varios_meses
-    assert not condominio.permite_anual
     assert condominio.activo
     html = cliente_a.get(condominio.get_absolute_url()).content.decode()
     assert "<dd>$440.00</dd>" in html
@@ -697,7 +694,7 @@ def test_ca25_create_a_condominio_with_its_units_from_the_screens(
 ):
     cliente_a.post(
         reverse("condominios:crear"),
-        _datos_condominio(permite_anual="on", recargo_mes="400"),
+        _datos_condominio(recargo_mes="400"),
     )
     condominio = Condominio.objects.get()
     for identificador in ("101", "102", "PHC"):

@@ -362,3 +362,15 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 **Alternativas**: solo pesos; un solo tipo para los dos recargos; elegir el recargo automáticamente según la fecha.
 
 **Por qué**: el porcentaje sirve donde cada departamento paga distinto (Tecamachalco) y evita dejar condominios sin recargo mientras la clienta manda los montos. La elección automática espera a saber desde qué día un pago es tardío (pregunta 3 del cahier).
+
+## 2027-01-02 — Un recibo, un mes: se quitan las opciones de pago (tarea 2.16)
+
+**Decisión** (del autor): se borran de `Condominio` las casillas "varios meses", "anual", "parcial" y "complemento o cuotas atrasadas", y el formulario de validación cubre siempre un solo mes. Si alguien paga varios meses atrasados juntos, el personal escribe el monto total, el recibo lleva el mes en que se pagó y la nota puede decir qué incluye. Cambia la decisión del 1 de enero de convertir "varios meses" en "meses atrasados", y deja sin efecto la propuesta "cuota × número de meses" (revisión de la fase 1B).
+- **Recibos**: `Recibo.meses` sigue siendo una lista, para que los recibos ya emitidos con varios meses se vean igual.
+- **Forma de pago recordada (1B.8)**: solo quedan las cuotas extraordinarias incluidas o no.
+- **`configurar_opciones_pago`** conserva su nombre, pero solo rellena recargos.
+- **Migración**: borra las cuatro columnas; al revertirla vuelven desactivadas.
+
+**Alternativas**: un campo "Meses que paga" al validar, con un recibo que enumere los meses.
+
+**Por qué**: "parcial" y "complemento" no cambiaban ni el monto ni el recibo, y para los atrasos basta el monto escrito a mano. A cambio, el sistema no sabe qué meses atrasados cubrió ese pago: habrá que tenerlo en cuenta en la lista de unidades que no han pagado (tarea 2.1).

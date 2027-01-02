@@ -24,7 +24,7 @@ Apunta cada cambio en un archivo dentro de `recibos-dufore/` (no se sube al repo
 2. Revisar las unidades que señaló el informe de la importación.
 3. Cargar el teléfono de WhatsApp de los condóminos de los condominios del piloto. **Para la primera prueba, usar tu propio teléfono** en una unidad, para que el primer mensaje te llegue a ti.
 
-## 4. Opciones de pago (tabla 7.3)
+## 4. Recargos (tabla 7.3)
 
 1. Ver los cambios sin guardar:
    `python manage.py configurar_opciones_pago --administradora "<nombre>" --simular`
@@ -44,7 +44,7 @@ Darlas de alta en la ficha de cada condominio, con el monto, el número de parci
 Con `python manage.py runserver`:
 
 1. Desde el celular (misma red) o el navegador, abrir el enlace directo de la unidad de prueba y subir un comprobante (una imagen cualquiera, no un comprobante real de otra persona).
-2. En `/panel/comprobantes/`, abrir el comprobante, revisar que el formulario solo muestra las opciones de ese condominio y validarlo.
+2. En `/panel/comprobantes/`, abrir el comprobante, revisar que el formulario solo muestra los recargos y las cuotas extraordinarias de ese condominio y validarlo.
 3. Abrir el PDF del recibo: folio 14726 (o el confirmado), total en letra, logo y firma; compararlo con un recibo actual.
 4. Presionar «Enviar por WhatsApp» y comprobar que el mensaje llega a tu teléfono con los dos enlaces y que ambos abren.
 5. Repetir con un pago tardío en Tecamachalco 109 o Montpellier J1 (recargo del 10 % o 20 %, eligiendo «Tarde en el mes» en «¿Cuándo pagó?») y con una cuota extraordinaria en recibo separado.

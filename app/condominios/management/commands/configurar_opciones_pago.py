@@ -1,7 +1,7 @@
 """`python manage.py configurar_opciones_pago --administradora <nombre>`.
 
-Applies the initial payment options and late-fee rules of section 7.3 of
-the specification to the condominios that already exist (task 1.15).
+Applies the initial surcharges of section 7.3 of the specification to the
+condominios that already exist (task 1.15).
 Condominios are found by their name in the table, ignoring case: rename
 them in the panel first if the import gave them another name.
 
@@ -28,23 +28,13 @@ PORCENTAJE = Condominio.TipoRecargo.PORCENTAJE
 class Opciones:
     """One row of table 7.3.
 
-    Every condominio only takes monthly payments (R24), so "varios meses"
-    and "anual" have no field: they are always turned off. `porcentaje`
-    is the late fee seen in the Excel: it fills both surcharges until the
-    client sends the amounts in pesos. Unknown ones stay turned off.
+    Every condominio only takes monthly payments (R24), so surcharges are
+    all there is to set. `porcentaje` is the late fee seen in the Excel: it
+    fills both surcharges until the client sends the amounts in pesos.
+    Unknown ones stay turned off.
     """
 
-    parcial: bool = False
-    complemento_atrasados: bool = False
     porcentaje: Decimal | None = None
-
-    def campos(self):
-        return {
-            "permite_varios_meses": False,
-            "permite_anual": False,
-            "permite_parcial": self.parcial,
-            "permite_complemento_atrasados": self.complemento_atrasados,
-        }
 
     def recargos(self):
         if self.porcentaje is None:
@@ -64,20 +54,11 @@ TABLA_7_3 = {
     "Torreón 5": Opciones(),
     "Iztaccihuatl 12": Opciones(),
     "Gabriel Mancera 332": Opciones(),
-    "Diagonal San Antonio 914": Opciones(parcial=True, complemento_atrasados=True),
+    "Diagonal San Antonio 914": Opciones(),
     "Obrero Mundial 530": Opciones(),
-    "Tecamachalco 109": Opciones(
-        complemento_atrasados=True,
-        porcentaje=Decimal(10),
-    ),
-    "Montpellier J1": Opciones(
-        complemento_atrasados=True,
-        porcentaje=Decimal(20),
-    ),
-    "Montpellier J2": Opciones(
-        complemento_atrasados=True,
-        porcentaje=Decimal(20),
-    ),
+    "Tecamachalco 109": Opciones(porcentaje=Decimal(10)),
+    "Montpellier J1": Opciones(porcentaje=Decimal(20)),
+    "Montpellier J2": Opciones(porcentaje=Decimal(20)),
     "Chartres K1": Opciones(),
     "Chartres K2": Opciones(),
 }
@@ -85,8 +66,8 @@ TABLA_7_3 = {
 
 class Command(BaseCommand):
     help = (
-        "Aplica las opciones de pago y los recargos de la tabla 7.3 del "
-        "cahier a los condominios existentes, buscándolos por nombre."
+        "Aplica los recargos de la tabla 7.3 del cahier a los condominios "
+        "existentes que no tienen ninguno, buscándolos por nombre."
     )
 
     def add_arguments(self, parser):
@@ -161,9 +142,7 @@ class Command(BaseCommand):
     def _aplicar(condominio, fila):
         """Set the row's values; return a description of each change."""
         diferencias = []
-        campos = fila.campos()
-        if not condominio.recargos:
-            campos |= fila.recargos()
+        campos = {} if condominio.recargos else fila.recargos()
         for campo, nuevo in campos.items():
             anterior = getattr(condominio, campo)
             if anterior != nuevo:
