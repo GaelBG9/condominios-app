@@ -220,7 +220,9 @@ def test_429_page_is_neutral_and_not_cached(client, unidad):
     assert "Inténtalo más tarde" in contenido
     assert "este archivo no se guardó" in contenido
     assert f'href="{url_enlace(unidad)}"' in contenido
-    # R18, and nothing that tells which limit was reached.
+    # R18, and nothing that tells which limit was reached. The link is left
+    # out: its random code could contain "404" by chance.
+    contenido = contenido.replace(url_enlace(unidad), "")
     for texto in ("Administradora Alfa", "Torre Prueba", "404", "127.0.0.1", "$"):
         assert texto not in contenido
 
