@@ -1,4 +1,4 @@
-"""Tests for the staff access screens of the directora (H9, task 2.3).
+"""Tests for the staff access screens of the directora (H9, task 2.6).
 
 Criteria: only a directora gets in; she gives access (always role Personal,
 always her own Administradora) and removes it without deleting the account,

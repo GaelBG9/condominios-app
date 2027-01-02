@@ -372,7 +372,7 @@ class CorregirReciboForm(SinDosPuntos, forms.Form):
             del self.fields["mantenimiento"], self.fields["moratorio"]
         else:
             del self.fields["parcialidad"]
-        # Receipts of several months, issued before task 2.16, keep them.
+        # Receipts of several months, issued before task 2.4, keep them.
         if len(recibo.meses) > 1:
             del self.fields["mes"]
         for nombre, campo in self.fields.items():

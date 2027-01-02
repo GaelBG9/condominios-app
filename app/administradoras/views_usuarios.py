@@ -1,4 +1,4 @@
-"""Screens where the directora gives and removes staff access (H9, task 2.3).
+"""Screens where the directora gives and removes staff access (H9, task 2.6).
 
 Only a directora with an Administradora gets in: anybody else gets a 403. She
 only reaches the users of her own Administradora: any other id is a 404 (R21).

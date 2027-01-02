@@ -160,7 +160,7 @@ def test_the_amount_of_the_last_payment_is_not_remembered(client, ana, alfa):
 
 
 def test_an_old_receipt_of_several_months_proposes_one_fee(client, ana, alfa):
-    # Receipts issued before task 2.16 may cover several months.
+    # Receipts issued before task 2.4 may cover several months.
     unidad = crear_unidad(alfa)
     validar(client, subir(unidad))
     Recibo.objects.update(

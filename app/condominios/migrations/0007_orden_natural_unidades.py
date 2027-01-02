@@ -1,4 +1,4 @@
-# Units in natural order: 101, 102, 1001 (task 2.8).
+# Units in natural order: 101, 102, 1001 (task 2.5).
 #
 # "kn" makes the ICU library, included in PostgreSQL, compare the numbers
 # inside a text as numbers. Only the order changes: "101" and "0101" are
