@@ -1,4 +1,4 @@
-# Two late-payment surcharges instead of one late-fee rule (R25, task 2.15).
+# Two late-payment surcharges instead of one late-fee rule (R25, task 2.3).
 
 from django.db import migrations, models
 

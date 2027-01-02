@@ -1,4 +1,4 @@
-"""Units are listed in natural order: 101, 102, 1001 (task 2.8).
+"""Units are listed in natural order: 101, 102, 1001 (task 2.5).
 
 All names and identifiers are invented test data.
 """

@@ -6,7 +6,7 @@ reports and her accountant gets the same file as before. Only the column
 names were taken from her Excel: no data of it is in the code or the tests.
 
 It is a readable copy, not a backup: the daily backups of the database and
-the files are task 2.5.
+the files are task 2.14.
 
 The rows come from what each receipt copied when it was issued (CA18), so
 the file says exactly what the PDF says: same folio, names and amounts.

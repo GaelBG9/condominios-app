@@ -24,7 +24,7 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 **Alternativas**: meter también Django en un contenedor; seguir con SQLite en desarrollo y tests.
 
-**Por qué**: con Django fuera de Docker, el editor, `runserver` y los tests funcionan igual que antes y los errores son más fáciles de leer. Usar PostgreSQL en todas partes evita sorpresas: la numeración de folios sin duplicados (R3) depende del bloqueo de filas de PostgreSQL, que SQLite no tiene. El contenedor de Django llegará con el paso a producción (tarea 2.5).
+**Por qué**: con Django fuera de Docker, el editor, `runserver` y los tests funcionan igual que antes y los errores son más fáciles de leer. Usar PostgreSQL en todas partes evita sorpresas: la numeración de folios sin duplicados (R3) depende del bloqueo de filas de PostgreSQL, que SQLite no tiene. El contenedor de Django llegará con el paso a producción (tarea 2.14).
 
 ## 2026-12-14 — Configuración con django-environ
 
@@ -68,7 +68,7 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 ## 2026-12-14 — Cuotas extraordinarias: la parcialidad sigue el calendario
 
-**Decisión**: `CuotaExtraordinaria` vive en la app `condominios` y pertenece a un Condominio; un condominio puede tener varias activas a la vez (R11). Guarda `primer_mes` (el día 1 del mes de la parcialidad 1) y la parcialidad de cualquier fecha se calcula: la *n* es el número de meses desde `primer_mes` más uno, entre 1 y el total de parcialidades. Antes de `primer_mes` todavía no empieza; después de la última está terminada. Un pago atrasado usa la parcialidad del mes pagado. En el panel se crea desde la ficha del condominio (solo si está activo), se desactiva y se reactiva por POST, y no se edita: un error se corrige desactivando y creando otra (tarea 2.6).
+**Decisión**: `CuotaExtraordinaria` vive en la app `condominios` y pertenece a un Condominio; un condominio puede tener varias activas a la vez (R11). Guarda `primer_mes` (el día 1 del mes de la parcialidad 1) y la parcialidad de cualquier fecha se calcula: la *n* es el número de meses desde `primer_mes` más uno, entre 1 y el total de parcialidades. Antes de `primer_mes` todavía no empieza; después de la última está terminada. Un pago atrasado usa la parcialidad del mes pagado. En el panel se crea desde la ficha del condominio (solo si está activo), se desactiva y se reactiva por POST, y no se edita: un error se corrige desactivando y creando otra (tarea quitada después).
 
 **Alternativas**: un contador "parcialidad actual" que el personal avanza a mano; una cuenta por unidad según sus recibos.
 
@@ -89,7 +89,7 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 **Alternativas**: una sola página con dos desplegables encadenados por JavaScript; redirigir a la confirmación de la entrada A; poner el número de la unidad en la dirección de la confirmación.
 
-**Por qué**: dos pantallas sin JavaScript funcionan en cualquier celular y con conexiones lentas. La confirmación de la entrada A lleva en la dirección el código de enlace de la unidad: reutilizarla permitiría obtener el enlace directo de cualquier departamento con solo elegirlo. La sesión recuerda la unidad sin ponerla en la dirección; si falta (otra pestaña u otro celular), la confirmación muestra solo el condominio. No se pide ningún dato extra para reducir errores mientras la pregunta 7 del cahier siga abierta (tarea 2.10).
+**Por qué**: dos pantallas sin JavaScript funcionan en cualquier celular y con conexiones lentas. La confirmación de la entrada A lleva en la dirección el código de enlace de la unidad: reutilizarla permitiría obtener el enlace directo de cualquier departamento con solo elegirlo. La sesión recuerda la unidad sin ponerla en la dirección; si falta (otra pestaña u otro celular), la confirmación muestra solo el condominio. No se pide ningún dato extra para reducir errores mientras la pregunta 7 del cahier siga abierta (tarea 2.17).
 
 ## 2026-12-14 — Comprobantes duplicados: se aceptan y se señalan
 
@@ -109,7 +109,7 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 ## 2026-12-15 — Montos de la validación: cálculo en el servidor y vista previa en JavaScript
 
-**Decisión**: el cálculo vive en `app/cobranza/montos.py`, en funciones puras con `Decimal` y redondeo a centavos "mitad hacia arriba". El moratorio se calcula solo sobre el mantenimiento (R13): porcentaje del mantenimiento o monto fijo, según el condominio. El total del recibo es mantenimiento + extraordinarias sumadas al mensual + moratorio (R6); las extraordinarias en `recibo_separado` se muestran aparte, cada una con su monto (serán otro recibo, CA16). La casilla "Pago tardío" y el campo "Moratorio" solo aparecen si el condominio tiene regla de moratorio. El moratorio es editable: vacío usa el propuesto, 0 lo perdona, y escribir un moratorio sin marcar "Pago tardío" es un error, no se descarta en silencio. El botón "Calcular" (POST, no guarda nada) recalcula en el servidor; un script pequeño (`cobranza/montos.js`) muestra lo mismo al instante mientras se escribe, contando en centavos enteros. "Varios meses" no multiplica la cuota: el personal escribe el mantenimiento total (tarea 2.11). El botón "Validar" sigue desactivado hasta 1.11.
+**Decisión**: el cálculo vive en `app/cobranza/montos.py`, en funciones puras con `Decimal` y redondeo a centavos "mitad hacia arriba". El moratorio se calcula solo sobre el mantenimiento (R13): porcentaje del mantenimiento o monto fijo, según el condominio. El total del recibo es mantenimiento + extraordinarias sumadas al mensual + moratorio (R6); las extraordinarias en `recibo_separado` se muestran aparte, cada una con su monto (serán otro recibo, CA16). La casilla "Pago tardío" y el campo "Moratorio" solo aparecen si el condominio tiene regla de moratorio. El moratorio es editable: vacío usa el propuesto, 0 lo perdona, y escribir un moratorio sin marcar "Pago tardío" es un error, no se descarta en silencio. El botón "Calcular" (POST, no guarda nada) recalcula en el servidor; un script pequeño (`cobranza/montos.js`) muestra lo mismo al instante mientras se escribe, contando en centavos enteros. "Varios meses" no multiplica la cuota: el personal escribe el mantenimiento total (tarea 2.2). El botón "Validar" sigue desactivado hasta 1.11.
 
 **Alternativas**: solo el botón "Calcular", sin JavaScript; solo JavaScript; calcular con `float`; prellenar el moratorio en el campo.
 
@@ -145,11 +145,11 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 **Alternativas**: usar el id o el folio en la dirección; usar el nombre aleatorio del archivo; un enlace firmado con fecha de caducidad (`django.core.signing`); un UUID.
 
-**Por qué**: el id y el folio son correlativos y se adivinan cambiando un número (CA21). El nombre del archivo es un detalle de almacenamiento: separar el secreto permite regenerarlo sin mover el archivo (tarea 2.12). Un enlace que caduca dejaría al condómino sin su comprobante de pago meses después, que es justo cuando lo necesita. Un UUID4 tiene menos azar (122 bits) y es más largo de escribir; `secrets` ya es lo que usa el código de enlace de la unidad. Añadir la columna con un valor por defecto en un solo paso daría el mismo código a todos los recibos ya emitidos, porque Django lo calcula una sola vez.
+**Por qué**: el id y el folio son correlativos y se adivinan cambiando un número (CA21). El nombre del archivo es un detalle de almacenamiento: separar el secreto permite regenerarlo sin mover el archivo (tarea 2.15). Un enlace que caduca dejaría al condómino sin su comprobante de pago meses después, que es justo cuando lo necesita. Un UUID4 tiene menos azar (122 bits) y es más largo de escribir; `secrets` ya es lo que usa el código de enlace de la unidad. Añadir la columna con un valor por defecto en un solo paso daría el mismo código a todos los recibos ya emitidos, porque Django lo calcula una sola vez.
 
 ## 2026-12-16 — Envío por WhatsApp: enlace wa.me por POST y un registro por envío
 
-**Decisión**: cada recibo de la ficha del comprobante tiene un botón «Enviar por WhatsApp». Es un formulario POST a `/panel/comprobantes/recibos/<id>/whatsapp/` que se abre en otra pestaña: la vista busca el recibo con `para_usuario` (404 si es de otra administradora), guarda un `Envio` (app `comunicacion`: recibo, usuario, fecha, teléfono), pone el recibo en `estado_envio = "enviado"` y redirige a `https://wa.me/<teléfono>?text=<mensaje>`. El mensaje lo escribe `whatsapp.mensaje()`, una función pura, con el enlace privado del PDF (1.12) y el enlace directo de subida de la unidad; este último se omite si la unidad o el condominio están dados de baja, porque ya no funcionaría. El teléfono es el del condómino vigente en la fecha de emisión, leído al enviar. Sin teléfono, el botón aparece desactivado con un enlace a la ficha del condómino, y la vista no guarda nada. El botón sigue disponible para reenviar y la ficha muestra el último envío (CA22). El texto del mensaje queda por confirmar con el cliente (tarea 2.13).
+**Decisión**: cada recibo de la ficha del comprobante tiene un botón «Enviar por WhatsApp». Es un formulario POST a `/panel/comprobantes/recibos/<id>/whatsapp/` que se abre en otra pestaña: la vista busca el recibo con `para_usuario` (404 si es de otra administradora), guarda un `Envio` (app `comunicacion`: recibo, usuario, fecha, teléfono), pone el recibo en `estado_envio = "enviado"` y redirige a `https://wa.me/<teléfono>?text=<mensaje>`. El mensaje lo escribe `whatsapp.mensaje()`, una función pura, con el enlace privado del PDF (1.12) y el enlace directo de subida de la unidad; este último se omite si la unidad o el condominio están dados de baja, porque ya no funcionaría. El teléfono es el del condómino vigente en la fecha de emisión, leído al enviar. Sin teléfono, el botón aparece desactivado con un enlace a la ficha del condómino, y la vista no guarda nada. El botón sigue disponible para reenviar y la ficha muestra el último envío (CA22). El texto del mensaje queda por confirmar con el cliente (tarea 2.1).
 
 **Alternativas**: un enlace `<a href="https://wa.me/…">` normal; guardar solo la fecha y el usuario del último envío en el Recibo; copiar el teléfono en el recibo al emitirlo; la API de WhatsApp.
 
@@ -171,7 +171,7 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 **Alternativas**: una librería ligera como Pico.css; los colores de la marca de la administradora actual; dejar el logo fijo en las plantillas; para la letra, D-DIN Condensed del recibo (la primera versión de esta tarea), la fuente de cada sistema o Inter cargada desde Google Fonts.
 
-**Por qué**: el CSS propio no añade dependencias y deja controlar los tamaños grandes que necesitan los condóminos mayores; una librería habría que adaptarla igual. Unos colores pensados para la función, y no para una marca, sirven a cualquier cliente si la app se revende; las variables CSS dejan cambiar el acento en una línea (y, más adelante, por administradora: tarea 2.14). El logo como dato permite cambiar de cliente sin tocar el código. El logo no es un dato sensible porque ya va impreso en cada recibo. La letra estrecha del recibo se veía apretada en pantalla. Inter está hecha para pantallas, se lee bien en tamaños pequeños y se ve igual en todos los equipos, lo que da una imagen uniforme al revender la app; la fuente del sistema no descarga nada, pero cambia según el equipo. Servirla nosotros evita que Google reciba los datos de cada visitante.
+**Por qué**: el CSS propio no añade dependencias y deja controlar los tamaños grandes que necesitan los condóminos mayores; una librería habría que adaptarla igual. Unos colores pensados para la función, y no para una marca, sirven a cualquier cliente si la app se revende; las variables CSS dejan cambiar el acento en una línea (y, más adelante, por administradora: tarea quitada después). El logo como dato permite cambiar de cliente sin tocar el código. El logo no es un dato sensible porque ya va impreso en cada recibo. La letra estrecha del recibo se veía apretada en pantalla. Inter está hecha para pantallas, se lee bien en tamaños pequeños y se ve igual en todos los equipos, lo que da una imagen uniforme al revender la app; la fuente del sistema no descarga nada, pero cambia según el equipo. Servirla nosotros evita que Google reciba los datos de cada visitante.
 
 
 ## 2026-12-16 — Opciones de pago de la tabla 7.3: un comando y moratorio "ninguno" donde no se conoce
@@ -180,7 +180,7 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 **Alternativas**: marcar las opciones a mano en el panel, condominio por condominio; una migración de datos; poner $400 fijos en Diagonal San Antonio.
 
-**Por qué**: con un comando, el criterio "coincide con la tabla 7.3" lo comprueba un test y se repite igual en producción (tarea 2.5) sin rellenar 13 formularios. Una migración correría también en las bases de los tests y de otras administradoras, y la tabla es la configuración de un solo cliente. Cobrar un moratorio que no está confirmado sería peor que dejarlo en 0 con el monto editable. Las cuotas extraordinarias necesitan datos que aún faltan (el monto de Tecamachalco) y el panel ya permite darlas de alta.
+**Por qué**: con un comando, el criterio "coincide con la tabla 7.3" lo comprueba un test y se repite igual en producción (tarea 2.14) sin rellenar 13 formularios. Una migración correría también en las bases de los tests y de otras administradoras, y la tabla es la configuración de un solo cliente. Cobrar un moratorio que no está confirmado sería peor que dejarlo en 0 con el monto editable. Las cuotas extraordinarias necesitan datos que aún faltan (el monto de Tecamachalco) y el panel ya permite darlas de alta.
 
 ## 2026-12-16 — Rediseño de la base del panel: rejilla de espacios, filas clicables y "unidad"
 
@@ -212,7 +212,7 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 ## 2026-12-16 — Subida pública: mes que se paga y sin teléfono (tarea 1B.1)
 
-**Decisión**: las dos entradas de subida piden "¿Qué mes estás pagando?" en una lista (`<select>`) de 6 meses antes a 2 meses después del mes en curso, que viene elegido; los meses se escriben "Diciembre de 2026" y la lista se calcula en cada visita. Se guarda en `Comprobante.mes_declarado` como el día 1 del mes (la base de datos lo exige). Los comprobantes ya subidos quedan con el mes vacío (`NULL`): para ellos el formulario de validación propone el mes de la fecha de subida, como antes, y la ficha dice que no lo indicó. El formulario de validación propone el mes declarado; el personal lo corrige y el recibo usa lo que deja el personal, sin tocar lo que dijo el condómino. Las cuotas extraordinarias ofrecidas son las que tienen parcialidad en ese mes propuesto. El condómino y la cuota siguen saliendo de la fecha de subida. El campo de teléfono se quita de la página y la columna `Comprobante.telefono` se borra con su migración, junto con la idea de ofrecer ese número en la tarea 2.13.
+**Decisión**: las dos entradas de subida piden "¿Qué mes estás pagando?" en una lista (`<select>`) de 6 meses antes a 2 meses después del mes en curso, que viene elegido; los meses se escriben "Diciembre de 2026" y la lista se calcula en cada visita. Se guarda en `Comprobante.mes_declarado` como el día 1 del mes (la base de datos lo exige). Los comprobantes ya subidos quedan con el mes vacío (`NULL`): para ellos el formulario de validación propone el mes de la fecha de subida, como antes, y la ficha dice que no lo indicó. El formulario de validación propone el mes declarado; el personal lo corrige y el recibo usa lo que deja el personal, sin tocar lo que dijo el condómino. Las cuotas extraordinarias ofrecidas son las que tienen parcialidad en ese mes propuesto. El condómino y la cuota siguen saliendo de la fecha de subida. El campo de teléfono se quita de la página y la columna `Comprobante.telefono` se borra con su migración, junto con la idea de ofrecer ese número en la tarea 2.1.
 
 **Alternativas**: un campo `type="month"` del navegador; rellenar el mes de los comprobantes antiguos con su mes de subida; conservar la columna de teléfono sin usarla; tomar la cuota y el condómino del mes declarado.
 
@@ -271,7 +271,7 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 **Alternativas**: una migración que copie una fila por unidad en cada cuota existente (escribe datos y cambia el comportamiento: una unidad nueva ya no tendría la cuota); guardar siempre una fila por unidad marcada (lo mismo para las unidades nuevas); un campo de "unidades excluidas" más un JSON de montos (sin integridad en la base de datos).
 
-**Por qué**: "sin filas = todas" conserva exactamente el comportamiento anterior para las cuotas que ya existen y para el caso más común (toda la torre paga lo mismo), y solo guarda datos cuando hay una excepción real. **Límites conocidos**: una cuota con filas no se aplica a una unidad dada de alta (o reactivada) después, y por ahora no hay pantalla para cambiar las unidades o los montos de una cuota ya creada: se desactiva y se crea otra (tarea 2.6). Desde /admin/ (soporte) sí se pueden editar las filas.
+**Por qué**: "sin filas = todas" conserva exactamente el comportamiento anterior para las cuotas que ya existen y para el caso más común (toda la torre paga lo mismo), y solo guarda datos cuando hay una excepción real. **Límites conocidos**: una cuota con filas no se aplica a una unidad dada de alta (o reactivada) después, y por ahora no hay pantalla para cambiar las unidades o los montos de una cuota ya creada: se desactiva y se crea otra (tarea quitada después). Desde /admin/ (soporte) sí se pueden editar las filas.
 
 ## 2026-12-18 — Historial de pagos en la ficha de la unidad (tarea 1B.11)
 
@@ -300,12 +300,12 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 **Por qué**: la fecha de emisión es la de la columna FECHA y la que usa la contabilidad del mes; un recibo de varios meses aparecería en varios archivos si se filtrara por mes pagado. En la cola, ignorar un filtro erróneo solo muestra más filas en pantalla; en una exportación entregaría un archivo con datos que no se pidieron, así que es mejor decirlo. Un CSV pierde los formatos y Excel lo abre con los acentos y los montos mal según la configuración regional. Mantener exactamente las columnas del cliente le deja pegar las filas en su Excel o en sus tablas dinámicas sin cambiar nada. La cola es de comprobantes; la exportación es de recibos y de toda la administradora, así que su lugar es el inicio del panel, junto a los indicadores del mes.
 
-## 2026-12-18 — Mantenimiento de varios meses: cuota × meses (revisión de la fase 1B, parte de la tarea 2.11)
+## 2026-12-18 — Mantenimiento de varios meses: cuota × meses (revisión de la fase 1B, parte de la tarea 2.2)
 
 **Decisión** (del autor): al prellenar "varios meses" o "anual" con la forma de pago del último recibo (1B.8), el mantenimiento propuesto es la cuota vigente × el número de meses (12 en anual), y sigue siendo editable (R24 del cahier). Antes se proponía el monto de un mes: si nadie lo corregía, salía un recibo de 3 meses por el precio de uno.
 - **Al cambiar los meses**: la vista previa (`app/cobranza/static/cobranza/montos.js`) propone cuota × meses en cuanto cambia "Número de meses" o "Pago anual", pero solo si el campo todavía tiene la propuesta anterior (o está vacío): un monto escrito a mano no se toca. Es el mismo patrón que el monto común de 1B.7 en `panel.js`.
 - **Sin JavaScript** (botón "Calcular" y "Validar"): el formulario lleva la propuesta en un campo oculto, `mantenimiento_propuesto`. Si el mantenimiento enviado es igual a esa propuesta y los meses ya no corresponden, el formulario vuelve (400) con el monto nuevo y el aviso "Cambiaste el número de meses: …". Nunca se emite en silencio el monto de un mes para varios meses; un monto distinto de la propuesta (escrito a mano) se respeta.
-- **Moratorio**: no cambia: se calcula sobre el mantenimiento escrito (R13), o sea sobre el total de los meses. Si eso es lo correcto queda abierto en la tarea 2.11, con el texto del periodo.
+- **Moratorio**: no cambia: se calcula sobre el mantenimiento escrito (R13), o sea sobre el total de los meses. Si eso es lo correcto queda abierto en la tarea 2.2, con el texto del periodo.
 
 **Alternativas**: proponer siempre un mes y dejar que el personal multiplique (el error de la revisión); calcular el mantenimiento en el servidor sin dejarlo editar (quita los descuentos y los casos raros); recalcular siempre al cambiar los meses (pisaría un monto escrito a mano).
 
@@ -343,8 +343,8 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 ## 2027-01-01 — Solo pagos mensuales, dos recargos y producción aprobada (respuestas de la clienta)
 
 **Decisión**: tras la junta con la clienta:
-- **Solo mensual (R24)**: `configurar_opciones_pago` desactiva "varios meses" y "anual" en los 13 condominios. Si alguien debe varios meses y los paga juntos, se hace un solo recibo: por eso el código de "varios meses" no se borra, sino que la tarea 2.16 lo convierte en "meses atrasados" y quita "anual".
-- **Dos recargos (R25)**: uno para quien paga tarde dentro del mes y otro desde el mes siguiente, activables por condominio y en pesos, no en porcentaje: la clienta prefiere escribir la cifra. Solo queda escrita la regla; se desarrolla en la tarea 2.15.
+- **Solo mensual (R24)**: `configurar_opciones_pago` desactiva "varios meses" y "anual" en los 13 condominios. Si alguien debe varios meses y los paga juntos, se hace un solo recibo: por eso el código de "varios meses" no se borra, sino que la tarea 2.4 lo convierte en "meses atrasados" y quita "anual".
+- **Dos recargos (R25)**: uno para quien paga tarde dentro del mes y otro desde el mes siguiente, activables por condominio y en pesos, no en porcentaje: la clienta prefiere escribir la cifra. Solo queda escrita la regla; se desarrolla en la tarea 2.3.
 - **Producción**: DigitalOcean con Dokploy y respaldos diarios en Backblaze B2, a nombre de la empresa. Sustituye la idea de Oracle Cloud y Caddy.
 - **WhatsApp automático**: aprobado, pero se deja para el final, a la espera de la cuenta de Meta Business. Se arranca con el botón.
 
@@ -352,7 +352,7 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 **Por qué**: el Excel de diciembre de 2026 tiene pagos de varios meses y anuales en tres condominios; el autor los considera excepciones, probablemente atrasos. Desactivar las opciones impide los pagos adelantados sin perder lo que hace falta para los atrasos. Con una cifra, el personal ve exactamente lo que se cobra, a cambio de actualizarla si cambia la cuota.
 
-## 2027-01-01 — Dos recargos por condominio, en pesos o en porcentaje (tarea 2.15)
+## 2027-01-01 — Dos recargos por condominio, en pesos o en porcentaje (tarea 2.3)
 
 **Decisión**: `Condominio` guarda dos recargos, `recargo_mes` (tarde en el mes) y `recargo_mes_siguiente`, cada uno con su tipo: pesos (predeterminado) o porcentaje del mantenimiento. Un valor vacío es un recargo desactivado; no hay una casilla aparte que pueda contradecirlo. Al validar, el personal responde "¿Cuándo pagó?" y solo se cobra el recargo elegido. Cambia la decisión anterior de quitar el porcentaje.
 - **Migración**: la regla única se copia a los dos recargos, porque antes se cobraba igual sin importar cuánto se atrasara el pago. Así ningún condominio cambia lo que cobra.
@@ -363,7 +363,7 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 **Por qué**: el porcentaje sirve donde cada departamento paga distinto (Tecamachalco) y evita dejar condominios sin recargo mientras la clienta manda los montos. La elección automática espera a saber desde qué día un pago es tardío (pregunta 3 del cahier).
 
-## 2027-01-02 — Un recibo, un mes: se quitan las opciones de pago (tarea 2.16)
+## 2027-01-02 — Un recibo, un mes: se quitan las opciones de pago (tarea 2.4)
 
 **Decisión** (del autor): se borran de `Condominio` las casillas "varios meses", "anual", "parcial" y "complemento o cuotas atrasadas", y el formulario de validación cubre siempre un solo mes. Si alguien paga varios meses atrasados juntos, el personal escribe el monto total, el recibo lleva el mes en que se pagó y la nota puede decir qué incluye. Cambia la decisión del 1 de enero de convertir "varios meses" en "meses atrasados", y deja sin efecto la propuesta "cuota × número de meses" (revisión de la fase 1B).
 - **Recibos**: `Recibo.meses` sigue siendo una lista, para que los recibos ya emitidos con varios meses se vean igual.
@@ -373,17 +373,17 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 **Alternativas**: un campo "Meses que paga" al validar, con un recibo que enumere los meses.
 
-**Por qué**: "parcial" y "complemento" no cambiaban ni el monto ni el recibo, y para los atrasos basta el monto escrito a mano. A cambio, el sistema no sabe qué meses atrasados cubrió ese pago: habrá que tenerlo en cuenta en la lista de unidades que no han pagado (tarea 2.1).
+**Por qué**: "parcial" y "complemento" no cambiaban ni el monto ni el recibo, y para los atrasos basta el monto escrito a mano. A cambio, el sistema no sabe qué meses atrasados cubrió ese pago: habrá que tenerlo en cuenta en la lista de unidades que no han pagado (tarea 2.10).
 
 ## 2027-01-02 — Hoja de ruta revisada: qué se quita y qué va al final
 
-**Decisión** (del autor): se quitan la corrección de cuotas (2.6), la página general con varias administradoras (2.9), la columna "caja chica" (2.18, H12), el estado de cuenta por correo (2.19, H11) y el color por administradora (2.14). Eliminar por completo un condominio que se va (2.17, R16) queda confirmado, también sus recibos: es la única excepción a R5. El código del enlace de un recibo (2.12) y el envío automático por WhatsApp (2.4) van al final. Si llega otra administradora, tendrá su propia aplicación instalada aparte; lo ya hecho para separar los datos de cada administradora (R21, R23) se queda.
+**Decisión** (del autor): se quitan la corrección de cuotas, la página general con varias administradoras, la columna "caja chica" (H12), el estado de cuenta por correo (H11) y el color por administradora. Eliminar por completo un condominio que se va (2.11, R16) queda confirmado, también sus recibos: es la única excepción a R5. El código del enlace de un recibo (2.15) y el envío automático por WhatsApp (2.16) van al final. Si llega otra administradora, tendrá su propia aplicación instalada aparte; lo ya hecho para separar los datos de cada administradora (R21, R23) se queda.
 
 **Alternativas**: permitir borrar una cuota sin usar; una sola aplicación para todas las administradoras.
 
 **Por qué**: una cuota equivocada se corrige agregando otra con fecha posterior, "caja chica" y el estado de cuenta pertenecen a otro proyecto, y un enlace filtrado solo muestra un recibo.
 
-## 2027-01-02 — Orden natural de las unidades en la base de datos (tarea 2.8)
+## 2027-01-02 — Orden natural de las unidades en la base de datos (tarea 2.5)
 
 **Decisión**: la columna `Unidad.identificador` usa una regla de orden de PostgreSQL (*collation*) llamada `orden_natural`, creada en la migración `condominios.0007` con la biblioteca ICU y la opción `kn` (comparar los números como números). Todas las listas que ordenan por el identificador quedan bien sin cambiar sus consultas: 9, 101, 101-A, 102, 1001, PH2, PH10.
 
@@ -399,10 +399,40 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 **Por qué**: en producción habrá varios procesos y la memoria de uno no la ven los demás; PostgreSQL ya está ahí, sin dependencias nuevas. Ante un olvido al instalar, es peor perder los comprobantes de todos que quedarse un tiempo sin el límite por IP.
 
-## 2027-01-02 — Corregir un recibo: la fila es la versión vigente (tarea 2.2)
+## 2027-01-02 — Corregir un recibo: la fila es la versión vigente (tarea 2.8)
 
 **Decisión**: la fila de `Recibo` contiene siempre la versión vigente. Antes de corregirla, `corregir_recibo` copia lo que decía a una tabla nueva, `VersionRecibo`, con el PDF anterior, el motivo, el usuario y la fecha. Todo va en una transacción con la fila bloqueada; el formulario lleva el número de versión que se estaba viendo, y si otra persona corrigió antes, no se guarda nada. El PDF nuevo usa otro nombre de archivo, así que el anterior nunca se sobrescribe, y se borra si algo falla.
 
 **Alternativas**: guardar cada versión como otra fila de `Recibo`; guardar solo una bitácora de cambios, sin el PDF anterior.
 
 **Por qué**: con una fila por versión, cada lista, cada conteo y el Excel tendrían que acordarse de filtrar la vigente, y la base ya no podría impedir folios repetidos (R1). Así todo lo que ya existía muestra el recibo corregido sin cambios, y el enlace del condómino sigue funcionando. Los montos del formulario son los impresos, no los de la cuota vigente, para no cambiar lo que estaba bien.
+
+## 2027-01-02 — Fase 2 renumerada en orden de ejecución
+
+**Decisión** (del autor): la fase 2 es una sola lista, numerada en el orden en que se hace, sin secciones de hechas ni de quitadas. La lista de no pagados y la eliminación de un condominio pasan antes de producción. El nombre "Mis Recibos" queda confirmado, y el dato extra de la página general se hará al final, con el envío automático. Las citas del código y de los documentos usan ya los números nuevos; los commits, las ramas y los PR anteriores (hasta el 44) conservan los viejos.
+
+| Antes | Ahora |
+|---|---|
+| 2.13 | 2.1 |
+| 2.11 | 2.2 |
+| 2.15 | 2.3 |
+| 2.16 | 2.4 |
+| 2.8 | 2.5 |
+| 2.3 | 2.6 |
+| 2.7 | 2.7 |
+| 2.2 | 2.8 |
+| 2.21 | 2.9 |
+| 2.1 | 2.10 |
+| 2.17 | 2.11 |
+| 2.22 | 2.12 |
+| 2.20 | 2.13 |
+| 2.5 | 2.14 |
+| 2.12 | 2.15 |
+| 2.4 | 2.16 |
+| 2.10 | 2.17 |
+
+Quitadas: las antiguas 2.6 (corregir una cuota), 2.9 (varias administradoras), 2.14 (color propio), 2.18 (caja chica) y 2.19 (estado de cuenta por correo); los motivos están en "Hoja de ruta revisada".
+
+**Alternativas**: conservar los números viejos, desordenados, para no tocar las citas.
+
+**Por qué**: la hoja de ruta se lee a diario y las citas se cambian una sola vez.

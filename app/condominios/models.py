@@ -142,7 +142,7 @@ class Condominio(PerteneceAAdministradora):
 
 
 # PostgreSQL sorting rule created in migration 0007: numbers inside a text
-# are compared as numbers, so unit "101" comes before "1001" (task 2.8).
+# are compared as numbers, so unit "101" comes before "1001" (task 2.5).
 ORDEN_NATURAL = "orden_natural"
 
 

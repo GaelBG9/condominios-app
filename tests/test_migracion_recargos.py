@@ -1,4 +1,4 @@
-"""The migration from one late-fee rule to two surcharges (task 2.15, R25)."""
+"""The migration from one late-fee rule to two surcharges (task 2.3, R25)."""
 
 from decimal import Decimal
 

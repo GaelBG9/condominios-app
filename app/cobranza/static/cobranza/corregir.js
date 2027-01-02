@@ -1,4 +1,4 @@
-// Live total of the correction form (task 2.2). Only a preview: the server
+// Live total of the correction form (task 2.8). Only a preview: the server
 // adds the amounts again and writes the total in words when saving. Without
 // JavaScript the form works the same, without the preview.
 (function () {

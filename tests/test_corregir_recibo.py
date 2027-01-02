@@ -1,4 +1,4 @@
-"""Tests for correcting a receipt while keeping its folio (task 2.2, H7, R4).
+"""Tests for correcting a receipt while keeping its folio (task 2.8, H7, R4).
 
 Criteria (CA29): the corrected receipt keeps its folio, issue date and
 private link, the counter does not move, and the previous version stays as it

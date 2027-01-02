@@ -419,7 +419,7 @@ class VersionReciboQuerySet(PerteneceAAdministradoraQuerySet):
 
 
 class VersionRecibo(models.Model):
-    """What a receipt said before a correction (R4, task 2.2).
+    """What a receipt said before a correction (R4, task 2.8).
 
     The `Recibo` row is always the version in force; each correction first
     copies here everything that may change, and keeps the old PDF file. It

@@ -89,7 +89,7 @@ Como condómino, quiero subir la foto o PDF de mi comprobante desde el celular, 
 Como personal de administración, quiero ver cada comprobante pendiente junto a un formulario prellenado (condómino, cuota de la unidad, mes que indicó el condómino) para validarlo o rechazarlo en pocos segundos.
 - El mes propuesto es el que eligió quien subió el comprobante; el personal puede corregirlo. Los comprobantes subidos antes de esa pregunta proponen el mes de la fecha de subida.
 - El formulario valida un solo mes (R24) y solo muestra los recargos y las cuotas extraordinarias activos en ese condominio (sección 7.3).
-- Pregunta "¿Cuándo pagó?": "a tiempo" (elegido al inicio), "tarde en el mes" o "a partir del mes siguiente". Solo ofrece los recargos activos del condominio (R25); si hay uno solo, la opción dice simplemente "tarde"; propone su monto y el personal puede corregirlo (0 = no cobrarlo). Si el condominio no tiene recargos, no aparece. (Tarea 2.15.)
+- Pregunta "¿Cuándo pagó?": "a tiempo" (elegido al inicio), "tarde en el mes" o "a partir del mes siguiente". Solo ofrece los recargos activos del condominio (R25); si hay uno solo, la opción dice simplemente "tarde"; propone su monto y el personal puede corregirlo (0 = no cobrarlo). Si el condominio no tiene recargos, no aparece. (Tarea 2.3.)
 - Un comprobante puede generar varios recibos (por ejemplo, mantenimiento + cuota extraordinaria en recibo separado).
 
 **H3 — Generar el recibo**
@@ -105,15 +105,15 @@ Como personal de administración, quiero dar de alta un condominio con sus unida
 
 ### Etapas siguientes
 - **H6 — Lista de no pagados** (**decidido** que se quiere): como personal de administración, quiero ver por condominio qué unidades no tienen el mes actual cubierto, para dar seguimiento.
-- **H7 — Corregir un recibo**: como personal de administración, quiero corregir un recibo emitido conservando su folio, para arreglar errores sin romper la numeración. **Decidido** (2 de enero de 2027, tarea 2.2):
+- **H7 — Corregir un recibo**: como personal de administración, quiero corregir un recibo emitido conservando su folio, para arreglar errores sin romper la numeración. **Decidido** (2 de enero de 2027, tarea 2.8):
   - Se corrigen el nombre del condómino, el mes, la nota, los montos y la parcialidad, con un motivo obligatorio que solo ve el personal. El folio, la fecha de emisión, el condominio, el domicilio y la unidad no cambian.
   - Pueden corregir la directora y el personal. El panel muestra cada versión anterior con su PDF, quién la corrigió, cuándo y por qué.
   - El enlace del condómino sigue siendo el mismo y abre el recibo corregido; las versiones anteriores solo se ven en el panel. El PDF corregido no lleva ninguna marca especial (R8).
   - El recibo vuelve a "pendiente" de envío, y el mensaje de WhatsApp dice que sustituye al anterior.
   - En el Excel (H8), el recibo corregido sale una sola vez, en su fecha de emisión original.
-  - Cambiar un recibo de unidad o anularlo queda fuera: tarea 2.22.
+  - Cambiar un recibo de unidad o anularlo queda fuera: tarea 2.12.
 - **H8 — Exportar a Excel**: como personal de administración, quiero exportar los recibos de un mes, para seguir usando mis reportes. **Adelantada** a la fase 1B (tarea 1B.12, pedido del autor del 18 de diciembre de 2026): el panel descarga un `.xlsx` con los recibos de un mes o de un rango de fechas de emisión, de un condominio o de todos, con las columnas y el orden del Excel actual (hoja "Base de Datos"). Es una copia legible para la contabilidad; no sustituye los respaldos.
-- **H9 — Gestionar usuarios**: como directora, quiero dar acceso a un empleado o quitárselo. **Decidido** (2 de enero de 2027, tarea 2.3):
+- **H9 — Gestionar usuarios**: como directora, quiero dar acceso a un empleado o quitárselo. **Decidido** (2 de enero de 2027, tarea 2.6):
   - Dar acceso: la directora escribe el nombre, el usuario y una contraseña inicial, y se los pasa al empleado; la aplicación no envía correos. La cuenta creada es siempre de rol Personal y de su propia administradora.
   - Quitar acceso desactiva la cuenta, con efecto inmediato aunque tenga la sesión abierta. Nunca se borra, porque los recibos guardan quién los emitió, y se puede reactivar.
   - La directora no puede quitarse el acceso a sí misma. Ve las cuentas de otras directoras, pero esas cuentas y las de soporte técnico solo las cambia el soporte técnico.
@@ -194,8 +194,8 @@ Fuente única de verdad: la cuota vigente vive solo en CuotaUnidad; las opciones
 - R7. El total en letra lo genera el sistema con el formato "<MONTO EN LETRA> PESOS <centavos>/100 M.N.", en mayúsculas y con acentos (VEINTIDÓS, MILLÓN). Se usan las formas cortas delante del sustantivo: "UN PESO", "VEINTIÚN PESOS", "CIENTO UN MIL", y "UN MILLÓN DE PESOS" en millones exactos.
 - R8. El recibo reproduce el formato actual: logo, fecha, folio, importe, condómino, condominio, depto., mantenimiento, mes, cuota extraordinaria, penalidad moratoria, total en letra, firma y marca "PAGADO". **Decidido.**
 - R9. Las cuotas las cambia el personal de administración cuando lo decide la asamblea del condominio. **Decidido.**
-- R24. **Solo pagos mensuales**: ningún condominio acepta pagos adelantados de varios meses, bimestrales ni anuales. **Decidido** (autor, tras la junta con la clienta, diciembre de 2026). Cada recibo lleva **un solo mes**. Si alguien debe varios meses y los paga juntos, se hace un solo recibo: el personal escribe el monto total, el recibo lleva el mes en que se pagó y, si hace falta, la nota explica qué meses incluye. **Decidido** por el autor (2 de enero de 2027; sustituye la idea de un recibo que enumera los meses atrasados). La tarea 2.16 quitó las opciones "varios meses", "anual", "parcial" y "complemento o cuotas atrasadas". Los recibos ya emitidos no cambian.
-- R25. **Dos recargos por pago tardío**, que se activan o desactivan por separado en cada condominio: (A) pago tarde dentro del mismo mes; (B) pago a partir del mes siguiente. Cada uno se configura como **un monto fijo en pesos** (predeterminado, preferencia de la clienta) o como un porcentaje del mantenimiento, se suma al mantenimiento, y el B reemplaza al A (no se acumulan). El personal puede corregir el monto al validar. **Decidido** (1 de enero de 2027; ese mismo día el autor decidió conservar el porcentaje como alternativa). Desarrollado en la tarea 2.15. El moratorio único que tenía cada condominio pasó a los dos recargos con el mismo valor. La clienta debe enviar qué condominios cobran cada recargo, el monto y desde qué día.
+- R24. **Solo pagos mensuales**: ningún condominio acepta pagos adelantados de varios meses, bimestrales ni anuales. **Decidido** (autor, tras la junta con la clienta, diciembre de 2026). Cada recibo lleva **un solo mes**. Si alguien debe varios meses y los paga juntos, se hace un solo recibo: el personal escribe el monto total, el recibo lleva el mes en que se pagó y, si hace falta, la nota explica qué meses incluye. **Decidido** por el autor (2 de enero de 2027; sustituye la idea de un recibo que enumera los meses atrasados). La tarea 2.4 quitó las opciones "varios meses", "anual", "parcial" y "complemento o cuotas atrasadas". Los recibos ya emitidos no cambian.
+- R25. **Dos recargos por pago tardío**, que se activan o desactivan por separado en cada condominio: (A) pago tarde dentro del mismo mes; (B) pago a partir del mes siguiente. Cada uno se configura como **un monto fijo en pesos** (predeterminado, preferencia de la clienta) o como un porcentaje del mantenimiento, se suma al mantenimiento, y el B reemplaza al A (no se acumulan). El personal puede corregir el monto al validar. **Decidido** (1 de enero de 2027; ese mismo día el autor decidió conservar el porcentaje como alternativa). Desarrollado en la tarea 2.3. El moratorio único que tenía cada condominio pasó a los dos recargos con el mismo valor. La clienta debe enviar qué condominios cobran cada recargo, el monto y desde qué día.
 
 ### 7.3 Recargos por condominio (decidido para la versión 1)
 Todos los condominios pagan solo mensualidades (R24): lo único que cambia de uno a otro son los recargos y las cuotas extraordinarias (R11, R12). Los recargos se configuran por condominio y no están fijos en el código. Configuración inicial, obtenida del Excel y validada por el autor:
@@ -227,7 +227,7 @@ Todos los condominios pagan solo mensualidades (R24): lo único que cambia de un
 
 ### 7.4 Condominios
 - R15. Se puede dar de alta un condominio nuevo en cualquier momento. **Decidido.**
-- R16. Cuando un condominio deja la empresa, primero se da de baja (reversible, conserva los datos) y después se puede **eliminar por completo**: unidades, personas, cuotas, comprobantes y recibos, con sus archivos, sin guardar nada. Es irreversible. Sus folios no se reutilizan. **Decidido** (2 de enero de 2027). Hasta que se desarrolle la tarea 2.17, solo existe la baja.
+- R16. Cuando un condominio deja la empresa, primero se da de baja (reversible, conserva los datos) y después se puede **eliminar por completo**: unidades, personas, cuotas, comprobantes y recibos, con sus archivos, sin guardar nada. Es irreversible. Sus folios no se reutilizan. **Decidido** (2 de enero de 2027). Hasta que se desarrolle la tarea 2.11, solo existe la baja.
 
 ### 7.5 Comprobantes y envío
 - R17. El recibo se envía a la persona que paga (normalmente el propietario). **Decidido.** Se envía a un solo número por unidad, el del dueño, que registra la administración. **Decidido** (1 de enero de 2027).
@@ -255,7 +255,7 @@ Todos los condominios pagan solo mensualidades (R24): lo único que cambia de un
 - CA6. Al validar un comprobante de Rosedal 7, el formulario no muestra ningún recargo ni cuota extraordinaria (mientras no haya uno activo). Ningún condominio muestra las opciones "varios meses", "anual" ni "parcial" (R24).
 - CA7. Al validar Tecamachalco 109 con cuota 4,754, un recargo del 10 % y "tarde en el mes" elegido, el recargo propuesto es 475.40 y el total es 5,229.40.
 - CA8. Al validar Montpellier J1 con mantenimiento 2,200 + extraordinaria sumada 300, un recargo del 20 % y "tarde en el mes" elegido, el recargo es 440 y el total 2,940.
-- CA28. En un condominio con recargo A de 440 y B de 600, un mantenimiento de 2,200 da 2,640 si se paga tarde en el mes y 2,800 si se paga a partir del mes siguiente; con los dos desactivados, el formulario no ofrece ningún recargo (R25, tarea 2.15; montos de ejemplo).
+- CA28. En un condominio con recargo A de 440 y B de 600, un mantenimiento de 2,200 da 2,640 si se paga tarde en el mes y 2,800 si se paga a partir del mes siguiente; con los dos desactivados, el formulario no ofrece ningún recargo (R25, tarea 2.3; montos de ejemplo).
 - CA9. Si se activa una cuota extraordinaria en Amsterdam 316, su opción aparece en la siguiente validación de ese condominio.
 - CA10. Un comprobante rechazado guarda el motivo y no consume folio.
 - CA11. Si se sube dos veces el mismo archivo, el sistema avisa del duplicado: el personal ve los comprobantes anteriores de ese archivo, y quien lo sube de nuevo para la misma unidad ve que ya se había recibido (R22).
@@ -274,7 +274,7 @@ Todos los condominios pagan solo mensualidades (R24): lo único que cambia de un
 - CA20. El mensaje incluye el enlace al PDF del recibo y el enlace directo de subida de esa unidad.
 - CA21. El enlace al PDF abre el recibo correcto; cambiar un carácter del enlace no da acceso a ningún otro recibo.
 - CA22. El recibo queda marcado como "enviado" con fecha y usuario, y el botón sigue disponible para reenviarlo.
-- CA29. Un recibo corregido conserva su folio, su fecha y su enlace; el contador de folios no avanza; la versión anterior se abre en el panel igual que era, con el motivo de la corrección; y el recibo vuelve a quedar pendiente de envío (R4, tarea 2.2).
+- CA29. Un recibo corregido conserva su folio, su fecha y su enlace; el contador de folios no avanza; la versión anterior se abre en el panel igual que era, con el motivo de la corrección; y el recibo vuelve a quedar pendiente de envío (R4, tarea 2.8).
 
 **Separación entre administradoras**
 - CA23. Un usuario de la administradora A no ve en ninguna pantalla condominios, recibos ni comprobantes de la administradora B.
@@ -338,7 +338,7 @@ Todos los condominios pagan solo mensualidades (R24): lo único que cambia de un
 ## 12. Preguntas abiertas
 
 **Producto**
-1. Nombre de la aplicación: "Mis Recibos", provisional (1 de enero de 2027); falta confirmarlo.
+1. **Respondida**: la aplicación se llama "Mis Recibos" (2 de enero de 2027).
 2. Envío automático (H10): **aprobado, pero se deja para el final**; falta la cuenta de Meta Business (pregunta 11).
 
 **Reglas de negocio**
@@ -347,7 +347,7 @@ Todos los condominios pagan solo mensualidades (R24): lo único que cambia de un
 4. Chartres: cuando alguien paga dos parcialidades juntas (por ejemplo 4,000), ¿es un recibo "4/6 y 5/6" o dos recibos?
 5. **Respondida**: al irse un condominio se elimina todo, también los recibos (R16).
 6. **Respondida**: el personal tiene los mismos permisos que la directora (sección 4).
-7. Selección manual (entrada B): ¿se pide un dato extra para reducir errores (por ejemplo, el teléfono registrado)?
+7. **Respondida en parte**: en la selección manual (entrada B) sí se pedirá un dato extra para reducir errores (2 de enero de 2027, tarea 2.17). Falta elegir cuál (por ejemplo, el teléfono registrado).
 8. **Respondida**: a un solo número, el del dueño (R17).
 9. Confirmar el folio inicial (14726) una vez limpiados los duplicados.
 

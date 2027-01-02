@@ -1,4 +1,4 @@
-"""Correcting an issued receipt, keeping its folio (H7, R4, task 2.2).
+"""Correcting an issued receipt, keeping its folio (H7, R4, task 2.8).
 
 The `Recibo` row is always the version in force, so every list, the Excel
 and the owner's private link show the corrected data by themselves. What it
