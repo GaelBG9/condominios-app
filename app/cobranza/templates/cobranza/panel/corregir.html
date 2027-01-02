@@ -9,7 +9,7 @@
     <div class="encabezado-pagina">
       <h1>Corregir el recibo {{ recibo.folio }}</h1>
     </div>
-    <p class="ayuda">{{ recibo.nombre_condominio }} – Unidad {{ recibo.depto }}, emitido el {{ recibo.fecha_emision|date:"d/m/Y" }}. El folio y la fecha no cambian. El recibo actual queda archivado y el enlace del condómino abrirá el corregido.</p>
+    <p class="ayuda">{{ recibo.nombre_condominio }} – Unidad {{ recibo.unidad.identificador }}, emitido el {{ recibo.fecha_emision|date:"d/m/Y" }}. El folio y la fecha no cambian. El recibo actual queda archivado y el enlace del condómino abrirá el corregido.</p>
     <form class="tarjeta formulario" method="post" id="form-corregir" novalidate data-url-letra="{% url 'validacion:total_en_letra' %}">
       {% csrf_token %}
       {{ form.as_p }}

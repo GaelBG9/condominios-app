@@ -326,7 +326,9 @@ def corregir(request, pk):
     GET shows the form with what the receipt says; POST issues the new
     version and archives the previous one (`corregir_recibo`).
     """
-    recibo = get_object_or_404(Recibo.objects.para_usuario(request.user), pk=pk)
+    recibo = get_object_or_404(
+        Recibo.objects.para_usuario(request.user).select_related("unidad"), pk=pk
+    )
     form = CorregirReciboForm(request.POST or None, recibo=recibo)
     if form.is_valid():
         try:
