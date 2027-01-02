@@ -377,7 +377,7 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 
 ## 2027-01-02 — Hoja de ruta revisada: qué se quita y qué va al final
 
-**Decisión** (del autor): se quitan la corrección de cuotas (2.6), la página general con varias administradoras (2.9), la columna "caja chica" (2.18, H12) y el estado de cuenta por correo (2.19, H11). El código del enlace de un recibo (2.12) y el envío automático por WhatsApp (2.4) van al final. Si llega otra administradora, tendrá su propia aplicación instalada aparte; lo ya hecho para separar los datos de cada administradora (R21, R23) se queda.
+**Decisión** (del autor): se quitan la corrección de cuotas (2.6), la página general con varias administradoras (2.9), la columna "caja chica" (2.18, H12), el estado de cuenta por correo (2.19, H11) y el color por administradora (2.14). Eliminar por completo un condominio que se va (2.17, R16) queda confirmado, también sus recibos: es la única excepción a R5. El código del enlace de un recibo (2.12) y el envío automático por WhatsApp (2.4) van al final. Si llega otra administradora, tendrá su propia aplicación instalada aparte; lo ya hecho para separar los datos de cada administradora (R21, R23) se queda.
 
 **Alternativas**: permitir borrar una cuota sin usar; una sola aplicación para todas las administradoras.
 

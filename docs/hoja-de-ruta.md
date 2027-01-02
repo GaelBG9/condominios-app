@@ -107,16 +107,17 @@ Orden revisado con el autor el 2 de enero de 2027. Las tareas conservan su núme
 
 - [ ] 2.1 H6 — Lista de unidades que no han pagado el mes.
   Nota: desde 2.16 un pago de varios meses atrasados genera un recibo con un solo mes, así que los otros meses saldrían como no pagados aunque ya se cobraron. Decidir aquí cómo marcarlos.
+- [ ] 2.17 Eliminar todos los datos de un condominio que se va, también sus recibos y sus archivos (R16). **Confirmado** el 2 de enero de 2027.
+  Criterio: solo se puede eliminar un condominio ya dado de baja y tras una confirmación clara, porque es irreversible; no queda ningún dato ni archivo suyo; los demás condominios no cambian y sus folios no se reutilizan.
+  Nota: las copias de respaldo (2.5) conservan los datos hasta que caducan: decidir cuánto duran.
 
 ### Esperan una respuesta
 
 - [ ] 2.10 Responder la pregunta abierta 7 del cahier (pedir un dato extra en la página general para reducir errores al elegir el departamento) y aplicarla si se decide que sí.
 - [ ] 2.20 Poner el nombre de la aplicación ("Mis Recibos", provisional) cuando se confirme.
-- [ ] 2.17 Eliminar todos los datos de un condominio que se va (R16). No empezar sin la confirmación escrita de la clienta: es irreversible y cambia R5 y CA26.
 
 ### Al final
 
-- [ ] 2.14 Color de acento propio de cada administradora (marca blanca). Desde 1.14b el logo ya es un dato de cada administradora y los colores son variables CSS en `app/static/css/sitio.css`; el naranja de la acción principal (`--color-accion`) podría venir de un campo de la Administradora. Comprobar el contraste (WCAG AA) del color elegido con el texto blanco.
 - [ ] 2.12 Regenerar el código del enlace privado de un recibo si se filtra. Desde 1.12 el enlace `/recibo/<código>/` no caduca nunca (decisión de 1.12); si un condómino lo comparte por error, hoy no hay forma de invalidarlo. Al regenerarlo habría que reenviar el recibo. Si se filtra no es muy grave: el enlace solo abre ese recibo.
 - [ ] 2.4 H10 — Envío automático por la API de WhatsApp. **Aprobado por la clienta**, pero va al final: se arranca con el botón actual y falta que confirme su cuenta de Meta Business verificada.
 
@@ -134,6 +135,7 @@ Orden revisado con el autor el 2 de enero de 2027. Las tareas conservan su núme
 
 - 2.6 Corregir una cuota capturada por error: basta con agregar otra con la cuota correcta y una fecha posterior.
 - 2.9 Página general con varias administradoras: ya resuelto por dominio en 1B.10; además, otra administradora tendría su propia aplicación aparte.
+- 2.14 Color propio de cada administradora: cada una tendría su propia aplicación, con el color en su hoja de estilos.
 - 2.18 Columna "caja chica" en el Excel y 2.19 estado de cuenta por correo: son de otro proyecto.
 
 ## Fase 3 — v3 (se detallará más adelante)

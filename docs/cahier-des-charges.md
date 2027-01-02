@@ -173,7 +173,7 @@ Fuente única de verdad: la cuota vigente vive solo en CuotaUnidad; las opciones
 - R2. El primer folio del sistema es el último folio válido del Excel + 1 (14726, tras limpiar los duplicados).
 - R3. Cada recibo emitido consume un folio. Dos validaciones simultáneas nunca reciben el mismo folio.
 - R4. Un recibo corregido conserva su folio; se guarda como nueva versión y la versión anterior queda archivada.
-- R5. Un recibo nunca se borra.
+- R5. Un recibo nunca se borra, salvo al eliminar por completo un condominio que dejó la empresa (R16).
 
 ### 7.2 Montos y recibo
 - R6. El total es la suma de mantenimiento + cuota extraordinaria (si va sumada) + moratorio.
@@ -213,7 +213,7 @@ Todos los condominios pagan solo mensualidades (R24): lo único que cambia de un
 
 ### 7.4 Condominios
 - R15. Se puede dar de alta un condominio nuevo en cualquier momento. **Decidido.**
-- R16. Un condominio que deja la empresa debe poder darse de baja. **Decidido.** La clienta pide eliminar todo (comprobantes, personas y cuotas) sin guardar nada. **Por confirmar por escrito** antes de desarrollarlo (tarea 2.17): es irreversible y contradice R5 (un recibo nunca se borra) y CA26 (los recibos siguen consultables). Hasta entonces, la baja conserva los datos.
+- R16. Cuando un condominio deja la empresa, primero se da de baja (reversible, conserva los datos) y después se puede **eliminar por completo**: unidades, personas, cuotas, comprobantes y recibos, con sus archivos, sin guardar nada. Es irreversible. Sus folios no se reutilizan. **Decidido** (2 de enero de 2027). Hasta que se desarrolle la tarea 2.17, solo existe la baja.
 
 ### 7.5 Comprobantes y envío
 - R17. El recibo se envía a la persona que paga (normalmente el propietario). **Decidido.** Se envía a un solo número por unidad, el del dueño, que registra la administración. **Decidido** (1 de enero de 2027).
@@ -266,7 +266,7 @@ Todos los condominios pagan solo mensualidades (R24): lo único que cambia de un
 
 **H5 — Configurar condominios**
 - CA25. Se puede crear un condominio con sus unidades sin intervención técnica.
-- CA26. Un condominio dado de baja deja de aparecer en la página pública y en la cola, y sus recibos emitidos siguen consultables.
+- CA26. Un condominio dado de baja deja de aparecer en la página pública y en la cola, y sus recibos emitidos siguen consultables mientras no se elimine por completo (R16).
 
 ## 9. Restricciones técnicas
 
@@ -329,7 +329,7 @@ Todos los condominios pagan solo mensualidades (R24): lo único que cambia de un
 3. Recargos (R25): ¿qué condominios cobran el recargo A, el B o ambos, de cuántos pesos y desde qué día del mes? ¿Diagonal San Antonio cobra $400? En Tecamachalco la cuota cambia según el departamento: ¿un mismo monto para todos o uno por departamento? La clienta quedó en mandar el detalle. Mientras no se confirme, siguen los porcentajes de la tabla 7.3 y el personal puede corregir el monto al validar.
    Si alguien paga varios meses atrasados juntos (R24), ¿el recargo se cobra una vez o por cada mes atrasado? Mientras tanto, el personal escribe el monto.
 4. Chartres: cuando alguien paga dos parcialidades juntas (por ejemplo 4,000), ¿es un recibo "4/6 y 5/6" o dos recibos?
-5. Baja de un condominio: confirmar por escrito que se elimina todo, también los recibos (R16).
+5. **Respondida**: al irse un condominio se elimina todo, también los recibos (R16).
 6. **Respondida**: el personal tiene los mismos permisos que la directora (sección 4).
 7. Selección manual (entrada B): ¿se pide un dato extra para reducir errores (por ejemplo, el teléfono registrado)?
 8. **Respondida**: a un solo número, el del dueño (R17).
