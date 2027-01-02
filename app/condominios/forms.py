@@ -218,7 +218,9 @@ def unidades_con_cuota_ese_dia(unidades, fecha):
         cuota.unidad
         for cuota in CuotaUnidad.objects.filter(
             unidad__in=unidades, vigente_desde=fecha
-        ).select_related("unidad")
+        )
+        .select_related("unidad")
+        .order_by("unidad__identificador")
     ]
 
 
@@ -336,7 +338,7 @@ class CuotaVariasUnidadesForm(SinDosPuntos, forms.Form):
             return datos
         repetidas = unidades_con_cuota_ese_dia(unidades, fecha)
         if repetidas:
-            nombres = ", ".join(sorted(u.identificador for u in repetidas))
+            nombres = ", ".join(u.identificador for u in repetidas)
             self.add_error(
                 "unidades",
                 f"Ya tienen una cuota que empieza ese día: {nombres}. "

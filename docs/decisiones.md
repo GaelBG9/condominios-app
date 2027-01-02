@@ -382,3 +382,11 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 **Alternativas**: permitir borrar una cuota sin usar; una sola aplicación para todas las administradoras.
 
 **Por qué**: una cuota equivocada se corrige agregando otra con fecha posterior, "caja chica" y el estado de cuenta pertenecen a otro proyecto, y un enlace filtrado solo muestra un recibo.
+
+## 2027-01-02 — Orden natural de las unidades en la base de datos (tarea 2.8)
+
+**Decisión**: la columna `Unidad.identificador` usa una regla de orden de PostgreSQL (*collation*) llamada `orden_natural`, creada en la migración `condominios.0007` con la biblioteca ICU y la opción `kn` (comparar los números como números). Todas las listas que ordenan por el identificador quedan bien sin cambiar sus consultas: 9, 101, 101-A, 102, 1001, PH2, PH10.
+
+**Alternativas**: ordenar en Python en cada lista; guardar una segunda columna con el número rellenado de ceros.
+
+**Por qué**: la regla se escribe una sola vez y una lista nueva no puede olvidarla. Solo cambia el orden, no la comparación: "101" y "0101" siguen siendo unidades distintas. Requiere un PostgreSQL con ICU; la imagen oficial `postgres:17`, que usan el desarrollo y la CI, lo incluye: usar la misma en producción.

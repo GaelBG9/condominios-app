@@ -141,6 +141,11 @@ class Condominio(PerteneceAAdministradora):
         }
 
 
+# PostgreSQL sorting rule created in migration 0007: numbers inside a text
+# are compared as numbers, so unit "101" comes before "1001" (task 2.8).
+ORDEN_NATURAL = "orden_natural"
+
+
 class UnidadQuerySet(PerteneceAAdministradoraQuerySet):
     ruta_administradora = "condominio__administradora"
 
@@ -160,7 +165,9 @@ class Unidad(models.Model):
         Condominio, on_delete=models.PROTECT, related_name="unidades"
     )
     identificador = models.CharField(
-        max_length=50, help_text='Como aparece en el recibo: "101", "PHC", "Oficina C".'
+        max_length=50,
+        help_text='Como aparece en el recibo: "101", "PHC", "Oficina C".',
+        db_collation=ORDEN_NATURAL,
     )
     codigo_enlace = models.CharField(
         max_length=LONGITUD_CODIGO_ENLACE,
