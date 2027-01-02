@@ -1,0 +1,25 @@
+{% extends "base_panel.html" %}
+{% load l10n static estaticos %}
+
+{% block titulo %}Corregir el recibo {{ recibo.folio }}{% endblock %}
+
+{% block contenido %}
+  <div class="pagina-formulario">
+    <nav class="volver" aria-label="Volver"><a class="boton boton-volver" href="{% url 'validacion:detalle' recibo.comprobante_id %}">← Volver al comprobante</a></nav>
+    <div class="encabezado-pagina">
+      <h1>Corregir el recibo {{ recibo.folio }}</h1>
+    </div>
+    <p class="ayuda">{{ recibo.nombre_condominio }} – Unidad {{ recibo.depto }}, emitido el {{ recibo.fecha_emision|date:"d/m/Y" }}. El folio y la fecha no cambian. El recibo actual queda archivado y el enlace del condómino abrirá el corregido.</p>
+    <form class="tarjeta formulario" method="post" id="form-corregir" novalidate data-url-letra="{% url 'validacion:total_en_letra' %}">
+      {% csrf_token %}
+      {{ form.as_p }}
+      {# Shown by corregir.js; the server computes the total again when saving. #}
+      <p data-total hidden>Nuevo total: <strong>$<span data-total-numero>{{ recibo.total|unlocalize }}</span></strong><br><span data-total-letra></span></p>
+      <div class="acciones">
+        <button class="boton-principal" type="submit">Guardar la corrección</button>
+        <a class="boton" href="{% url 'validacion:detalle' recibo.comprobante_id %}">Cancelar</a>
+      </div>
+    </form>
+  </div>
+  <script src="{% static_v 'cobranza/corregir.js' %}"></script>
+{% endblock %}

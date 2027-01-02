@@ -105,7 +105,13 @@ Como personal de administración, quiero dar de alta un condominio con sus unida
 
 ### Etapas siguientes
 - **H6 — Lista de no pagados** (**decidido** que se quiere): como personal de administración, quiero ver por condominio qué unidades no tienen el mes actual cubierto, para dar seguimiento.
-- **H7 — Corregir un recibo**: como personal de administración, quiero corregir un recibo emitido conservando su folio, para arreglar errores sin romper la numeración.
+- **H7 — Corregir un recibo**: como personal de administración, quiero corregir un recibo emitido conservando su folio, para arreglar errores sin romper la numeración. **Decidido** (2 de enero de 2027, tarea 2.2):
+  - Se corrigen el nombre del condómino, el mes, la nota, los montos y la parcialidad, con un motivo obligatorio que solo ve el personal. El folio, la fecha de emisión, el condominio, el domicilio y la unidad no cambian.
+  - Pueden corregir la directora y el personal. El panel muestra cada versión anterior con su PDF, quién la corrigió, cuándo y por qué.
+  - El enlace del condómino sigue siendo el mismo y abre el recibo corregido; las versiones anteriores solo se ven en el panel. El PDF corregido no lleva ninguna marca especial (R8).
+  - El recibo vuelve a "pendiente" de envío, y el mensaje de WhatsApp dice que sustituye al anterior.
+  - En el Excel (H8), el recibo corregido sale una sola vez, en su fecha de emisión original.
+  - Cambiar un recibo de unidad o anularlo queda fuera: tarea 2.22.
 - **H8 — Exportar a Excel**: como personal de administración, quiero exportar los recibos de un mes, para seguir usando mis reportes. **Adelantada** a la fase 1B (tarea 1B.12, pedido del autor del 18 de diciembre de 2026): el panel descarga un `.xlsx` con los recibos de un mes o de un rango de fechas de emisión, de un condominio o de todos, con las columnas y el orden del Excel actual (hoja "Base de Datos"). Es una copia legible para la contabilidad; no sustituye los respaldos.
 - **H9 — Gestionar usuarios**: como directora, quiero dar acceso a un empleado o quitárselo. **Decidido** (2 de enero de 2027, tarea 2.3):
   - Dar acceso: la directora escribe el nombre, el usuario y una contraseña inicial, y se los pasa al empleado; la aplicación no envía correos. La cuenta creada es siempre de rol Personal y de su propia administradora.
@@ -159,6 +165,10 @@ Un *modelo de datos* describe qué información guarda el sistema y cómo se rel
 - texto libre opcional (para "COMPLEMENTO", "CUOTAS ATRASADAS", etc.)
 - PDF, versión, estado de envío (pendiente / enviado / entregado / fallido)
 
+**VersionRecibo** (pertenece a un Recibo; una por corrección)
+- número de versión y copia de lo que decía el recibo antes de corregirlo (nombre, montos, total, meses, parcialidad, nota), con su PDF
+- motivo, usuario y fecha de la corrección
+
 **Envío** (pertenece a un Recibo)
 - fecha, usuario y teléfono de cada vez que se presiona "Enviar por WhatsApp", reenvíos incluidos
 
@@ -176,7 +186,7 @@ Fuente única de verdad: la cuota vigente vive solo en CuotaUnidad; las opciones
 - R1. Un único contador para todos los condominios de una misma administradora; nunca se reinicia y continúa de un mes al siguiente. Cada administradora tiene su propio contador.
 - R2. El primer folio del sistema es el último folio válido del Excel + 1 (14726, tras limpiar los duplicados).
 - R3. Cada recibo emitido consume un folio. Dos validaciones simultáneas nunca reciben el mismo folio.
-- R4. Un recibo corregido conserva su folio; se guarda como nueva versión y la versión anterior queda archivada.
+- R4. Un recibo corregido conserva su folio; se guarda como nueva versión y la versión anterior queda archivada con su PDF, el motivo, quién corrigió y cuándo (H7). Corregir no consume ningún folio.
 - R5. Un recibo nunca se borra, salvo al eliminar por completo un condominio que dejó la empresa (R16).
 
 ### 7.2 Montos y recibo
@@ -264,6 +274,7 @@ Todos los condominios pagan solo mensualidades (R24): lo único que cambia de un
 - CA20. El mensaje incluye el enlace al PDF del recibo y el enlace directo de subida de esa unidad.
 - CA21. El enlace al PDF abre el recibo correcto; cambiar un carácter del enlace no da acceso a ningún otro recibo.
 - CA22. El recibo queda marcado como "enviado" con fecha y usuario, y el botón sigue disponible para reenviarlo.
+- CA29. Un recibo corregido conserva su folio, su fecha y su enlace; el contador de folios no avanza; la versión anterior se abre en el panel igual que era, con el motivo de la corrección; y el recibo vuelve a quedar pendiente de envío (R4, tarea 2.2).
 
 **Separación entre administradoras**
 - CA23. Un usuario de la administradora A no ve en ninguna pantalla condominios, recibos ni comprobantes de la administradora B.

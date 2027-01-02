@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.utils.html import format_html_join
 from django.utils.safestring import mark_safe
 
-from .models import Comprobante, ContadorFolios, Recibo
+from .models import Comprobante, ContadorFolios, Recibo, VersionRecibo
 
 
 @admin.register(Comprobante)
@@ -61,6 +61,24 @@ class ReciboAdmin(admin.ModelAdmin):
     list_display = ("folio", "administradora", "nombre_condominio", "depto", "tipo")
     list_filter = ("administradora", "tipo", "estado_envio")
     search_fields = ("=folio", "nombre_condominio", "depto")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(VersionRecibo)
+class VersionReciboAdmin(admin.ModelAdmin):
+    """Read only: the versions replaced by a correction (R4)."""
+
+    list_display = ("recibo", "numero", "corregido_por", "fecha_correccion", "motivo")
+    list_select_related = ("recibo", "corregido_por")
+    search_fields = ("=recibo__folio",)
 
     def has_add_permission(self, request):
         return False

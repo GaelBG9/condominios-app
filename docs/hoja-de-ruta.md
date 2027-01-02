@@ -96,10 +96,13 @@ Orden revisado con el autor el 2 de enero de 2027. Las tareas conservan su núme
 
 - [x] 2.7 Proteger las páginas públicas de subida contra abusos: límite de intentos por IP y por unidad, y límite de tamaño de la petición también en el servidor web. Desde 1.4 cualquiera con un enlace válido puede subir archivos sin límite de cantidad.
   Nota: la aplicación ya rechaza archivos de más de 10 MB (R19). En producción el servidor web es Traefik (viene con Dokploy), ya no Caddy: el límite de intentos se hace en Django y el de tamaño se configura al desplegar (2.5). Detrás de Traefik, tomar bien la IP del visitante.
-- [ ] 2.2 H7 — Corregir un recibo conservando su folio, con versiones.
+- [x] 2.2 H7 — Corregir un recibo conservando su folio, con versiones.
+  Criterio: CA29.
 - [x] 2.3 H9 — La directora da y quita acceso al personal.
 - [ ] 2.21 Contraseñas del personal: cada empleado puede cambiar la suya desde el panel, y la directora puede restablecer la de un empleado que la olvidó. Hoy solo se puede desde `/admin/` (surgió en la 2.3).
   Criterio: la contraseña inicial deja de servir tras cambiarla; la directora solo restablece cuentas de rol Personal de su propia administradora; restablecerla cierra las sesiones abiertas de esa cuenta.
+- [ ] 2.22 Recibo emitido a la unidad equivocada, o que no debió emitirse (surgió en la 2.2). Hoy ninguno de los dos casos tiene solución: corregir un recibo no cambia su unidad (R4) y un recibo no se borra (R5). Preguntar antes a la clienta qué hace ella en cada caso, sobre todo con el folio de un recibo anulado.
+  Nota: al cambiar de unidad hay que regenerar también el enlace privado (2.12): quien ya lo recibió vería el recibo de otra persona.
 - [ ] 2.5 Paso a producción: servidor DigitalOcean con Dokploy, dominio, HTTPS, respaldos diarios en Backblaze B2 con prueba de restauración, aviso de privacidad. **Aprobado por la clienta** (diciembre de 2026). Se puede preparar antes de tener la tarjeta: imagen de producción, configuración segura, script de respaldo y restauración, guía de despliegue y borrador del aviso de privacidad.
   Nota: desde 1.14b las páginas cargan `/static/css/sitio.css` y la fuente de los títulos. En producción `DEBUG` está apagado y Django ya no sirve esos archivos: lanzar `python manage.py collectstatic` en cada despliegue (los reúne en `STATIC_ROOT`) y hacer que el servidor web sirva `/static/` desde esa carpeta (con Dokploy el proxy es Traefik, que no sirve archivos: decidir cómo).
   Nota: desde 1.15 el piloto se hace en la base local, que no pasa a producción: la base de producción empieza vacía. Antes de arrancar: preguntar a la administradora su último folio y usar el siguiente (el 14726 del cahier puede haber avanzado); importar el Excel actualizado (`importar_excel`, primero con `--simular`) y lanzar `configurar_opciones_pago`; rehacer a mano lo que en el piloto se corrigió en el panel (nombres y domicilios de condominios, teléfonos, cuotas extraordinarias), apuntado durante el piloto en un archivo fuera del repo.
@@ -111,6 +114,7 @@ Orden revisado con el autor el 2 de enero de 2027. Las tareas conservan su núme
   Nota: desde 2.16 un pago de varios meses atrasados genera un recibo con un solo mes, así que los otros meses saldrían como no pagados aunque ya se cobraron. Decidir aquí cómo marcarlos.
 - [ ] 2.17 Eliminar todos los datos de un condominio que se va, también sus recibos y sus archivos (R16). **Confirmado** el 2 de enero de 2027.
   Criterio: solo se puede eliminar un condominio ya dado de baja y tras una confirmación clara, porque es irreversible; no queda ningún dato ni archivo suyo; los demás condominios no cambian y sus folios no se reutilizan.
+  Nota: desde 2.2, eliminar también las versiones archivadas de los recibos (`VersionRecibo`) y sus PDF.
   Nota: las copias de respaldo (2.5) conservan los datos hasta que caducan: decidir cuánto duran.
 
 ### Esperan una respuesta

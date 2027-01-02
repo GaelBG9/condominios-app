@@ -56,12 +56,16 @@ def mensaje(recibo, enlace_pdf, enlace_subida, firma):
     `enlace_subida` may be "" when the unit no longer accepts proofs (the
     unit or its condominio was deactivated): then the message leaves it out.
     """
+    # A corrected receipt (R4) says so: the owner may keep the first one.
+    que = "corregido su recibo" if recibo.version > 1 else "su recibo"
     saludo = (
-        f"Hola, {recibo.nombre_condomino}. Le enviamos su recibo de "
+        f"Hola, {recibo.nombre_condomino}. Le enviamos {que} de "
         f"{recibo.nombre_condominio}, depto. {recibo.depto}, folio {recibo.folio} "
         f"({recibo.mes_texto}), por {formato_pesos(recibo.total)}:\n{enlace_pdf}"
     )
     partes = [saludo]
+    if recibo.version > 1:
+        partes.append("Sustituye al recibo anterior con el mismo folio.")
     if enlace_subida:
         partes.append(
             f"Para enviar su próximo comprobante de pago, use este enlace:\n{enlace_subida}"
@@ -86,7 +90,9 @@ def registrar_envio(recibo, usuario, telefono):
         envio = Envio.objects.create(
             recibo=recibo, enviado_por=usuario, telefono=telefono
         )
-        Recibo.objects.filter(pk=recibo.pk).update(
+        # Only the version this message was written for: one corrected in the
+        # meantime still has to be sent.
+        Recibo.objects.filter(pk=recibo.pk, version=recibo.version).update(
             estado_envio=Recibo.EstadoEnvio.ENVIADO
         )
     recibo.estado_envio = Recibo.EstadoEnvio.ENVIADO

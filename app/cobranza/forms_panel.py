@@ -7,6 +7,7 @@ since task 1.11 its "Validar" button issues the receipts with
 `datos_validacion()`.
 """
 
+import re
 from typing import ClassVar
 
 from django import forms
@@ -318,3 +319,102 @@ class RechazarComprobanteForm(SinDosPuntos, forms.Form):
         error_messages={"required": "Escribe el motivo del rechazo."},
         help_text="Por ejemplo: la imagen no se lee, el monto no corresponde.",
     )
+
+
+def _campo_monto(etiqueta):
+    return forms.DecimalField(
+        label=etiqueta,
+        max_digits=10,
+        decimal_places=2,
+        min_value=0,
+        # Added up by the preview script (corregir.js).
+        widget=forms.NumberInput(attrs={"step": "0.01", "data-sumando": ""}),
+    )
+
+
+class CorregirReciboForm(SinDosPuntos, forms.Form):
+    """Correct an issued receipt (H7, R4): starts with what it says today.
+
+    The amounts are those printed, never computed again from the fees in
+    force: a correction must not change what was right. A separate
+    special-fee receipt (R12) only has the amount and installment of its fee.
+    """
+
+    nombre_condomino = forms.CharField(label="Condómino", max_length=200)
+    mantenimiento = _campo_monto("Mantenimiento")
+    extraordinaria = _campo_monto("Cuota extraordinaria")
+    moratorio = _campo_monto("Recargo")
+    parcialidad = forms.CharField(
+        label="Parcialidad", max_length=20, help_text="Por ejemplo 2/5."
+    )
+    mes = forms.CharField(
+        label="Mes que paga", widget=forms.TextInput(attrs={"type": "month"})
+    )
+    nota = forms.CharField(
+        label="Nota en el recibo (opcional)",
+        max_length=100,
+        required=False,
+        help_text="Se imprime después del mes, por ejemplo «COMPLEMENTO».",
+    )
+    motivo = forms.CharField(
+        label="Motivo de la corrección",
+        max_length=300,
+        widget=forms.Textarea(attrs={"rows": 2}),
+        error_messages={"required": "Escribe el motivo de la corrección."},
+        help_text="Solo lo ve el personal: no se imprime en el recibo.",
+    )
+    # The version on screen, to notice a correction made meanwhile.
+    version = forms.IntegerField(widget=forms.HiddenInput)
+
+    def __init__(self, *args, recibo, **kwargs):
+        super().__init__(*args, **kwargs)
+        if recibo.tipo == recibo.Tipo.EXTRAORDINARIA:
+            del self.fields["mantenimiento"], self.fields["moratorio"]
+        else:
+            del self.fields["parcialidad"]
+        # Receipts of several months, issued before task 2.16, keep them.
+        if len(recibo.meses) > 1:
+            del self.fields["mes"]
+        for nombre, campo in self.fields.items():
+            if nombre == "mes":
+                campo.initial = f"{recibo.meses[0]:%Y-%m}"
+            elif nombre != "motivo":
+                campo.initial = getattr(recibo, nombre)
+
+    def clean_mes(self):
+        try:
+            return texto_a_mes(self.cleaned_data["mes"])
+        except ValueError:
+            raise forms.ValidationError(
+                "Escribe el mes como AAAA-MM, por ejemplo 2026-12."
+            ) from None
+
+    def clean_parcialidad(self):
+        """ "2/5": which installment, out of how many."""
+        texto = self.cleaned_data["parcialidad"].replace(" ", "")
+        partes = re.fullmatch(r"([0-9]{1,3})/([0-9]{1,3})", texto)
+        if not partes or not 1 <= int(partes[1]) <= int(partes[2]):
+            raise forms.ValidationError("Escribe la parcialidad como 2/5.")
+        return texto
+
+    def clean(self):
+        datos = super().clean()
+        montos = [
+            datos.get(campo)
+            for campo in ("mantenimiento", "extraordinaria", "moratorio")
+            if campo in self.fields
+        ]
+        if None not in montos and sum(montos) <= 0:
+            self.add_error(None, "El total del recibo debe ser mayor que cero.")
+        return datos
+
+    def cambios(self):
+        """The values for `corregir_recibo`; only for a valid form."""
+        datos = {
+            nombre: valor
+            for nombre, valor in self.cleaned_data.items()
+            if nombre not in ("mes", "motivo", "version")
+        }
+        if "mes" in self.cleaned_data:
+            datos["meses"] = [self.cleaned_data["mes"]]
+        return datos

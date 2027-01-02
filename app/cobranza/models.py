@@ -253,7 +253,8 @@ class Recibo(models.Model):
     condominio, address, unit, amounts, total in words), so later changes to
     the fee, the owner or the condominio never change it (CA18). The PDF is
     generated once and stored, for the same reason. A receipt is never
-    deleted (R5): every relation is PROTECT.
+    deleted (R5): every relation is PROTECT. Only a correction changes it
+    (`correccion.py`), and the previous version is kept in VersionRecibo (R4).
 
     It stores its `administradora` itself, although the unit leads to it:
     that lets the database refuse two receipts with the same folio in the
@@ -411,3 +412,81 @@ class Recibo(models.Model):
         if self.nota:
             texto = f"{texto} – {self.nota}"
         return texto
+
+
+class VersionReciboQuerySet(PerteneceAAdministradoraQuerySet):
+    ruta_administradora = "recibo__administradora"
+
+
+class VersionRecibo(models.Model):
+    """What a receipt said before a correction (R4, task 2.2).
+
+    The `Recibo` row is always the version in force; each correction first
+    copies here everything that may change, and keeps the old PDF file. It
+    also says who replaced this version, when and why. Like a receipt, it is
+    never edited nor deleted (R5).
+    """
+
+    recibo = models.ForeignKey(
+        Recibo, on_delete=models.PROTECT, related_name="versiones"
+    )
+    numero = models.PositiveSmallIntegerField(help_text="1 es el recibo original.")
+
+    nombre_condomino = models.CharField(max_length=200)
+    mantenimiento = models.DecimalField(max_digits=12, decimal_places=2)
+    extraordinaria = models.DecimalField(max_digits=12, decimal_places=2)
+    moratorio = models.DecimalField(max_digits=12, decimal_places=2)
+    total = models.DecimalField(max_digits=12, decimal_places=2)
+    total_en_letra = models.CharField(max_length=300)
+    meses = ArrayField(models.DateField())
+    parcialidad = models.CharField(max_length=20, blank=True)
+    nota = models.CharField(max_length=100, blank=True)
+    pdf = models.FileField(upload_to=ruta_recibo, max_length=200)
+
+    motivo = models.CharField(
+        max_length=300, help_text="Por qué se sustituyó esta versión."
+    )
+    corregido_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    fecha_correccion = models.DateTimeField(default=timezone.now)
+
+    objects = VersionReciboQuerySet.as_manager()
+
+    # Copied as they are from the receipt.
+    CAMPOS_COPIADOS = (
+        "nombre_condomino",
+        "mantenimiento",
+        "extraordinaria",
+        "moratorio",
+        "total",
+        "total_en_letra",
+        "meses",
+        "parcialidad",
+        "nota",
+    )
+
+    class Meta:
+        ordering = ("-numero",)
+        verbose_name = "versión anterior de un recibo"
+        verbose_name_plural = "versiones anteriores de recibos"
+        constraints = (
+            models.UniqueConstraint(
+                fields=["recibo", "numero"], name="version_unica_por_recibo"
+            ),
+        )
+
+    def __str__(self):
+        return f"Recibo {self.recibo.folio}, versión {self.numero}"
+
+    @classmethod
+    def archivar(cls, recibo, usuario, motivo):
+        """Keep the current data and PDF of `recibo` before correcting it."""
+        return cls.objects.create(
+            recibo=recibo,
+            numero=recibo.version,
+            pdf=recibo.pdf.name,
+            motivo=motivo,
+            corregido_por=usuario,
+            **{campo: getattr(recibo, campo) for campo in cls.CAMPOS_COPIADOS},
+        )
