@@ -79,7 +79,7 @@
         <ul class="lista-simple">
           {% for recibo in recibos %}
             <li>
-              <p><strong>Folio {{ recibo.folio }}</strong>:
+              <p><strong>Folio {{ recibo.folio }}</strong>{% if recibo.version > 1 %} <span class="etiqueta etiqueta-aviso">Corregido</span>{% endif %}:
               {{ recibo.get_tipo_display|lower }}, {{ recibo.mes_texto }}, total ${{ recibo.total|unlocalize }}</p>
               <label for="enlace-recibo-{{ recibo.pk }}">Enlace para el condómino</label>
               <div class="copiable">
@@ -88,6 +88,7 @@
               </div>
               <div class="acciones">
                 <a class="boton" href="{% url 'validacion:recibo_pdf' recibo.pk %}" target="_blank" rel="noopener">Ver PDF</a>
+                <a class="boton" href="{% url 'validacion:recibo_corregir' recibo.pk %}">Corregir<span class="solo-lector"> el folio {{ recibo.folio }}</span></a>
               {% if recibo.condomino.telefono_whatsapp %}
                 {# New tab: the panel stays open; it reloads to show the send. #}
                 <form class="en-linea" method="post" action="{% url 'validacion:recibo_whatsapp' recibo.pk %}" target="_blank"
@@ -109,7 +110,19 @@
                   {% endif %}
                 </div>
               {% endif %}
-              <p class="ayuda">Envío: {{ recibo.get_estado_envio_display|lower }}{% if recibo.ultimo_envio %}, por {{ recibo.ultimo_envio.enviado_por.get_full_name|default:recibo.ultimo_envio.enviado_por.username }} el {{ recibo.ultimo_envio.fecha|date:"d/m/Y H:i" }}{% endif %}</p>
+              <p class="ayuda">Envío: {{ recibo.get_estado_envio_display|lower }}{% if recibo.ultimo_envio %}{% if recibo.version > 1 and recibo.estado_envio == "pendiente" %} desde la corrección; último envío{% else %},{% endif %} por {{ recibo.ultimo_envio.enviado_por.get_full_name|default:recibo.ultimo_envio.enviado_por.username }} el {{ recibo.ultimo_envio.fecha|date:"d/m/Y H:i" }}{% endif %}</p>
+              {% if recibo.version > 1 %}
+                <h3>Versiones anteriores</h3>
+                <ul class="lista-simple versiones">
+                  {% for version in recibo.versiones.all %}
+                    <li>
+                      <p>Versión {{ version.numero }}, total ${{ version.total|unlocalize }}: corregida por {{ version.corregido_por.get_full_name|default:version.corregido_por.username }} el {{ version.fecha_correccion|date:"d/m/Y H:i" }}.</p>
+                      <p class="ayuda">Motivo: {{ version.motivo }}</p>
+                      <a class="boton boton-chico" href="{% url 'validacion:version_pdf' recibo.pk version.numero %}" target="_blank" rel="noopener">Ver PDF<span class="solo-lector"> de la versión {{ version.numero }}</span></a>
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
             </li>
           {% endfor %}
         </ul>

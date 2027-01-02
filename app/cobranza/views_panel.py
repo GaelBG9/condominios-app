@@ -13,19 +13,33 @@ import mimetypes
 from pathlib import PurePath
 
 from django.contrib import messages
+from django.db.models import Prefetch
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.clickjacking import xframe_options_sameorigin
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import (
+    require_GET,
+    require_http_methods,
+    require_POST,
+)
 from django.views.generic import ListView
 
 from app.cobranza import cola, exportacion
+from app.cobranza.correccion import (
+    SinCambios,
+    VersionDesactualizada,
+    corregir_recibo,
+)
 from app.cobranza.emision import ComprobanteNoPendiente, emitir_recibos
 from app.cobranza.forma_pago import forma_de_pago_anterior
-from app.cobranza.forms_panel import RechazarComprobanteForm, ValidarComprobanteForm
+from app.cobranza.forms_panel import (
+    CorregirReciboForm,
+    RechazarComprobanteForm,
+    ValidarComprobanteForm,
+)
 from app.cobranza.letra import total_en_letra
-from app.cobranza.models import Comprobante, Recibo
+from app.cobranza.models import Comprobante, Recibo, VersionRecibo
 from app.cobranza.periodo import texto_a_mes
 from app.comunicacion import whatsapp
 
@@ -110,7 +124,16 @@ def render_detalle(
     request, comprobante, form_validar=None, form_rechazo=None, status=200
 ):
     """The proof page: file, duplicates, validation form and rejection."""
-    recibos = list(comprobante.recibos.select_related("unidad").order_by("folio"))
+    recibos = list(
+        comprobante.recibos.select_related("unidad")
+        .prefetch_related(
+            Prefetch(
+                "versiones",
+                queryset=VersionRecibo.objects.select_related("corregido_por"),
+            )
+        )
+        .order_by("folio")
+    )
     for recibo in recibos:
         # Full private link for the owner (R20), to copy or send (1.13).
         recibo.enlace_publico = request.build_absolute_uri(recibo.ruta_descarga())
@@ -268,15 +291,76 @@ def recibo_pdf(request, pk):
     The owner opens it by its private link instead (`views.descargar_recibo`).
     """
     recibo = get_object_or_404(Recibo.objects.para_usuario(request.user), pk=pk)
+    return respuesta_pdf(recibo.pdf, f"recibo-{recibo.folio}.pdf")
+
+
+def version_pdf(request, pk, numero):
+    """The PDF of a version replaced by a correction (R4). Staff only.
+
+    No private link leads here: the owner only gets the version in force.
+    """
+    version = get_object_or_404(
+        VersionRecibo.objects.para_usuario(request.user).select_related("recibo"),
+        recibo_id=pk,
+        numero=numero,
+    )
+    return respuesta_pdf(
+        version.pdf, f"recibo-{version.recibo.folio}-version-{numero}.pdf"
+    )
+
+
+def respuesta_pdf(archivo_pdf, nombre):
     try:
-        abierto = recibo.pdf.open("rb")
+        abierto = archivo_pdf.open("rb")
     except FileNotFoundError as error:
         raise Http404("El PDF del recibo no se encuentra.") from error
-    respuesta = FileResponse(
-        abierto, content_type="application/pdf", filename=f"recibo-{recibo.folio}.pdf"
-    )
+    respuesta = FileResponse(abierto, content_type="application/pdf", filename=nombre)
     respuesta["Cache-Control"] = "private, no-store"
     return respuesta
+
+
+@require_http_methods(["GET", "POST"])
+def corregir(request, pk):
+    """Correct an issued receipt, keeping its folio (H7, R4).
+
+    GET shows the form with what the receipt says; POST issues the new
+    version and archives the previous one (`corregir_recibo`).
+    """
+    recibo = get_object_or_404(
+        Recibo.objects.para_usuario(request.user).select_related("unidad"), pk=pk
+    )
+    form = CorregirReciboForm(request.POST or None, recibo=recibo)
+    if form.is_valid():
+        try:
+            corregido = corregir_recibo(
+                recibo,
+                request.user,
+                form.cambios(),
+                motivo=form.cleaned_data["motivo"],
+                version=form.cleaned_data["version"],
+            )
+        except VersionDesactualizada:
+            messages.warning(
+                request,
+                f"Otra persona corrigió el recibo {recibo.folio} mientras tanto. "
+                "No se guardó tu corrección: revisa cómo quedó.",
+            )
+            return redirect("validacion:detalle", pk=recibo.comprobante_id)
+        except SinCambios:
+            form.add_error(None, "No cambiaste ningún dato del recibo.")
+        else:
+            messages.success(
+                request,
+                f"Recibo {corregido.folio} corregido (versión {corregido.version}). "
+                "Falta enviarlo al condómino.",
+            )
+            return redirect("validacion:detalle", pk=recibo.comprobante_id)
+    return render(
+        request,
+        "cobranza/panel/corregir.html",
+        {"form": form, "recibo": recibo},
+        status=400 if form.is_bound else 200,
+    )
 
 
 @require_POST

@@ -398,3 +398,11 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 **Alternativas**: contar en la memoria del servidor; añadir Redis o una librería de límites; dejarlo todo en Traefik.
 
 **Por qué**: en producción habrá varios procesos y la memoria de uno no la ven los demás; PostgreSQL ya está ahí, sin dependencias nuevas. Ante un olvido al instalar, es peor perder los comprobantes de todos que quedarse un tiempo sin el límite por IP.
+
+## 2027-01-02 — Corregir un recibo: la fila es la versión vigente (tarea 2.2)
+
+**Decisión**: la fila de `Recibo` contiene siempre la versión vigente. Antes de corregirla, `corregir_recibo` copia lo que decía a una tabla nueva, `VersionRecibo`, con el PDF anterior, el motivo, el usuario y la fecha. Todo va en una transacción con la fila bloqueada; el formulario lleva el número de versión que se estaba viendo, y si otra persona corrigió antes, no se guarda nada. El PDF nuevo usa otro nombre de archivo, así que el anterior nunca se sobrescribe, y se borra si algo falla.
+
+**Alternativas**: guardar cada versión como otra fila de `Recibo`; guardar solo una bitácora de cambios, sin el PDF anterior.
+
+**Por qué**: con una fila por versión, cada lista, cada conteo y el Excel tendrían que acordarse de filtrar la vigente, y la base ya no podría impedir folios repetidos (R1). Así todo lo que ya existía muestra el recibo corregido sin cambios, y el enlace del condómino sigue funcionando. Los montos del formulario son los impresos, no los de la cuota vigente, para no cambiar lo que estaba bien.

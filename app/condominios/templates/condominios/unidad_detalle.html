@@ -108,7 +108,7 @@
               {% if recibo.meses|length > 1 %}<span class="etiqueta">{{ recibo.meses|length }} meses</span>{% endif %}
             </td>
             {# The receipt opens first: on a phone this column stays in view. #}
-            <td class="celda-acciones"><a class="boton boton-chico" href="{% url 'validacion:recibo_pdf' recibo.pk %}" target="_blank" rel="noopener">Folio {{ recibo.folio }}<span class="solo-lector"> (abrir el PDF)</span></a></td>
+            <td class="celda-acciones"><a class="boton boton-chico" href="{% url 'validacion:recibo_pdf' recibo.pk %}" target="_blank" rel="noopener">Folio {{ recibo.folio }}<span class="solo-lector"> (abrir el PDF)</span></a>{% if recibo.version > 1 %} <span class="etiqueta etiqueta-aviso">Corregido</span>{% endif %}</td>
             <td class="numero">${{ recibo.total }}</td>
             <td>
               {% if recibo.tipo == "extraordinaria" %}
