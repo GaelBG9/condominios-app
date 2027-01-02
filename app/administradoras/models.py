@@ -214,3 +214,21 @@ class Usuario(AbstractUser):
     class Meta:
         verbose_name = "usuario"
         verbose_name_plural = "usuarios"
+
+    @property
+    def puede_gestionar_usuarios(self):
+        """Gives and removes staff access (H9): a directora with a company."""
+        return self.rol == self.Rol.DIRECTORA and self.administradora_id is not None
+
+    @property
+    def es_cuenta_de_personal(self):
+        """An account whose access the directora may change (H9).
+
+        Not another directora, nor a technical support account (/admin/),
+        even if support linked it to the Administradora.
+        """
+        return (
+            self.rol == self.Rol.PERSONAL
+            and not self.is_staff
+            and not self.is_superuser
+        )
