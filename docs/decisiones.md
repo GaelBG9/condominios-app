@@ -390,3 +390,11 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 **Alternativas**: ordenar en Python en cada lista; guardar una segunda columna con el número rellenado de ceros.
 
 **Por qué**: la regla se escribe una sola vez y una lista nueva no puede olvidarla. Solo cambia el orden, no la comparación: "101" y "0101" siguen siendo unidades distintas. Requiere un PostgreSQL con ICU; la imagen oficial `postgres:17`, que usan el desarrollo y la CI, lo incluye: usar la misma en producción.
+
+## 2027-01-02 — Límites de subida contados en PostgreSQL (tarea 2.7)
+
+**Decisión**: los límites de R26 se cuentan en la base de datos. Por unidad se cuentan los comprobantes guardados en la última hora; por IP, los intentos anotados en la caché en base de datos de Django (tabla `cache_limites_subida`, creada con `python manage.py createcachetable`), con una huella en lugar de la IP. Si falta esa tabla, las subidas siguen funcionando sin el límite por IP y se registra un error.
+
+**Alternativas**: contar en la memoria del servidor; añadir Redis o una librería de límites; dejarlo todo en Traefik.
+
+**Por qué**: en producción habrá varios procesos y la memoria de uno no la ven los demás; PostgreSQL ya está ahí, sin dependencias nuevas. Ante un olvido al instalar, es peor perder los comprobantes de todos que quedarse un tiempo sin el límite por IP.

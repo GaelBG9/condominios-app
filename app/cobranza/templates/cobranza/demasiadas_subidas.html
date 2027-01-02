@@ -1,0 +1,9 @@
+{% extends "base_publico.html" %}
+{% block titulo %}Demasiados envíos{% endblock %}
+{% block contenido %}
+  <h1>Inténtalo más tarde</h1>
+  {# R18: neutral text, it does not say which unit or connection is blocked. #}
+  <p>Recibimos demasiados envíos en poco tiempo, así que <strong>este archivo no se guardó</strong>.</p>
+  <p>Vuelve a enviarlo en {{ minutos }} minuto{{ minutos|pluralize }}. Los comprobantes que ya te confirmamos siguen guardados.</p>
+  <a class="boton boton-principal" href="{{ request.path }}">Volver al formulario</a>
+{% endblock %}
