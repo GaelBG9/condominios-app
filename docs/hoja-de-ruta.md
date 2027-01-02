@@ -94,7 +94,6 @@ Orden revisado con el autor el 2 de enero de 2027. Las tareas conservan su núme
 
 ### Antes de arrancar en producción
 
-- [ ] 2.8 Ordenar los departamentos de forma natural (101, 102, …, 1001) en las listas. Desde 1.5 se ordenan como texto, así que "1001" aparece antes que "101" en el desplegable de la página general.
 - [ ] 2.7 Proteger las páginas públicas de subida contra abusos: límite de intentos por IP y por unidad, y límite de tamaño de la petición también en el servidor web. Desde 1.4 cualquiera con un enlace válido puede subir archivos sin límite de cantidad.
   Nota: la aplicación ya rechaza archivos de más de 10 MB (R19). En producción el servidor web es Traefik (viene con Dokploy), ya no Caddy: el límite de intentos se hace en Django y el de tamaño se configura al desplegar (2.5). Detrás de Traefik, tomar bien la IP del visitante.
 - [ ] 2.2 H7 — Corregir un recibo conservando su folio, con versiones.
@@ -130,6 +129,7 @@ Orden revisado con el autor el 2 de enero de 2027. Las tareas conservan su núme
   Nota: los montos se capturan en el panel cuando la clienta los mande (pregunta 3 del cahier); hasta entonces siguen los porcentajes de la tabla 7.3. Montpellier puede pasar de 20 % a $440 (todas las cuotas son de $2,200); en Tecamachalco cada departamento paga distinto, y el 10 % ya lo resuelve. Queda por actualizar el manual y la guía rápida, que no están en el repo.
 - [x] 2.16 Quitar de cada condominio las opciones "varios meses", "anual", "parcial" y "complemento o cuotas atrasadas" (R24). Alcance reducido por el autor el 2 de enero de 2027: ya no se añade "meses atrasados"; si alguien paga varios meses juntos, el personal escribe el total y el recibo lleva el mes en que se pagó.
   Criterio: ni la ficha del condominio ni la validación muestran esas opciones; cada recibo nuevo cubre un solo mes; los recibos ya emitidos se ven igual.
+- [x] 2.8 Ordenar los departamentos de forma natural (101, 102, …, 1001) en todas las listas de unidades. Antes se ordenaban como texto y "1001" aparecía antes que "101".
 
 ### Quitadas (2 de enero de 2027, decisión del autor)
 
