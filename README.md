@@ -37,8 +37,11 @@ You also need [Docker Desktop](https://docs.docker.com/desktop/setup/install/win
 ```bash
 docker compose up -d            # start PostgreSQL in the background
 python manage.py migrate
+python manage.py createcachetable   # table that counts upload attempts by IP
 python manage.py runserver
 ```
+
+`createcachetable` is needed once per database, in development and in production (running it again does nothing). Without that table uploads still work, but the limit by IP is not applied and each upload logs an error.
 
 Then open http://127.0.0.1:8000/. In every new terminal, activate the virtual environment first; if `docker` is not found right after installing Docker Desktop, open a new terminal. Only PostgreSQL runs in Docker; Django runs from the virtual environment. Stop the database with `docker compose down` (data is kept). The database must be running for the tests too.
 
@@ -56,6 +59,12 @@ In PowerShell on Windows, `bash` may start WSL (Linux) instead of Git Bash, whic
 ```
 
 This runs the same checks as the CI: `ruff check`, `ruff format --check`, `python manage.py check`, a check for missing migrations and `pytest`.
+
+## Upload limits
+
+The public upload pages accept at most 10 saved uploads per hour for each unit and 30 attempts per hour for each IP address; above that they answer 429 with a "try later" page. The values are `DJANGO_LIMITE_SUBIDAS_POR_UNIDAD` and `DJANGO_LIMITE_SUBIDAS_POR_IP`.
+
+In production, behind Traefik, set `DJANGO_PROXIES_DE_CONFIANZA=1`, so that the visitor's address is read from `X-Forwarded-For`. With the default (0) every visitor would appear to have the proxy's address and share a single limit. Django must only be reachable through the proxy.
 
 ## Data
 
