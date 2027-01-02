@@ -131,7 +131,7 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "app" / "static"]
 
 # `collectstatic` gathers every static file here for production, where the
-# web server (Caddy) serves them. The folder is in .gitignore.
+# web server serves them. The folder is in .gitignore.
 STATIC_ROOT = env.path("DJANGO_STATIC_ROOT", default=BASE_DIR / "staticfiles")
 
 

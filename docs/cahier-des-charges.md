@@ -42,8 +42,8 @@ Resultado esperado: cero captura en Excel, cero envíos uno por uno, cero folios
 ## 3. Alcance
 
 ### Incluido
-- Base preparada para varias empresas administradoras (*multi-tenant*: un mismo sistema atiende a varias empresas y cada una ve solo sus datos). Al inicio habrá una sola. Cada administradora tiene su propio dominio para las páginas públicas (R23). **Decidido** (tarea 1B.10).
-- Configuración de condominios, unidades, condóminos, cuotas y opciones de pago por condominio.
+- Base preparada para varias empresas administradoras (*multi-tenant*: un mismo sistema atiende a varias empresas y cada una ve solo sus datos). Al inicio habrá una sola. Cada administradora tiene su propio dominio para las páginas públicas (R23). **Decidido** (tarea 1B.10). Si llega otra administradora, el plan es instalarle su propia aplicación aparte. **Decidido** por el autor (2 de enero de 2027).
+- Configuración de condominios, unidades, condóminos, cuotas y recargos por condominio.
 - Alta de condominios nuevos y baja de condominios que dejan la administración.
 - Subida de comprobantes por el condómino (enlace directo o selección manual).
 - Cola de validación para el personal de la administración.
@@ -109,8 +109,6 @@ Como personal de administración, quiero dar de alta un condominio con sus unida
 - **H8 — Exportar a Excel**: como personal de administración, quiero exportar los recibos de un mes, para seguir usando mis reportes. **Adelantada** a la fase 1B (tarea 1B.12, pedido del autor del 18 de diciembre de 2026): el panel descarga un `.xlsx` con los recibos de un mes o de un rango de fechas de emisión, de un condominio o de todos, con las columnas y el orden del Excel actual (hoja "Base de Datos"). Es una copia legible para la contabilidad; no sustituye los respaldos.
 - **H9 — Gestionar usuarios**: como directora, quiero dar acceso a un empleado o quitárselo.
 - **H10 — Envío automático**: como personal de administración, quiero que al validar el recibo se envíe solo desde la línea de la empresa, con el PDF adjunto, y ver si se entregó. **Aprobado** por la clienta (diciembre de 2026); depende de que la empresa tenga o cree una cuenta de Meta Business verificada (lo está revisando). **Se deja para el final**: la aplicación arranca en producción con el botón (H4).
-- **H11 — Estado de cuenta por correo** (pedido de la clienta, **por definir**): enviar automáticamente el estado de cuenta por correo. Falta saber qué contiene, a quién se envía y cada cuándo.
-- **H12 — Columna "caja chica" en el Excel** (pedido de la clienta, **por definir**): falta saber qué monto lleva y de dónde sale.
 
 ## 6. Modelo de datos
 
@@ -284,7 +282,7 @@ Todos los condominios pagan solo mensualidades (R24): lo único que cambia de un
   - Producción (**aprobada por la clienta**, diciembre de 2026): servidor DigitalOcean de 2 GB de RAM y 50 GB de disco en EE. UU. (≈ 12 USD/mes), administrado con Dokploy (HTTPS automático con Let's Encrypt), con copia diaria y cifrada de la base de datos y los comprobantes en Backblaze B2, otra empresa, y una prueba de restauración antes de arrancar. Las cuentas y el dominio van a nombre de la empresa, que paga con su tarjeta. Dominio propuesto: `dufore.com.mx`, con la aplicación en `pagos.dufore.com.mx` (por confirmar).
 - **Arquitectura (decidido)**: *monolito modular*, un solo proyecto Django desplegado como una sola aplicación, dividido en módulos (*apps* de Django) con fronteras claras:
   - `administradoras`: empresas, usuarios, roles
-  - `condominios`: condominios, unidades, condóminos, cuotas, opciones de pago
+  - `condominios`: condominios, unidades, condóminos, cuotas, recargos
   - `cobranza`: comprobantes, recibos, folios, PDF
   - `comunicacion`: WhatsApp (botón en el MVP, API después)
   - Módulos futuros posibles: reservas, mantenimiento, asambleas, contabilidad, portal del condómino.
@@ -316,7 +314,7 @@ Todos los condominios pagan solo mensualidades (R24): lo único que cambia de un
 - Importación del Excel, configuración de los 13 condominios, PDF idéntico, contador de folios.
 - Corre en local; piloto con 1 o 2 condominios.
 
-**v2** — H6 lista de no pagados, H7 corrección con versión, H9 gestión de usuarios; H10 envío automático si los trámites de Meta están listos.
+**v2** — H6 lista de no pagados, H7 corrección con versión, H9 gestión de usuarios; al final, H10 envío automático, cuando los trámites de Meta estén listos.
 - Paso a producción: hosting pagado por la empresa, dominio, respaldos, aviso de privacidad.
 
 **v3** — cuentas de condómino y saldos; pagos parciales con seguimiento; pagos en línea.

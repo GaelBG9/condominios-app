@@ -466,7 +466,7 @@ class CuotaExtraordinariaCrear(DeCondominioActivoMixin, FormularioMixin, CreateV
     one (task 1B.7).
 
     There is no edit screen, as with unit fees: a mistake is fixed by
-    deactivating the fee and creating a new one (task 2.6).
+    deactivating the fee and creating a new one.
     """
 
     form_class = CuotaExtraordinariaForm

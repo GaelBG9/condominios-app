@@ -88,45 +88,58 @@ Revisión del autor del 16 de diciembre de 2026. Una tarea por conversación, ca
 - [x] 1B.12 Exportar a Excel desde el panel: un botón descarga los recibos de un mes (o de un rango de fechas) de uno o todos los condominios, con las columnas y el orden de los Excel que usa hoy la administradora (ver la estructura en `recibos-dufore/`, solo los nombres de columnas; los tests usan datos inventados). Sirve como copia legible y para la contabilidad; no sustituye los respaldos diarios de la base y los archivos (2.5). Sin dependencia nueva: `openpyxl` ya se usa en la importación (1.14). Pedido del autor el 18 de diciembre de 2026.
   Criterio: el archivo se abre en Excel con las mismas columnas que los del cliente y una fila por recibo; los montos son números (no texto) y los folios coinciden con los PDF; solo exporta datos de la propia administradora; un mes sin recibos da un archivo con encabezados y sin filas.
 
-## Fase 2 — v2 (se detallará al terminar el MVP)
+## Fase 2 — v2
 
-Orden propuesto el 1 de enero de 2027, para tener todo listo cuando la clienta contrate el servidor: 2.15 (recargos), 2.16 (meses atrasados), 2.7 (protección contra abusos) y 2.5 (producción). Se arranca con el botón de WhatsApp actual; 2.4 (envío automático) queda para el final, cuando la clienta confirme su cuenta de Meta Business.
+Orden revisado con el autor el 2 de enero de 2027. Las tareas conservan su número, aunque ya no vayan en orden, porque otros documentos las citan.
 
-- [ ] 2.1 H6 — Lista de unidades que no han pagado el mes.
-  Nota: desde 2.16 un pago de varios meses atrasados genera un recibo con un solo mes, así que los otros meses saldrían como no pagados aunque ya se cobraron. Decidir aquí cómo marcarlos.
+### Antes de arrancar en producción
+
+- [ ] 2.8 Ordenar los departamentos de forma natural (101, 102, …, 1001) en las listas. Desde 1.5 se ordenan como texto, así que "1001" aparece antes que "101" en el desplegable de la página general.
+- [ ] 2.7 Proteger las páginas públicas de subida contra abusos: límite de intentos por IP y por unidad, y límite de tamaño de la petición también en el servidor web. Desde 1.4 cualquiera con un enlace válido puede subir archivos sin límite de cantidad.
+  Nota: la aplicación ya rechaza archivos de más de 10 MB (R19). En producción el servidor web es Traefik (viene con Dokploy), ya no Caddy: el límite de intentos se hace en Django y el de tamaño se configura al desplegar (2.5). Detrás de Traefik, tomar bien la IP del visitante.
 - [ ] 2.2 H7 — Corregir un recibo conservando su folio, con versiones.
 - [ ] 2.3 H9 — La directora da y quita acceso al personal.
-- [ ] 2.4 H10 — Envío automático por la API de WhatsApp. **Aprobado por la clienta**; falta que confirme su cuenta de Meta Business verificada. Se puede desarrollar antes con pruebas simuladas.
 - [ ] 2.5 Paso a producción: servidor DigitalOcean con Dokploy, dominio, HTTPS, respaldos diarios en Backblaze B2 con prueba de restauración, aviso de privacidad. **Aprobado por la clienta** (diciembre de 2026). Se puede preparar antes de tener la tarjeta: imagen de producción, configuración segura, script de respaldo y restauración, guía de despliegue y borrador del aviso de privacidad.
   Nota: desde 1.14b las páginas cargan `/static/css/sitio.css` y la fuente de los títulos. En producción `DEBUG` está apagado y Django ya no sirve esos archivos: lanzar `python manage.py collectstatic` en cada despliegue (los reúne en `STATIC_ROOT`) y hacer que el servidor web sirva `/static/` desde esa carpeta (con Dokploy el proxy es Traefik, que no sirve archivos: decidir cómo).
   Nota: desde 1.15 el piloto se hace en la base local, que no pasa a producción: la base de producción empieza vacía. Antes de arrancar: preguntar a la administradora su último folio y usar el siguiente (el 14726 del cahier puede haber avanzado); importar el Excel actualizado (`importar_excel`, primero con `--simular`) y lanzar `configurar_opciones_pago`; rehacer a mano lo que en el piloto se corrigió en el panel (nombres y domicilios de condominios, teléfonos, cuotas extraordinarias), apuntado durante el piloto en un archivo fuera del repo.
-- [ ] 2.6 Corregir una cuota capturada por error. Desde 1.2 las cuotas solo se agregan; si una tiene un monto o una fecha equivocados, la única salida es agregar otra más reciente. Decidir si se permite borrar una cuota que aún no se usó en ningún recibo. Lo mismo vale para las cuotas extraordinarias desde 1.3: no se editan, se desactivan y se crea otra. Desde 1B.7 una cuota extraordinaria puede aplicarse solo a algunas unidades con montos propios: tampoco se pueden cambiar sus unidades ni sus montos después de crearla (por ejemplo, para añadir una unidad dada de alta más tarde).
-- [ ] 2.7 Proteger las páginas públicas de subida contra abusos: límite de intentos por IP y por unidad, y límite de tamaño de la petición también en el servidor web (Caddy). Desde 1.4 cualquiera con un enlace válido puede subir archivos sin límite de cantidad.
-- [ ] 2.8 Ordenar los departamentos de forma natural (101, 102, …, 1001) en las listas. Desde 1.5 se ordenan como texto, así que "1001" aparece antes que "101" en el desplegable de la página general.
-- [ ] 2.9 Página general con varias administradoras. Desde 1.5, `/subir/` lista los condominios activos de todas las administradoras. Basta mientras haya una sola empresa; si llega otra, separar la página por administradora (por ejemplo, una dirección propia para cada una).
-- [ ] 2.10 Responder la pregunta abierta 7 del cahier (pedir un dato extra en la página general para reducir errores al elegir el departamento) y aplicarla si se decide que sí.
-- [x] 2.11 Regla de "varios meses" y "anual". **Cerrada** (1 de enero de 2027): solo hay pagos mensuales (R24), las dos opciones quedan desactivadas en los 13 condominios. Texto original: decidir si el sistema calcula el mantenimiento como cuota × número de meses (y el moratorio sobre ese total) y cómo se escribe el periodo en el recibo. Desde 1.8 el campo "número de meses" solo se muestra; el personal escribe a mano el mantenimiento total. Es una regla de negocio nueva: añadirla al cahier al decidirla. Desde 1.11 el recibo guarda los meses como lista (N meses seguidos desde el mes elegido; "anual" = 12 meses) y los escribe "Octubre a Diciembre de 2026": confirmar ese texto con el cliente.
-  Avance (revisión de la fase 1B, 18 de diciembre de 2026): **el mantenimiento ya está decidido** (R24): se propone cuota vigente × número de meses (12 en "anual"), editable; sigue la regla al cambiar los meses sin pisar un monto escrito a mano. Quedan abiertos: el moratorio de un pago de varios meses (hoy, el porcentaje se aplica al mantenimiento escrito, o sea al total de los meses) y el texto del periodo en el recibo.
 
-- [x] 2.13 (texto aprobado por la clienta, diciembre de 2026) Confirmar con el cliente el texto del mensaje de WhatsApp (desde 1.13 lo escribe `app/comunicacion/whatsapp.py`: saludo con el nombre, condominio, depto., folio, mes, total, enlace al PDF, enlace de subida y nombre de la administradora). Desde 1B.1 la página de subida ya no pide teléfono: sin teléfono registrado, el botón sigue desactivado.
+### Con la aplicación ya en uso
+
+- [ ] 2.1 H6 — Lista de unidades que no han pagado el mes.
+  Nota: desde 2.16 un pago de varios meses atrasados genera un recibo con un solo mes, así que los otros meses saldrían como no pagados aunque ya se cobraron. Decidir aquí cómo marcarlos.
+
+### Esperan una respuesta
+
+- [ ] 2.10 Responder la pregunta abierta 7 del cahier (pedir un dato extra en la página general para reducir errores al elegir el departamento) y aplicarla si se decide que sí.
+- [ ] 2.20 Poner el nombre de la aplicación ("Mis Recibos", provisional) cuando se confirme.
+- [ ] 2.17 Eliminar todos los datos de un condominio que se va (R16). No empezar sin la confirmación escrita de la clienta: es irreversible y cambia R5 y CA26.
+
+### Al final
 
 - [ ] 2.14 Color de acento propio de cada administradora (marca blanca). Desde 1.14b el logo ya es un dato de cada administradora y los colores son variables CSS en `app/static/css/sitio.css`; el naranja de la acción principal (`--color-accion`) podría venir de un campo de la Administradora. Comprobar el contraste (WCAG AA) del color elegido con el texto blanco.
+- [ ] 2.12 Regenerar el código del enlace privado de un recibo si se filtra. Desde 1.12 el enlace `/recibo/<código>/` no caduca nunca (decisión de 1.12); si un condómino lo comparte por error, hoy no hay forma de invalidarlo. Al regenerarlo habría que reenviar el recibo. Si se filtra no es muy grave: el enlace solo abre ese recibo.
+- [ ] 2.4 H10 — Envío automático por la API de WhatsApp. **Aprobado por la clienta**, pero va al final: se arranca con el botón actual y falta que confirme su cuenta de Meta Business verificada.
 
-- [ ] 2.12 Regenerar el código del enlace privado de un recibo si se filtra. Desde 1.12 el enlace `/recibo/<código>/` no caduca nunca (decisión de 1.12); si un condómino lo comparte por error, hoy no hay forma de invalidarlo. Al regenerarlo habría que reenviar el recibo.
+### Hechas
 
+- [x] 2.11 Regla de "varios meses" y "anual": **cerrada** (1 de enero de 2027), solo hay pagos mensuales (R24). La 2.16 quitó las opciones.
+- [x] 2.13 (texto aprobado por la clienta, diciembre de 2026) Confirmar con el cliente el texto del mensaje de WhatsApp (desde 1.13 lo escribe `app/comunicacion/whatsapp.py`: saludo con el nombre, condominio, depto., folio, mes, total, enlace al PDF, enlace de subida y nombre de la administradora). Desde 1B.1 la página de subida ya no pide teléfono: sin teléfono registrado, el botón sigue desactivado.
 - [x] 2.15 Dos recargos por pago tardío y por condominio (R25): A dentro del mes, B a partir del mes siguiente; cada uno se activa por separado, con un monto fijo en pesos (predeterminado) o un porcentaje del mantenimiento. Al validar se elige "a tiempo", "tarde en el mes" o "mes siguiente".
   Criterio: CA28; un condominio sin recargos no muestra la opción; con A y B activos se cobra solo el que corresponde; los recibos emitidos no cambian.
   Nota: los montos se capturan en el panel cuando la clienta los mande (pregunta 3 del cahier); hasta entonces siguen los porcentajes de la tabla 7.3. Montpellier puede pasar de 20 % a $440 (todas las cuotas son de $2,200); en Tecamachalco cada departamento paga distinto, y el 10 % ya lo resuelve. Queda por actualizar el manual y la guía rápida, que no están en el repo.
 - [x] 2.16 Quitar de cada condominio las opciones "varios meses", "anual", "parcial" y "complemento o cuotas atrasadas" (R24). Alcance reducido por el autor el 2 de enero de 2027: ya no se añade "meses atrasados"; si alguien paga varios meses juntos, el personal escribe el total y el recibo lleva el mes en que se pagó.
   Criterio: ni la ficha del condominio ni la validación muestran esas opciones; cada recibo nuevo cubre un solo mes; los recibos ya emitidos se ven igual.
-- [ ] 2.17 Eliminar todos los datos de un condominio que se va (R16). No empezar sin la confirmación escrita de la clienta: es irreversible y cambia R5 y CA26.
-- [ ] 2.18 Columna "caja chica" en la exportación a Excel (H12). Falta que la clienta explique qué contiene.
-- [ ] 2.19 Envío automático del estado de cuenta por correo (H11). Falta definir contenido, destinatarios y frecuencia; hoy el correo de los condóminos no se guarda.
-- [ ] 2.20 Poner el nombre de la aplicación ("Mis Recibos", provisional) cuando se confirme.
+
+### Quitadas (2 de enero de 2027, decisión del autor)
+
+- 2.6 Corregir una cuota capturada por error: basta con agregar otra con la cuota correcta y una fecha posterior.
+- 2.9 Página general con varias administradoras: ya resuelto por dominio en 1B.10; además, otra administradora tendría su propia aplicación aparte.
+- 2.18 Columna "caja chica" en el Excel y 2.19 estado de cuenta por correo: son de otro proyecto.
 
 ## Fase 3 — v3 (se detallará más adelante)
 
-- [ ] 3.1 H8 — Exportar los recibos de un mes a Excel.
+La 3.1 (exportar los recibos a Excel) se quitó: se hizo en 1B.12.
+
 - [ ] 3.2 Cuentas de condómino y saldos.
 - [ ] 3.3 Pagos parciales con seguimiento de saldo pendiente.
 - [ ] 3.4 Pagos en línea.

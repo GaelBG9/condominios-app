@@ -374,3 +374,11 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 **Alternativas**: un campo "Meses que paga" al validar, con un recibo que enumere los meses.
 
 **Por qué**: "parcial" y "complemento" no cambiaban ni el monto ni el recibo, y para los atrasos basta el monto escrito a mano. A cambio, el sistema no sabe qué meses atrasados cubrió ese pago: habrá que tenerlo en cuenta en la lista de unidades que no han pagado (tarea 2.1).
+
+## 2027-01-02 — Hoja de ruta revisada: qué se quita y qué va al final
+
+**Decisión** (del autor): se quitan la corrección de cuotas (2.6), la página general con varias administradoras (2.9), la columna "caja chica" (2.18, H12) y el estado de cuenta por correo (2.19, H11). El código del enlace de un recibo (2.12) y el envío automático por WhatsApp (2.4) van al final. Si llega otra administradora, tendrá su propia aplicación instalada aparte; lo ya hecho para separar los datos de cada administradora (R21, R23) se queda.
+
+**Alternativas**: permitir borrar una cuota sin usar; una sola aplicación para todas las administradoras.
+
+**Por qué**: una cuota equivocada se corrige agregando otra con fecha posterior, "caja chica" y el estado de cuenta pertenecen a otro proyecto, y un enlace filtrado solo muestra un recibo.
