@@ -950,16 +950,6 @@ tr.fila-aviso:hover {
   gap: var(--espacio-2) var(--espacio-4);
 }
 
-/* Payment options and other short facts shown as labels. */
-.etiquetas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espacio-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .panel .etiqueta {
   padding: var(--espacio-1) var(--espacio-3);
 }
@@ -1369,11 +1359,6 @@ tr.fila-enlace:hover .enlace-fila {
    ".panel .datos" alone would set it to 0 and glue it to the next block. */
 .panel .datos.tarjeta {
   margin-bottom: var(--espacio-5);
-}
-
-/* Labels inside data lose the indent of ordinary lists. */
-.datos .etiquetas {
-  padding: 0;
 }
 
 /* Fields fill their card: the validation form and the edit forms share

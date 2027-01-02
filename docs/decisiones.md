@@ -362,3 +362,23 @@ Registro de las decisiones técnicas importantes. Una entrada por decisión, la 
 **Alternativas**: solo pesos; un solo tipo para los dos recargos; elegir el recargo automáticamente según la fecha.
 
 **Por qué**: el porcentaje sirve donde cada departamento paga distinto (Tecamachalco) y evita dejar condominios sin recargo mientras la clienta manda los montos. La elección automática espera a saber desde qué día un pago es tardío (pregunta 3 del cahier).
+
+## 2027-01-02 — Un recibo, un mes: se quitan las opciones de pago (tarea 2.16)
+
+**Decisión** (del autor): se borran de `Condominio` las casillas "varios meses", "anual", "parcial" y "complemento o cuotas atrasadas", y el formulario de validación cubre siempre un solo mes. Si alguien paga varios meses atrasados juntos, el personal escribe el monto total, el recibo lleva el mes en que se pagó y la nota puede decir qué incluye. Cambia la decisión del 1 de enero de convertir "varios meses" en "meses atrasados", y deja sin efecto la propuesta "cuota × número de meses" (revisión de la fase 1B).
+- **Recibos**: `Recibo.meses` sigue siendo una lista, para que los recibos ya emitidos con varios meses se vean igual.
+- **Forma de pago recordada (1B.8)**: solo quedan las cuotas extraordinarias incluidas o no.
+- **`configurar_opciones_pago`** conserva su nombre, pero solo rellena recargos.
+- **Migración**: borra las cuatro columnas; al revertirla vuelven desactivadas.
+
+**Alternativas**: un campo "Meses que paga" al validar, con un recibo que enumere los meses.
+
+**Por qué**: "parcial" y "complemento" no cambiaban ni el monto ni el recibo, y para los atrasos basta el monto escrito a mano. A cambio, el sistema no sabe qué meses atrasados cubrió ese pago: habrá que tenerlo en cuenta en la lista de unidades que no han pagado (tarea 2.1).
+
+## 2027-01-02 — Hoja de ruta revisada: qué se quita y qué va al final
+
+**Decisión** (del autor): se quitan la corrección de cuotas (2.6), la página general con varias administradoras (2.9), la columna "caja chica" (2.18, H12), el estado de cuenta por correo (2.19, H11) y el color por administradora (2.14). Eliminar por completo un condominio que se va (2.17, R16) queda confirmado, también sus recibos: es la única excepción a R5. El código del enlace de un recibo (2.12) y el envío automático por WhatsApp (2.4) van al final. Si llega otra administradora, tendrá su propia aplicación instalada aparte; lo ya hecho para separar los datos de cada administradora (R21, R23) se queda.
+
+**Alternativas**: permitir borrar una cuota sin usar; una sola aplicación para todas las administradoras.
+
+**Por qué**: una cuota equivocada se corrige agregando otra con fecha posterior, "caja chica" y el estado de cuenta pertenecen a otro proyecto, y un enlace filtrado solo muestra un recibo.

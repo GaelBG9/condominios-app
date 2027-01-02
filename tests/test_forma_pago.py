@@ -1,9 +1,8 @@
 """Tests for remembering each unit's way of paying (task 1B.8).
 
-Criteria: after an annual payment of a unit, its next proof proposes
-"anual"; a unit without receipts starts as monthly; only options still
-active in the condominio are proposed (R10). The receipts are issued through
-the real "Validar" button. All names, amounts and files are invented test
+Every payment covers one month (R24), so what is remembered are the special
+fees included or left out; only fees still active are proposed (R10). The
+receipts are issued through the real "Validar" button. All names, amounts and files are invented test
 data.
 """
 
@@ -30,12 +29,6 @@ pytestmark = pytest.mark.django_db
 
 JPG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00" + b"0" * 100
 PRIMER_DIA_DEL_MES = timezone.localdate().replace(day=1)
-TODAS = {
-    "permite_varios_meses": True,
-    "permite_anual": True,
-    "permite_parcial": True,
-    "permite_complemento_atrasados": True,
-}
 
 
 @pytest.fixture(autouse=True)
@@ -147,177 +140,37 @@ def campo_extra(cuota):
     return f"extraordinaria_{cuota.pk}"
 
 
-# --- Several months and annual ----------------------------------------------
-
-
-def test_after_an_annual_payment_the_next_proof_proposes_annual(client, ana, alfa):
-    unidad = crear_unidad(alfa, **TODAS)
-    validar(client, subir(unidad), anual="on", mantenimiento="12000")
-
-    respuesta = detalle(client, subir(unidad))
-    form = respuesta.context["form_validar"]
-    assert form["anual"].value() is True
-    assert form["num_meses"].value() == 1
-    assert "Prellenado con la forma de pago del último recibo" in (
-        respuesta.content.decode()
-    )
-
-
-def test_several_months_are_remembered(client, ana, alfa):
-    unidad = crear_unidad(alfa, **TODAS)
-    validar(client, subir(unidad), num_meses="3", mantenimiento="3000")
-
-    form = formulario(client, subir(unidad))
-    assert form["num_meses"].value() == 3
-    assert form["anual"].value() is not True
-
-
-def test_twelve_months_without_annual_are_twelve_months(client, ana, alfa):
-    unidad = crear_unidad(alfa, permite_varios_meses=True, permite_anual=True)
-    validar(client, subir(unidad), anual="on", mantenimiento="12000")
-    unidad.condominio.permite_anual = False
-    unidad.condominio.save()
-
-    form = formulario(client, subir(unidad))
-    assert "anual" not in form.fields
-    assert form["num_meses"].value() == 12
-
-
-def test_the_declared_month_is_still_the_month_proposed(client, ana, alfa):
-    unidad = crear_unidad(alfa, **TODAS)
-    validar(client, subir(unidad), anual="on", mantenimiento="12000")
-
-    form = formulario(client, subir(unidad, mes=datetime.date(2026, 3, 1)))
-    assert form["mes"].value() == "2026-03"
-    assert form["anual"].value() is True
-
-
-# Review of phase 1B (decision of the author, part of task 2.11): N months
-# pre-filled propose the fee in force x N, still editable.
-
-
 def calcular(client, comprobante, datos):
     return client.post(reverse("validacion:calcular", args=[comprobante.pk]), datos)
 
 
-def test_several_months_propose_the_fee_times_the_months(client, ana, alfa):
-    unidad = crear_unidad(alfa, **TODAS)
-    validar(client, subir(unidad), num_meses="3", mantenimiento="3000")
-
-    form = formulario(client, subir(unidad))
-    assert form["num_meses"].value() == 3
-    assert form["mantenimiento"].value() == Decimal(3000)
-    assert form.montos().mantenimiento == Decimal(3000)
+# --- The amount and the month -------------------------------------------------
 
 
-def test_annual_proposes_twelve_times_the_fee(client, ana, alfa):
-    unidad = crear_unidad(alfa, **TODAS)
-    validar(client, subir(unidad), anual="on", mantenimiento="12000")
+def test_the_amount_of_the_last_payment_is_not_remembered(client, ana, alfa):
+    # Three overdue months paid together (R24): the next proof proposes one
+    # fee and the month the owner declared.
+    unidad = crear_unidad(alfa)
+    validar(client, subir(unidad), mantenimiento="3000", nota="CUOTAS ATRASADAS")
 
-    nuevo = subir(unidad)
-    assert formulario(client, nuevo)["mantenimiento"].value() == Decimal(12000)
-    # Issued as proposed: 12 months for 12 fees, never 12 months for one.
-    validar(client, nuevo)
-    recibo = Recibo.objects.order_by("-folio").first()
-    assert len(recibo.meses) == 12
-    assert recibo.mantenimiento == Decimal(12000)
-
-
-def test_twelve_months_without_annual_propose_twelve_fees(client, ana, alfa):
-    unidad = crear_unidad(alfa, permite_varios_meses=True, permite_anual=True)
-    validar(client, subir(unidad), anual="on", mantenimiento="12000")
-    unidad.condominio.permite_anual = False
-    unidad.condominio.save()
-
-    assert formulario(client, subir(unidad))["mantenimiento"].value() == Decimal(12000)
-
-
-def test_months_no_longer_allowed_propose_one_fee(client, ana, alfa):
-    unidad = crear_unidad(alfa, **TODAS)
-    validar(client, subir(unidad), num_meses="3", mantenimiento="3000")
-    unidad.condominio.permite_varios_meses = False
-    unidad.condominio.permite_anual = False
-    unidad.condominio.save()
-
-    assert formulario(client, subir(unidad))["mantenimiento"].value() == Decimal(1000)
-
-
-def test_changing_the_months_updates_the_proposed_amount_with_a_notice(
-    client, ana, alfa
-):
-    unidad = crear_unidad(alfa, **TODAS)
-    validar(client, subir(unidad), num_meses="3", mantenimiento="3000")
-    nuevo = subir(unidad)
-    datos = valores(formulario(client, nuevo))
-    datos["num_meses"] = "1"  # the amount is still the proposed 3,000
-
-    respuesta = calcular(client, nuevo, datos)
-    assert respuesta.status_code == 400
-    form = respuesta.context["form_validar"]
-    assert form["mantenimiento"].value() == "1000.00"
-    assert "Cambiaste el número de meses" in respuesta.content.decode()
-    # Sent again as shown, it is accepted.
-    respuesta = calcular(client, nuevo, valores(form))
-    assert respuesta.status_code == 200
-
-
-def test_validating_with_changed_months_never_issues_the_old_amount(client, ana, alfa):
-    unidad = crear_unidad(alfa, **TODAS)
-    nuevo = subir(unidad)
-    datos = valores(formulario(client, nuevo))
-    datos["num_meses"] = "3"  # without JavaScript, the amount stays at 1,000
-
-    respuesta = client.post(reverse("validacion:validar", args=[nuevo.pk]), datos)
-    assert respuesta.status_code == 400
-    assert not Recibo.objects.exists()
-    assert respuesta.context["form_validar"]["mantenimiento"].value() == "3000.00"
-
-
-def test_an_amount_typed_by_hand_is_kept_when_the_months_change(client, ana, alfa):
-    unidad = crear_unidad(alfa, **TODAS)
-    nuevo = subir(unidad)
-    validar(client, nuevo, num_meses="3", mantenimiento="2500")
-
-    assert Recibo.objects.get().mantenimiento == Decimal(2500)
-
-
-# --- Partial and complemento ------------------------------------------------
-
-
-def test_a_partial_payment_is_remembered_but_not_its_amount(client, ana, alfa):
-    unidad = crear_unidad(alfa, **TODAS)
-    validar(client, subir(unidad), parcial="on", mantenimiento="400")
-
-    form = formulario(client, subir(unidad))
-    assert form["parcial"].value() is True
-    # The amount still comes from the fee in force.
+    form = formulario(client, subir(unidad, mes=datetime.date(2026, 3, 1)))
     assert form["mantenimiento"].value() == Decimal(1000)
-
-
-def test_a_full_payment_after_a_partial_one_is_not_partial(client, ana, alfa):
-    unidad = crear_unidad(alfa, **TODAS)
-    validar(client, subir(unidad), parcial="on", mantenimiento="400")
-    validar(client, subir(unidad), parcial=None)
-
-    assert formulario(client, subir(unidad))["parcial"].value() is not True
-
-
-def test_a_complemento_is_remembered_from_its_note(client, ana, alfa):
-    unidad = crear_unidad(alfa, **TODAS)
-    validar(client, subir(unidad), complemento_atrasados="on", nota="Complemento")
-
-    form = formulario(client, subir(unidad))
-    assert form["complemento_atrasados"].value() is True
-    assert form["parcial"].value() is not True
-    # The note itself is not copied: it is free text of that receipt.
+    assert form["mes"].value() == "2026-03"
     assert not form["nota"].value()
 
 
-def test_overdue_fees_are_remembered_from_their_note(client, ana, alfa):
-    unidad = crear_unidad(alfa, **TODAS)
-    validar(client, subir(unidad), nota="CUOTAS ATRASADAS")
+def test_an_old_receipt_of_several_months_proposes_one_fee(client, ana, alfa):
+    # Receipts issued before task 2.16 may cover several months.
+    unidad = crear_unidad(alfa)
+    validar(client, subir(unidad))
+    Recibo.objects.update(
+        meses=[datetime.date(2026, m, 1) for m in (10, 11, 12)],
+    )
 
-    assert formulario(client, subir(unidad))["complemento_atrasados"].value() is True
+    nuevo = subir(unidad)
+    assert formulario(client, nuevo)["mantenimiento"].value() == Decimal(1000)
+    validar(client, nuevo)
+    assert Recibo.objects.order_by("-folio").first().meses == [PRIMER_DIA_DEL_MES]
 
 
 # --- Special fees -------------------------------------------------------------
@@ -422,28 +275,10 @@ def test_a_fee_left_out_stays_unchecked_even_if_created_just_before(client, ana,
     assert form[campo_extra(separada)].value() is not True
 
 
-# --- Options of the condominio (R10) -----------------------------------------
+# --- The hint ------------------------------------------------------------------
 
 
-def test_an_option_disabled_since_is_not_proposed(client, ana, alfa):
-    unidad = crear_unidad(alfa, **TODAS)
-    validar(client, subir(unidad), num_meses="3", parcial="on", mantenimiento="300")
-    condominio = unidad.condominio
-    condominio.permite_varios_meses = False
-    condominio.permite_anual = False
-    condominio.permite_parcial = False
-    condominio.save()
-
-    nuevo = subir(unidad)
-    form = formulario(client, nuevo)
-    for opcion in ("num_meses", "anual", "parcial"):
-        assert opcion not in form.fields
-    # Issuing it as proposed covers one month.
-    validar(client, nuevo)
-    assert Recibo.objects.order_by("-folio").first().meses == [PRIMER_DIA_DEL_MES]
-
-
-def test_without_options_in_the_condominio_there_is_no_hint(client, ana, alfa):
+def test_without_special_fees_there_is_no_hint(client, ana, alfa):
     unidad = crear_unidad(alfa)
     validar(client, subir(unidad))
 
@@ -455,48 +290,49 @@ def test_without_options_in_the_condominio_there_is_no_hint(client, ana, alfa):
 # --- Which receipt is "the last one" ------------------------------------------
 
 
-def test_a_unit_without_receipts_starts_as_monthly(client, ana, alfa):
-    unidad = crear_unidad(alfa, **TODAS)
+def test_a_unit_without_receipts_starts_with_every_fee_checked(client, ana, alfa):
+    unidad = crear_unidad(alfa)
+    cuota = extraordinaria(unidad, CuotaExtraordinaria.Modo.RECIBO_SEPARADO, "Inv.")
 
     respuesta = detalle(client, subir(unidad))
-    form = respuesta.context["form_validar"]
-    assert form["num_meses"].value() == 1
-    assert form["anual"].value() is not True
-    assert form["parcial"].value() is not True
-    assert form["complemento_atrasados"].value() is not True
+    assert respuesta.context["form_validar"][campo_extra(cuota)].value() is True
     assert "Prellenado" not in respuesta.content.decode()
 
 
 def test_the_most_recent_receipt_wins(client, ana, alfa):
-    unidad = crear_unidad(alfa, **TODAS)
-    validar(client, subir(unidad), anual="on", mantenimiento="12000")
-    validar(client, subir(unidad), anual=None, num_meses="2", mantenimiento="2000")
+    unidad = crear_unidad(alfa)
+    cuota = extraordinaria(unidad, CuotaExtraordinaria.Modo.RECIBO_SEPARADO, "Inv.")
+    validar(client, subir(unidad), **{campo_extra(cuota): None})
+    validar(client, subir(unidad), **{campo_extra(cuota): "on"})
 
-    form = formulario(client, subir(unidad))
-    assert form["anual"].value() is not True
-    assert form["num_meses"].value() == 2
+    respuesta = detalle(client, subir(unidad))
+    assert respuesta.context["form_validar"][campo_extra(cuota)].value() is True
+    assert "Prellenado con la forma de pago del último recibo" in (
+        respuesta.content.decode()
+    )
 
 
 def test_receipts_of_another_unit_are_ignored(client, ana, alfa):
-    unidad = crear_unidad(alfa, **TODAS)
+    unidad = crear_unidad(alfa)
+    cuota = extraordinaria(unidad, CuotaExtraordinaria.Modo.RECIBO_SEPARADO, "Inv.")
     vecina = otra_unidad(unidad, "102")
-    validar(client, subir(vecina), anual="on", mantenimiento="12000")
+    validar(client, subir(vecina), **{campo_extra(cuota): None})
 
-    form = formulario(client, subir(unidad))
-    assert form["anual"].value() is not True
+    assert formulario(client, subir(unidad))[campo_extra(cuota)].value() is True
     assert forma_de_pago_anterior(unidad) is None
 
 
 def test_receipts_of_another_administradora_are_ignored(client, ana, alfa):
-    unidad = crear_unidad(alfa, **TODAS)
-    validar(client, subir(unidad), anual="on", mantenimiento="12000")
+    unidad = crear_unidad(alfa)
+    cuota = extraordinaria(unidad, CuotaExtraordinaria.Modo.RECIBO_SEPARADO, "Inv.")
+    validar(client, subir(unidad), **{campo_extra(cuota): None})
     # A receipt that would wrongly point to this unit from another company
     # (impossible through the panel) is not read.
     beta = Administradora.objects.create(nombre="Administradora Beta")
     Recibo.objects.filter(unidad=unidad).update(administradora=beta)
 
     assert forma_de_pago_anterior(unidad) is None
-    assert formulario(client, subir(unidad))["anual"].value() is not True
+    assert formulario(client, subir(unidad))[campo_extra(cuota)].value() is True
 
 
 # --- The month corrected by the staff (review of phase 1B) --------------------

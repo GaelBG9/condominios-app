@@ -38,10 +38,6 @@ class CondominioForm(SinDosPuntos, forms.ModelForm):
         fields = (
             "nombre",
             "domicilio",
-            "permite_varios_meses",
-            "permite_anual",
-            "permite_parcial",
-            "permite_complemento_atrasados",
             "recargo_mes",
             "recargo_mes_tipo",
             "recargo_mes_siguiente",
@@ -50,10 +46,6 @@ class CondominioForm(SinDosPuntos, forms.ModelForm):
         labels: ClassVar = {
             "nombre": "Nombre",
             "domicilio": "Domicilio",
-            "permite_varios_meses": "Permite pagar varios meses",
-            "permite_anual": "Permite pago anual",
-            "permite_parcial": "Permite pago parcial",
-            "permite_complemento_atrasados": "Permite complemento o cuotas atrasadas",
             "recargo_mes": "Recargo por pagar tarde en el mes",
             "recargo_mes_tipo": "Tipo de recargo (tarde en el mes)",
             "recargo_mes_siguiente": "Recargo por pagar a partir del mes siguiente",

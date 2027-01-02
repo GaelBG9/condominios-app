@@ -25,7 +25,6 @@ from django.utils import timezone
 from .folios import reservar_folio
 from .letra import total_en_letra
 from .models import Comprobante, Recibo
-from .periodo import meses_seguidos
 from .recibo_pdf import generar_pdf
 
 
@@ -42,9 +41,8 @@ class DatosValidacion:
     """What the staff confirmed in the validation form."""
 
     condomino: str
-    mes: object  # datetime.date, 1st day of the first month paid
+    mes: object  # datetime.date, 1st day of the month paid
     montos: object  # app.cobranza.montos.Montos
-    num_meses: int = 1
     nota: str = ""
     parcialidades: dict = field(default_factory=dict)  # cuota pk -> "2/5"
 
@@ -75,7 +73,7 @@ def _recibos_a_emitir(comprobante, usuario, datos):
                 moratorio=montos.moratorio,
                 total=montos.total,
                 total_en_letra=montos.total_en_letra,
-                meses=meses_seguidos(datos.mes, datos.num_meses),
+                meses=[datos.mes],
                 nota=datos.nota,
                 **comunes,
             )

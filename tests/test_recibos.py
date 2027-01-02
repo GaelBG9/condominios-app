@@ -101,8 +101,6 @@ def sencillo(client, alfa):
         "4150",
         recargo_mes=Decimal(10),
         recargo_mes_tipo="porcentaje",
-        permite_varios_meses=True,
-        permite_anual=True,
     )
 
 
@@ -293,19 +291,24 @@ def test_staff_can_correct_the_declared_month(client, ana, sencillo):
     assert sencillo.mes_declarado == PRIMER_DIA_DEL_MES
 
 
-def test_several_months_are_stored_as_a_list(client, ana, sencillo):
+def test_overdue_months_paid_together_give_one_receipt_of_one_month(
+    client, ana, sencillo
+):
+    # R24: the staff types the whole amount and may explain it in the note.
     client.force_login(ana)
-    validar(client, sencillo, mes="2026-10", num_meses="3", mantenimiento="12450")
+    validar(
+        client,
+        sencillo,
+        mes="2026-12",
+        mantenimiento="12450",
+        nota="INCLUYE OCTUBRE Y NOVIEMBRE",
+    )
 
     recibo = Recibo.objects.get()
-    assert recibo.meses == meses_seguidos(datetime.date(2026, 10, 1), 3)
-    assert recibo.mes_texto == "Octubre a Diciembre de 2026"
-
-
-def test_annual_covers_twelve_months(client, ana, sencillo):
-    client.force_login(ana)
-    validar(client, sencillo, mes="2027-01", anual="on", mantenimiento="49800")
-    assert Recibo.objects.get().mes_texto == "Enero a Diciembre de 2027"
+    assert recibo.meses == [datetime.date(2026, 12, 1)]
+    assert recibo.mes_texto.startswith("Diciembre de 2026")
+    assert recibo.mantenimiento == Decimal(12450)
+    assert recibo.nota == "INCLUYE OCTUBRE Y NOVIEMBRE"
 
 
 def test_a_special_fee_without_installment_in_that_month_is_an_error(

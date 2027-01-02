@@ -93,11 +93,6 @@ class Condominio(PerteneceAAdministradora):
         help_text="Vacía mientras el condominio está activo.",
     )
 
-    permite_varios_meses = models.BooleanField(default=False)
-    permite_anual = models.BooleanField(default=False)
-    permite_parcial = models.BooleanField(default=False)
-    permite_complemento_atrasados = models.BooleanField(default=False)
-
     recargo_mes = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True
     )

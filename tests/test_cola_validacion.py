@@ -404,43 +404,24 @@ def test_form_warns_when_the_unit_has_no_owner_or_fee(client, ana, rosedal):
 
 
 def test_monthly_only_condominio_hides_every_other_option(client, ana, unidad):
-    # CA6: Rosedal 7 does not show "varios meses", "anual", "parcial" nor a
-    # special fee while it has no active one.
+    # CA6: no condominio shows "varios meses", "anual" nor "parcial" (R24),
+    # nor a special fee while it has no active one.
     comprobante = subir(client, unidad)
     client.force_login(ana)
 
     response = detalle(client, comprobante)
 
     campos = set(response.context["form_validar"].fields)
-    # "nota" is free text for the receipt (1.11), not a payment option, and
-    # "mantenimiento_propuesto" is the hidden proposal of R24.
+    # "nota" is free text for the receipt (1.11), not a payment option.
     assert campos == {
         "condomino",
         "mantenimiento",
-        "mantenimiento_propuesto",
         "mes",
         "nota",
     }
     html = contenido(response)
     for texto in ("varios meses", "Pago anual", "Pago parcial", "parcialidad"):
         assert texto not in html
-
-
-def test_condominio_with_every_option_shows_them_all(client, ana, alfa):
-    diagonal = crear_condominio(
-        alfa,
-        "Diagonal Prueba",
-        permite_varios_meses=True,
-        permite_anual=True,
-        permite_parcial=True,
-        permite_complemento_atrasados=True,
-    )
-    comprobante = subir(client, crear_unidad(diagonal))
-    client.force_login(ana)
-
-    campos = set(detalle(client, comprobante).context["form_validar"].fields)
-
-    assert {"num_meses", "anual", "parcial", "complemento_atrasados"} <= campos
 
 
 def test_active_special_fee_appears_in_the_next_validation(client, ana, alfa):

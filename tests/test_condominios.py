@@ -75,10 +75,6 @@ def _crear_condomino(unidad, nombre="Persona De Prueba", **extra):
 
 def test_new_condominio_is_active_with_no_options_and_no_late_fee(condominio_a):
     assert condominio_a.activo
-    assert not condominio_a.permite_varios_meses
-    assert not condominio_a.permite_anual
-    assert not condominio_a.permite_parcial
-    assert not condominio_a.permite_complemento_atrasados
     assert condominio_a.recargos == {}
     # Pesos unless the staff chooses a percentage (R25).
     assert condominio_a.recargo_mes_tipo == Condominio.TipoRecargo.MONTO_FIJO
